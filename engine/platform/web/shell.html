@@ -108,8 +108,61 @@
   #editor .note{position:absolute;left:8px;right:8px;bottom:10px;margin:auto;
     background:#0a0e13e6;border:1px solid #3a2b18;color:var(--warm);border-radius:10px;
     padding:9px 11px;font-size:10.5px;line-height:1.55;text-align:center;max-width:250px}
+
+  /* --- header band --- */
+  .band{position:absolute;top:0;left:0;right:0;height:132px;pointer-events:none;
+    background:
+      radial-gradient(90% 130% at 82% 0%,rgba(53,224,204,.16),transparent 60%),
+      radial-gradient(70% 120% at 8% 0%,rgba(120,90,220,.12),transparent 62%),
+      repeating-linear-gradient(115deg,rgba(255,255,255,.020) 0 2px,transparent 2px 9px),
+      linear-gradient(180deg,#0d1a22 0%,#0a1119 62%,#080b10 100%)}
+  .band:after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,transparent 55%,#080b10 100%)}
+  #hub{position:relative}
+
+  /* --- top cluster --- */
+  .cluster{display:flex;align-items:center;gap:7px}
+  .avatar{width:26px;height:26px;border-radius:50%;border:1px solid #3b4a5a;
+    background:linear-gradient(160deg,#243342,#16202b);display:grid;place-items:center;
+    font-size:11px;font-weight:700;color:#c9d6e3}
+  .pill{font-size:8.5px;font-weight:700;letter-spacing:.09em;color:#aebdcc;
+    border:1px solid #33414f;border-radius:999px;padding:4px 8px;background:#0e151d}
+  .sync{margin-top:7px;display:flex;align-items:center;gap:6px;justify-content:flex-end;
+    font-size:9px;letter-spacing:.08em;color:#6d7d8d}
+  .sync .dot{width:6px;height:6px;border-radius:50%;background:#42505e}
+  .rightcol{display:flex;flex-direction:column;align-items:flex-end}
+
+  /* --- project slots --- */
+  .slot{flex:1;border:1px solid var(--line);border-radius:11px;background:
+      repeating-linear-gradient(45deg,#0d141b 0 8px,#0a1016 8px 16px);
+    display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;opacity:.72}
+  .slot .s1{font-size:9.5px;font-weight:700;letter-spacing:.10em;color:#7f8f9f}
+  .slot .s2{font-size:7.5px;letter-spacing:.16em;color:#4e5c6a}
+
+  /* --- quick actions row --- */
+  .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+  .qbtn{border:1px solid var(--line);border-radius:11px;background:var(--panel2);
+    padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;
+    font-size:9px;font-weight:700;letter-spacing:.07em;color:#c3d0dc;text-align:center}
+  .qbtn .ic{font-size:15px;line-height:1}
+  .qbtn .n{font-size:7px;letter-spacing:.16em;color:#5f6d7c;font-weight:600}
+  .qbtn.warm{border-color:#6a4a22;background:linear-gradient(180deg,#1b1409,#141009);color:#f0b070}
+
+  /* --- ecosystem --- */
+  .eco{margin-top:13px}
+  .sub2{font-size:9px;letter-spacing:.14em;color:#7f8f9f;margin:8px 0 6px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0d141b;opacity:.8}
+  .tile .im{height:44px;background:repeating-linear-gradient(45deg,#111a22 0 7px,#0d141b 7px 14px)}
+  .tile .cap{padding:5px 6px;font-size:7.5px;line-height:1.35;color:#93a2b1}
+  .tile .cap b{display:block;font-size:7px;letter-spacing:.14em;color:#5f6d7c;margin-top:2px;font-weight:600}
+  .pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .lpill{border:1px solid var(--line);border-radius:9px;background:var(--panel);
+    padding:8px;font-size:8px;color:#93a2b1;display:flex;align-items:center;gap:6px}
+  .lpill .n{margin-left:auto;font-size:7px;letter-spacing:.14em;color:#5f6d7c}
 </style>
 </head>
+
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
 
@@ -129,15 +182,13 @@
 </div>
 
 <div id="hub">
+  <div class="band"></div>
+
   <div class="topbar">
     <div class="mark">
-      <!-- angular geometric mark: two interlocking chevrons, one metal, one accent -->
       <svg viewBox="0 0 40 44" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#8ea0b3"/>
-          </linearGradient>
-        </defs>
+        <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#eef3f8"/><stop offset="1" stop-color="#8ea0b3"/></linearGradient></defs>
         <path d="M4 2 L16 2 L28 42 L16 42 Z" fill="url(#metal)"/>
         <path d="M22 2 L34 2 L40 20 L28 20 Z" fill="#35e0cc"/>
         <path d="M8 22 L20 22 L24 34 L12 34 Z" fill="#35e0cc" opacity="0.55"/>
@@ -149,11 +200,18 @@
       <div class="vchip">WEBGL2 // PREVIEW</div>
     </div>
     <div class="grow"></div>
-    <div class="gear">&#9881;</div>
+    <div class="rightcol">
+      <div class="cluster">
+        <div class="avatar">A</div>
+        <div class="pill">FREE</div>
+        <div class="gear">&#9881;</div>
+      </div>
+      <div class="sync"><span class="dot"></span><span>LOCAL ONLY // NO SYNC</span></div>
+    </div>
   </div>
 
   <div class="heading">PROJECT HUB</div>
-  <div class="subline">One project. Built from the repository.</div>
+  <div class="subline">Welcome back // 1 project // last opened now</div>
 
   <div class="sectionlabel">RECENT PROJECTS</div>
   <div class="row">
@@ -166,17 +224,31 @@
       <button class="open" id="openBtn">&#9654; OPEN EDITOR</button>
     </div>
     <div class="side">
-      <div class="sidecard"><div class="ic">+</div><div class="t">NEW PROJECT</div><div class="n">NOT YET</div></div>
-      <div class="sidecard"><div class="ic">&#8681;</div><div class="t">IMPORT</div><div class="n">NOT YET</div></div>
+      <div class="slot"><div class="s1">EMPTY SLOT</div><div class="s2">NO PROJECT</div></div>
+      <div class="slot"><div class="s1">EMPTY SLOT</div><div class="s2">NO PROJECT</div></div>
     </div>
   </div>
 
-  <div class="system">
-    <div class="sectionlabel" style="margin-top:14px">ENGINE STATUS</div>
-    <div class="srow"><span>WebGL2 context</span><span class="ok" id="gl">checking…</span></div>
-    <div class="srow"><span>Renderer</span><span id="rend">not drawing yet</span></div>
-    <div class="srow"><span>Scene</span><span><b>1 object</b> // Cube</span></div>
-    <div class="srow"><span>Build</span><span><b>Emscripten 3.1.61</b> // arm64 host</span></div>
+  <div class="sectionlabel" style="margin-top:14px">QUICK ACTION BUTTONS</div>
+  <div class="qa">
+    <div class="qbtn warm"><div class="ic">+</div>NEW PROJECT<div class="n">NOT YET</div></div>
+    <div class="qbtn"><div class="ic">&#8681;</div>IMPORT<div class="n">NOT YET</div></div>
+    <div class="qbtn"><div class="ic">&#9634;</div>ASSETS<div class="n">NOT YET</div></div>
+  </div>
+
+  <div class="eco">
+    <div class="sectionlabel">ECOSYSTEM &amp; RESOURCES</div>
+    <div class="sub2">LEARN &amp; TEMPLATES</div>
+    <div class="tiles">
+      <div class="tile"><div class="im"></div><div class="cap">Scene template<b>NOT YET</b></div></div>
+      <div class="tile"><div class="im"></div><div class="cap">Shader pack<b>NOT YET</b></div></div>
+      <div class="tile"><div class="im"></div><div class="cap">Input kit<b>NOT YET</b></div></div>
+    </div>
+    <div class="sub2">COMMUNITY &amp; TUTORIALS</div>
+    <div class="pills">
+      <div class="lpill">Guides<span class="n">NOT YET</span></div>
+      <div class="lpill">Forum<span class="n">NOT YET</span></div>
+    </div>
   </div>
 
   <div class="statusbar">
@@ -184,7 +256,6 @@
     <div class="l"><span>Engine status: phase 1</span><span class="grow"></span><span>1 object</span></div>
   </div>
 </div>
-
 <script>
 (function(){
   // The engine name lives here and in #wordmark, and nowhere else in the page.
