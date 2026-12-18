@@ -110,7 +110,7 @@
     padding:9px 11px;font-size:10.5px;line-height:1.55;text-align:center;max-width:250px}
 
   /* --- header band --- */
-  .band{position:absolute;top:0;left:0;right:0;height:132px;pointer-events:none;
+  .band{position:absolute;top:0;left:0;right:0;height:132px;pointer-events:none;z-index:0;
     background:
       radial-gradient(90% 130% at 82% 0%,rgba(53,224,204,.16),transparent 60%),
       radial-gradient(70% 120% at 8% 0%,rgba(120,90,220,.12),transparent 62%),
@@ -118,7 +118,8 @@
       linear-gradient(180deg,#0d1a22 0%,#0a1119 62%,#080b10 100%)}
   .band:after{content:"";position:absolute;inset:0;
     background:linear-gradient(180deg,transparent 55%,#080b10 100%)}
-  #hub{position:relative}
+
+  #hub > *:not(.band){position:relative;z-index:1}
 
   /* --- top cluster --- */
   .cluster{display:flex;align-items:center;gap:7px}
