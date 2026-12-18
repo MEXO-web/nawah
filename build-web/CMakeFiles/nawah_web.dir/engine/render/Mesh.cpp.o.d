@@ -1,0 +1,36 @@
+CMakeFiles/nawah_web.dir/engine/render/Mesh.cpp.o: \
+  /home/sandbox/work/engine/engine/render/Mesh.cpp \
+  /home/sandbox/work/engine/engine/render/Mesh.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/GLES3/gl3.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/GLES3/gl3platform.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/KHR/khrplatform.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/stdint.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__config \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__config_site \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/stdint.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/stdint.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/bits/alltypes.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/bits/stdint.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/cstddef \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__assert \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__assertion_handler \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__verbose_abort \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__availability \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/enable_if.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/integral_constant.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/is_integral.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/remove_cv.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/remove_const.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/__type_traits/remove_volatile.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/version \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/c++/v1/stddef.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/stddef.h \
+  /home/sandbox/emsdk/upstream/emscripten/cache/sysroot/include/stddef.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_header_macro.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_ptrdiff_t.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_size_t.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_wchar_t.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_null.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_nullptr_t.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_max_align_t.h \
+  /home/sandbox/emsdk/upstream/lib/clang/19/include/__stddef_offsetof.h

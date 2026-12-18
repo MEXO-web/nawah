@@ -1,0 +1,3 @@
+/home/sandbox/work/engine/build-web/CMakeFiles/nawah_web.dir
+/home/sandbox/work/engine/build-web/CMakeFiles/edit_cache.dir
+/home/sandbox/work/engine/build-web/CMakeFiles/rebuild_cache.dir

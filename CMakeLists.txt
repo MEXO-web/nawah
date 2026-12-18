@@ -38,6 +38,10 @@ if(EMSCRIPTEN)
 else()
 
     # Android build: an EGL window surface and a GL ES 3 context.
+    # Gradle passes the NDK path as ANDROID_NDK; plain cmake passes CMAKE_ANDROID_NDK.
+    if(NOT ANDROID_NDK)
+        set(ANDROID_NDK ${CMAKE_ANDROID_NDK})
+    endif()
     add_library(main SHARED ${NAWAH_CORE} engine/platform/android/AndroidPlatform.cpp)
     target_include_directories(main PRIVATE engine)
 

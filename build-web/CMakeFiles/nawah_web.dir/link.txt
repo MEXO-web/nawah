@@ -1,0 +1,1 @@
+/home/sandbox/emsdk/upstream/emscripten/em++ -O3 -DNDEBUG -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sSINGLE_FILE=1 -sASYNCIFY=1 --shell-file=/home/sandbox/work/engine/engine/platform/web/shell.html @CMakeFiles/nawah_web.dir/objects1.rsp -o nawah_web.html 
