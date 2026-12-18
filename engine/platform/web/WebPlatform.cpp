@@ -7,35 +7,55 @@ namespace nawah {
 
 namespace {
 double NowSeconds() { return emscripten_get_now() * 0.001; }
+
+// The CSS size of the canvas, falling back to the visual viewport, which is the
+// one that accounts for Safari's address bar on an iPhone.
+bool CssSize(double* outW, double* outH) {
+    double w = 0.0, h = 0.0;
+    if (emscripten_get_element_css_size("#canvas", &w, &h) != EMSCRIPTEN_RESULT_SUCCESS ||
+        w < 1.0 || h < 1.0) {
+        w = EM_ASM_DOUBLE(return (window.visualViewport ? window.visualViewport.width : window.innerWidth););
+        h = EM_ASM_DOUBLE(return (window.visualViewport ? window.visualViewport.height : window.innerHeight););
+    }
+    if (w < 1.0 || h < 1.0) return false;
+    *outW = w;
+    *outH = h;
+    return true;
+}
 } // namespace
 
 WebPlatform::WebPlatform() : width_(0), height_(0) {}
 
 bool WebPlatform::Init() {
-    // The canvas is the one in the shell page. The GL context is created by
-    // Emscripten on the first GL call, as a WebGL2 context.
-    ReadCanvasSize();
-    if (width_ <= 0 || height_ <= 0) {
+    // Give the page one layout pass before asking it how big the canvas is.
+    emscripten_sleep(0);
+    ResizeIfNeeded();
+
+    if (width_ < 1 || height_ < 1) {
         width_ = 1280;
         height_ = 720;
+        emscripten_set_canvas_element_size("#canvas", width_, height_);
     }
     return true;
 }
 
-void WebPlatform::ReadCanvasSize() {
-    int w = 0, h = 0;
-    if (emscripten_get_canvas_element_size("#canvas", &w, &h) != EMSCRIPTEN_RESULT_SUCCESS) {
-        w = 0;
-        h = 0;
-    }
-    // On a phone the CSS size and the drawing buffer differ; draw at the CSS size
-    // scaled by the device pixel ratio so the cube is not blurry.
-    const double ratio = emscripten_get_device_pixel_ratio();
-    if (w > 0 && h > 0) {
-        width_  = static_cast<int>(w * ratio);
-        height_ = static_cast<int>(h * ratio);
-        emscripten_set_canvas_element_size("#canvas", width_, height_);
-    }
+void WebPlatform::ResizeIfNeeded() {
+    double cssW = 0.0, cssH = 0.0;
+    if (!CssSize(&cssW, &cssH)) return;   // keep the last good size, never go to zero
+
+    // A phone at ratio 3 would ask for a drawing buffer nine times the pixels.
+    double ratio = emscripten_get_device_pixel_ratio();
+    if (ratio < 1.0) ratio = 1.0;
+    if (ratio > 2.0) ratio = 2.0;
+
+    const int w = static_cast<int>(cssW * ratio);
+    const int h = static_cast<int>(cssH * ratio);
+    if (w < 1 || h < 1) return;
+    if (w == width_ && h == height_) return;
+
+    width_ = w;
+    height_ = h;
+    emscripten_set_canvas_element_size("#canvas", width_, height_);
 }
 
 bool WebPlatform::PumpEvents() {
@@ -45,19 +65,7 @@ bool WebPlatform::PumpEvents() {
     // Android. This is the only concession the web build makes, and it is
     // contained entirely in this file.
     emscripten_sleep(0);
-
-    // A resized window or a rotated phone changes the drawing buffer.
-    int w = 0, h = 0;
-    if (emscripten_get_canvas_element_size("#canvas", &w, &h) == EMSCRIPTEN_RESULT_SUCCESS) {
-        const double ratio = emscripten_get_device_pixel_ratio();
-        const int scaledW = static_cast<int>(w * ratio);
-        const int scaledH = static_cast<int>(h * ratio);
-        if (scaledW != width_ || scaledH != height_) {
-            width_  = scaledW;
-            height_ = scaledH;
-            emscripten_set_canvas_element_size("#canvas", width_, height_);
-        }
-    }
+    ResizeIfNeeded();
     return true;
 }
 

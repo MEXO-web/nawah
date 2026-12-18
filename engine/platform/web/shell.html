@@ -1,17 +1,168 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14171c">
+<meta name="theme-color" content="#0d1014">
 <title>نواة — Nawah</title>
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #14171c; }
-  #canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  :root{
+    --bg:#0d1014; --panel:#141a21; --panel2:#1a222b; --line:#232d38;
+    --text:#e8edf3; --dim:#8b98a8; --accent:#37e0c8; --accent2:#f0a04b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#05070a;
+    color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  #canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#14171c}
+
+  /* ---------- Project Hub ---------- */
+  #hub{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,430px);display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 8px);
+    background:linear-gradient(180deg,#0d1014 0%,#0f141a 55%,#0d1014 100%);z-index:10}
+  #hub.hidden{display:none}
+
+  .topbar{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .mark{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#1f6f66,#0f3d3a);border:1px solid #2b7f74;
+    font-weight:800;font-size:17px;color:#8ff3e2}
+  .brand{display:flex;flex-direction:column;line-height:1.15}
+  .brand b{font-size:16px;letter-spacing:.14em}
+  .brand span{font-size:9.5px;letter-spacing:.22em;color:var(--dim)}
+  .grow{flex:1}
+  .chip{font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:999px;
+    padding:4px 9px;background:#11161c;white-space:nowrap}
+  .chip.disabled{opacity:.45}
+
+  .heading{margin:16px 0 2px;font-size:21px;font-weight:800;letter-spacing:.10em}
+  .subline{font-size:11.5px;color:var(--dim);margin-bottom:14px}
+
+  .card{background:var(--panel);border:1px solid #2e6f68;border-radius:14px;padding:12px;
+    box-shadow:0 0 0 1px rgba(55,224,200,.18),0 10px 26px rgba(0,0,0,.45)}
+  .card h3{margin:0;font-size:15px;letter-spacing:.06em}
+  .card .sub{font-size:10.5px;color:var(--dim);margin-top:3px}
+  .thumb{margin:10px 0;height:118px;border-radius:10px;border:1px solid var(--line);
+    background:
+      radial-gradient(120% 90% at 30% 20%,rgba(55,224,200,.10),transparent 60%),
+      repeating-linear-gradient(45deg,#111820 0 10px,#0f151b 10px 20px);
+    display:grid;place-items:center;position:relative;overflow:hidden}
+  .thumb .ph{font-size:10.5px;color:#5f6d7d;text-align:center;line-height:1.5;padding:0 18px}
+  .meta{font-size:10.5px;color:var(--dim);line-height:1.7}
+  .meta b{color:#c8d3df;font-weight:600}
+  .open{width:100%;margin-top:10px;padding:12px;border-radius:10px;border:0;
+    background:linear-gradient(180deg,#3ee6cd,#22b9a4);color:#04211d;font-weight:800;
+    font-size:13.5px;letter-spacing:.08em;font-family:inherit}
+  .open:active{transform:translateY(1px)}
+
+  .section{margin:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em;color:#c2ccd8}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .action{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:12px 6px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);
+    font-size:10.5px;color:#c8d3df;letter-spacing:.04em;font-family:inherit}
+  .action.disabled{opacity:.42}
+  .action .big{font-size:17px;line-height:1}
+  .action .soon{font-size:8.5px;color:var(--dim);letter-spacing:.14em}
+
+  .statusbar{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;
+    display:flex;gap:10px;font-size:9.5px;color:var(--dim);letter-spacing:.05em}
+  .statusbar .ok{color:var(--accent)}
+
+  /* ---------- Editor shell ---------- */
+  #editor{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,430px);z-index:5;display:none;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 6px) 0 calc(env(safe-area-inset-bottom) + 6px)}
+  #editor.on{display:flex}
+  #editor .etop{display:flex;align-items:center;gap:8px;padding:0 12px 8px;
+    border-bottom:1px solid var(--line);background:#0d1014ee}
+  #editor .etop .back{border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:9px;padding:7px 11px;font-size:12px;font-family:inherit}
+  #editor .etop .name{font-size:12px;letter-spacing:.08em}
+  #editor .etop .name small{display:block;color:var(--dim);font-size:9px;letter-spacing:.16em}
+  #editor .mid{flex:1;position:relative;display:flex;min-height:0}
+  #editor .rail{width:104px;background:#0f141aee;border-left:1px solid var(--line);
+    border-right:1px solid var(--line);padding:8px 6px;font-size:10px;color:#c8d3df}
+  #editor .rail .h{color:var(--dim);font-size:9px;letter-spacing:.14em;margin-bottom:6px}
+  #editor .rail .item{padding:7px 6px;border-radius:7px;background:var(--panel2);margin-bottom:5px}
+  #editor .rail .item.sel{outline:1px solid #2e6f68}
+  #editor .rail .item.dis{opacity:.4}
+  #editor .note{position:absolute;left:8px;right:8px;bottom:10px;margin:auto;
+    background:#0b0f14e6;border:1px solid #3a2b18;color:#f0a04b;border-radius:10px;
+    padding:9px 11px;font-size:10.5px;line-height:1.55;text-align:center;max-width:260px}
 </style>
 </head>
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+
+<!-- The editor shell. The viewport is the canvas itself, which is behind this. -->
+<div id="editor">
+  <div class="etop">
+    <button class="back" id="back">&#8592;</button>
+    <div class="name">CUBE SCENE<small>EDITOR</small></div>
+  </div>
+  <div class="mid">
+    <div class="rail">
+      <div class="h">HIERARCHY</div>
+      <div class="item sel">Cube</div>
+      <div class="item dis">Camera (read only)</div>
+    </div>
+    <div class="note" id="note">The renderer is not drawing yet. The viewport is empty on purpose.</div>
+  </div>
+</div>
+
+<!-- Project Hub -->
+<div id="hub">
+  <div class="topbar">
+    <div class="mark">N</div>
+    <div class="brand"><b>NAWAH</b><span>MOBILE ENGINE</span></div>
+    <div class="grow"></div>
+    <div class="chip disabled">SETTINGS</div>
+  </div>
+
+  <div class="heading">PROJECT HUB</div>
+  <div class="subline">One project. Built from the repository.</div>
+
+  <div class="card">
+    <h3>CUBE SCENE</h3>
+    <div class="sub">OpenGL ES 3 · first scene</div>
+    <div class="thumb"><div class="ph">no frame yet<br>the renderer is not drawing</div></div>
+    <div class="meta">
+      Built from <b>nawah</b> · <b>web preview</b><br>
+      Target <b>WebGL2</b> · size <b>68 KB</b>
+    </div>
+    <button class="open" id="openBtn">OPEN EDITOR</button>
+  </div>
+
+  <div class="section">QUICK ACTIONS</div>
+  <div class="actions">
+    <div class="action disabled"><div class="big">+</div>NEW PROJECT<div class="soon">NOT YET</div></div>
+    <div class="action disabled"><div class="big">&#9881;</div>SETTINGS<div class="soon">NOT YET</div></div>
+  </div>
+
+  <div class="statusbar">
+    <span>Nawah · preview</span><span class="grow"></span>
+    <span id="gl">checking WebGL2…</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var hub = document.getElementById('hub');
+  var editor = document.getElementById('editor');
+  document.getElementById('openBtn').addEventListener('click', function(){
+    hub.classList.add('hidden');
+    editor.classList.add('on');
+  });
+  document.getElementById('back').addEventListener('click', function(){
+    editor.classList.remove('on');
+    hub.classList.remove('hidden');
+  });
+  var gl = document.getElementById('gl');
+  try {
+    var c = document.createElement('canvas');
+    var ctx = c.getContext('webgl2');
+    gl.textContent = ctx ? 'WebGL2 OK' : 'no WebGL2';
+    gl.className = ctx ? 'ok' : '';
+  } catch(e) { gl.textContent = 'no WebGL2'; }
+})();
+</script>
 {{{ SCRIPT }}}
 </body>
 </html>

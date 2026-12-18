@@ -20,7 +20,7 @@ public:
     double TimeSeconds() const override;
 
 private:
-    void ReadCanvasSize();
+    void ResizeIfNeeded();
 
     int width_;
     int height_;

@@ -23,6 +23,8 @@ int RunEngine(nawah::Platform& platform) {
     nawah::Camera camera;
     nawah::Scene scene;
 
+    std::fprintf(stderr, "nawah: viewport %dx%d\n", platform.Width(), platform.Height());
+
     double previous = platform.TimeSeconds();
 
     while (platform.PumpEvents()) {
