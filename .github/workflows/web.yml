@@ -29,14 +29,23 @@ jobs:
         run: |
           set -e
           mkdir -p dist
-          cp build-web/*.html dist/index.html
-          for f in build-web/*.js build-web/*.wasm; do
-            if [ -f "$f" ]; then cp "$f" dist/; fi
+          echo "--- what emcc produced ---"
+          find build-web -maxdepth 2 -type f \( -name '*.html' -o -name '*.js' -o -name '*.wasm' \) -printf '%p %s bytes\n'
+          cp "$(find build-web -maxdepth 2 -name '*.html' | head -1)" dist/index.html
+          for f in $(find build-web -maxdepth 2 -name '*.js' -o -name '*.wasm'); do
+            cp "$f" dist/
           done
           echo "--- dist ---"
           ls -la dist
           echo "--- what index.html loads ---"
-          grep -oE '(src|href)="[^"]*"' dist/index.html || true
+          grep -oE '(src|href)="[^"]+"' dist/index.html || true
+          echo "--- checking every reference exists in dist ---"
+          missing=0
+          for ref in $(grep -oE '(src|href)="[^"]+"' dist/index.html | sed 's/.*="//;s/"//' | grep -vE '^(https?:|data:|#)'); do
+            if [ ! -f "dist/$ref" ]; then echo "MISSING: $ref"; missing=1; fi
+          done
+          if [ "$missing" = "1" ]; then echo "the page would not load"; exit 1; fi
+          echo "all references present"
 
       # GitHub Pages is not available on a private repository without a paid plan,
       # so the built page is published as a downloadable artifact instead.
