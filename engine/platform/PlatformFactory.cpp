@@ -3,6 +3,8 @@
 
 #if defined(__ANDROID__)
 #include "android/AndroidPlatform.h"
+#elif defined(__EMSCRIPTEN__)
+#include "web/WebPlatform.h"
 #endif
 
 namespace nawah {
@@ -14,6 +16,10 @@ Platform* CreatePlatform() {
     // android_main() instead of here. This function is never called on Android.
     return nullptr;
 }
+
+#elif defined(__EMSCRIPTEN__)
+
+Platform* CreatePlatform() { return new WebPlatform(); }
 
 #else
 

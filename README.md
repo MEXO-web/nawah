@@ -36,6 +36,9 @@ engine/platform/Platform.h                  الواجهة اللي أي منص�
 engine/platform/PlatformFactory.cpp         بيختار المنصة وقت البناء. على الديسكتوب بيرجع منصة فاضية (مفيش نافذة لسه)
 engine/platform/android/AndroidPlatform.h   تعريف منصة أندرويد
 engine/platform/android/AndroidPlatform.cpp EGL + native window + سياق GL ES 3، و android_main
+engine/platform/web/WebPlatform.h/.cpp      منصة المتصفح: Emscripten + WebGL2، نفس واجهة Platform
+engine/platform/web/shell.html              صفحة القماش اللي المكعب بيتعرض عليها، بتملا الشاشة
+.github/workflows/web.yml                   بناء نسخة الويب على GitHub Actions ورفعها كـ artifact
 engine/render/Shader.h/.cpp                 تجميع الشادرات ولينك البرنامج، ورفع uniform
 engine/render/Mesh.h/.cpp                   VAO و VBO و IBO لميش واحد ثابت، ورسمه
 engine/render/Camera.h/.cpp                 كاميرا perspective، بتطلع مصفوفتي view و projection وبس
@@ -69,6 +72,20 @@ cmake --build build
 g++ -std=c++17 -Iengine engine/main.cpp engine/platform/PlatformFactory.cpp \
     engine/render/*.cpp engine/scene/*.cpp -o nawah
 ```
+
+---
+
+## معاينة على المتصفح
+
+فيه طبقة منصة تانية في `engine/platform/web/` بتبني نفس المحرك للمتصفح بـ Emscripten و WebGL2. WebGL2 هو نفسه OpenGL ES 3، فـ **الريندرر والمشهد والكاميرا وحلقة الرسم ما اتغيروش ولا سطر**. اللي اتضاف: ملف منصة جديد، وسطرين في `PlatformFactory.cpp`، وفرع `if(EMSCRIPTEN)` في `CMakeLists.txt`.
+
+الحاجة الوحيدة اللي اتعملت بشكل مختلف: المتصفح مش بيسمح بحلقة blocking، فـ `PumpEvents` بتنادي `emscripten_sleep(0)` عشان تسيب الإطار يتعرض وترجع تكمّل. ده بيحتاج `-sASYNCIFY=1`، ومحتواه كله جوه ملف المنصة.
+
+البناء بيحصل على GitHub Actions في `.github/workflows/web.yml`: بيثبت Emscripten، يبني، ويرفع الناتج كـ artifact اسمه `nawah-web-preview`.
+
+**مفيش لينك تتفتح لحد دلوقتي، وده مقصود مش نسيان:** GitHub Pages مش متاح على ريبو خاص من غير خطة مدفوعة، جربته وGitHub رد إن لازم upgrade أو الريبو يبقى public. الحل الحالي: تنزيل الـ artifact من صفحة الـ run، فك الضغط، وفتح `index.html` من الموبايل. لو الريبو بقى public، أو الخطة اتغيرت، ينفع ننشر على Pages بتعديل صغير في الـ workflow.
+
+**والنسخة دي معاينة للمحرك، مش الهدف.** الهدف الحقيقي يفضل بناء أندرويد.
 
 ---
 
