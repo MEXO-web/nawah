@@ -1,0 +1,119 @@
+#pragma once
+// A glTF 2.0 reader for the subset a static world needs: the binary .glb
+// container, nodes and their transforms, meshes made of indexed triangles,
+// PBR base-colour materials, and images embedded in the file.
+//
+// It is not a general glTF implementation. It reads what exporters actually
+// write for a city or a prop, and it stops with a readable message on anything
+// it does not understand instead of drawing something wrong.
+//
+// Skinning, animation, morph targets, sparse accessors, Draco compression and
+// the KHR extension set are out of scope for now. When one of those turns up the
+// loader says so by name.
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "../math/Math.h"
+
+namespace nawah {
+
+// One accessor's data, already laid out the way the GPU wants it: three floats
+// per position, three per normal, two per texture coordinate.
+struct VertexStream {
+    const unsigned char* data = nullptr;   // points into the model's file bytes or a packed copy
+    int count = 0;
+    int stride = 0;                        // bytes between consecutive elements
+};
+
+struct VertexSet {
+    VertexStream position;
+    VertexStream normal;
+    VertexStream uv;
+    bool hasUv = false;
+};
+
+struct IndexSet {
+    const unsigned char* data = nullptr;
+    int count = 0;
+    int componentType = 0;                 // 5123 = uint16, 5125 = uint32
+};
+
+struct Material {
+    std::string name;
+    Vec4 baseColorFactor = Vec4(1.0f, 1.0f, 1.0f, 1.0f);
+    int baseColorTexture = -1;             // index into images, -1 for none
+    float metallicFactor = 1.0f;
+    float roughnessFactor = 1.0f;
+    bool doubleSided = false;
+};
+
+struct Primitive {
+    int vertexSet = -1;
+    int indexSet = -1;
+    int material = -1;
+};
+
+struct Image {
+    const unsigned char* data = nullptr;
+    size_t size = 0;
+    std::string mimeType;
+    std::string name;
+};
+
+struct Instance {
+    int mesh = -1;
+    Mat4 world;
+};
+
+struct MeshInfo {
+    std::string name;
+    std::vector<int> primitives;
+};
+
+class GltfModel {
+public:
+    // Parses the file. The bytes are kept: every pointer handed out points into
+    // them, so a loaded model owns its own memory and the caller can drop the
+    // buffer it passed in.
+    bool Load(std::vector<unsigned char> bytes, std::string* error);
+
+    const std::vector<VertexSet>& VertexSets() const { return vertexSets_; }
+    const std::vector<IndexSet>& IndexSets() const { return indexSets_; }
+    const std::vector<Primitive>& Primitives() const { return primitives_; }
+    const std::vector<Material>& Materials() const { return materials_; }
+    const std::vector<Image>& Images() const { return images_; }
+    const std::vector<MeshInfo>& Meshes() const { return meshes_; }
+    const std::vector<Instance>& Instances() const { return instances_; }
+
+    Vec3 BoundsMin() const { return boundsMin_; }
+    Vec3 BoundsMax() const { return boundsMax_; }
+    size_t TriangleCount() const { return triangleCount_; }
+    size_t VertexCount() const { return vertexCount_; }
+    const std::string& Generator() const { return generator_; }
+    const std::string& SourceName() const { return sourceName_; }
+
+private:
+    bool Fail(const std::string& message, std::string* error);
+
+    std::vector<unsigned char> bytes_;
+    std::vector<VertexSet> vertexSets_;
+    std::vector<IndexSet> indexSets_;
+    std::vector<Primitive> primitives_;
+    std::vector<Material> materials_;
+    std::vector<Image> images_;
+    std::vector<MeshInfo> meshes_;
+    std::vector<Instance> instances_;
+
+    // Buffers this class had to build itself (strided accessors, missing normals).
+    std::vector<std::vector<unsigned char>> packed_;
+
+    Vec3 boundsMin_ = Vec3(0.0f, 0.0f, 0.0f);
+    Vec3 boundsMax_ = Vec3(0.0f, 0.0f, 0.0f);
+    size_t triangleCount_ = 0;
+    size_t vertexCount_ = 0;
+    std::string generator_;
+    std::string sourceName_;
+};
+
+} // namespace nawah

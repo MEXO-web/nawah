@@ -1,6 +1,10 @@
 #include "WebPlatform.h"
 
+#include <cstdio>
+#include <cstring>
+
 #include <emscripten/emscripten.h>
+#include <emscripten/fetch.h>
 #include <emscripten/html5.h>
 
 namespace nawah {
@@ -22,9 +26,12 @@ bool CssSize(double* outW, double* outH) {
     *outH = h;
     return true;
 }
+
+// One platform instance exists, and the page needs to reach it to push input in.
+WebPlatform* g_platform = nullptr;
 } // namespace
 
-WebPlatform::WebPlatform() : width_(0), height_(0) {}
+WebPlatform::WebPlatform() : width_(0), height_(0), context_(0) { g_platform = this; }
 
 bool WebPlatform::Init() {
     // Give the page one layout pass before asking it how big the canvas is.
@@ -36,6 +43,30 @@ bool WebPlatform::Init() {
         height_ = 720;
         emscripten_set_canvas_element_size("#canvas", width_, height_);
     }
+
+    // Ask for the context explicitly instead of hoping the runtime makes one.
+    // WebGL2 is the browser's OpenGL ES 3; there is no fallback, because every
+    // shader here is #version 300 es.
+    EmscriptenWebGLContextAttributes attributes;
+    emscripten_webgl_init_context_attributes(&attributes);
+    attributes.majorVersion = 2;
+    attributes.minorVersion = 0;
+    attributes.depth = EM_TRUE;
+    attributes.stencil = EM_FALSE;
+    attributes.antialias = EM_TRUE;
+    attributes.alpha = EM_FALSE;
+    attributes.preserveDrawingBuffer = EM_FALSE;
+    attributes.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
+
+    context_ = emscripten_webgl_create_context("#canvas", &attributes);
+    if (context_ <= 0) {
+        std::fprintf(stderr, "web: WebGL2 context creation failed (%d)\n", context_);
+        return false;
+    }
+    if (emscripten_webgl_make_context_current(context_) != EMSCRIPTEN_RESULT_SUCCESS) {
+        std::fprintf(stderr, "web: could not make the WebGL2 context current\n");
+        return false;
+    }
     return true;
 }
 
@@ -44,6 +75,7 @@ void WebPlatform::ResizeIfNeeded() {
     if (!CssSize(&cssW, &cssH)) return;   // keep the last good size, never go to zero
 
     // A phone at ratio 3 would ask for a drawing buffer nine times the pixels.
+    // Two is the point where the picture stops looking soft on a phone screen.
     double ratio = emscripten_get_device_pixel_ratio();
     if (ratio < 1.0) ratio = 1.0;
     if (ratio > 2.0) ratio = 2.0;
@@ -62,8 +94,7 @@ bool WebPlatform::PumpEvents() {
     // A browser has no blocking loop: the page must return to the event loop for
     // the frame to be composited. emscripten_sleep yields here and resumes on the
     // next turn, which keeps the while-loop in main.cpp exactly as it is on
-    // Android. This is the only concession the web build makes, and it is
-    // contained entirely in this file.
+    // Android and in the offscreen renderer.
     emscripten_sleep(0);
     ResizeIfNeeded();
     return true;
@@ -77,4 +108,78 @@ void WebPlatform::Shutdown() {}
 
 double WebPlatform::TimeSeconds() const { return NowSeconds(); }
 
+void WebPlatform::PushLook(float deltaX, float deltaY) {
+    input_.lookDeltaX += deltaX;
+    input_.lookDeltaY += deltaY;
+}
+
+void WebPlatform::PushMove(float forward, float right, float up, bool sprint) {
+    input_.moveForward = forward;
+    input_.moveRight = right;
+    input_.moveUp = up;
+    input_.sprint = sprint;
+}
+
+void WebPlatform::PushRecenter() { input_.recenter = true; }
+
+bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
+    struct Context {
+        bool done = false;
+        bool ok = false;
+        std::vector<unsigned char> bytes;
+    };
+
+    Context context;
+    emscripten_fetch_attr_t attr;
+    emscripten_fetch_attr_init(&attr);
+    std::strcpy(attr.requestMethod, "GET");
+    attr.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY;
+    attr.userData = &context;
+    attr.onsuccess = [](emscripten_fetch_t* fetch) {
+        Context* ctx = static_cast<Context*>(fetch->userData);
+        ctx->bytes.assign(reinterpret_cast<const unsigned char*>(fetch->data),
+                          reinterpret_cast<const unsigned char*>(fetch->data) + fetch->numBytes);
+        ctx->ok = true;
+        ctx->done = true;
+        emscripten_fetch_close(fetch);
+    };
+    attr.onerror = [](emscripten_fetch_t* fetch) {
+        Context* ctx = static_cast<Context*>(fetch->userData);
+        ctx->done = true;
+        emscripten_fetch_close(fetch);
+    };
+
+    emscripten_fetch(&attr, path);
+
+    // The fetch completes on a later turn of the browser's event loop, and the
+    // engine's own loop is the only thing that can yield to it.
+    while (!context.done) emscripten_sleep(8);
+
+    if (!context.ok) {
+        std::fprintf(stderr, "nawah: could not load '%s' over HTTP\n", path);
+        return false;
+    }
+    *out = std::move(context.bytes);
+    return true;
+}
+
 } // namespace nawah
+
+// The page pushes input straight into the platform. These are the only C entry
+// points the HTML needs, and they are what the event listeners in shell.html
+// call.
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE void NawahInputLook(float deltaX, float deltaY) {
+    if (nawah::g_platform != nullptr) nawah::g_platform->PushLook(deltaX, deltaY);
+}
+
+EMSCRIPTEN_KEEPALIVE void NawahInputMove(float forward, float right, float up, int sprint) {
+    if (nawah::g_platform != nullptr) nawah::g_platform->PushMove(forward, right, up, sprint != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void NawahInputRecenter() {
+    if (nawah::g_platform != nullptr) nawah::g_platform->PushRecenter();
+}
+
+} // extern "C"

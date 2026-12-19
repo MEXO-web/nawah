@@ -1,24 +1,29 @@
 #pragma once
 #include <GLES3/gl3.h>
+#include "VertexBuffer.h"
 
 namespace nawah {
 
-// A static indexed mesh living on the GPU: one vertex buffer, one index buffer,
-// one vertex array object. Interleaved layout: position (3 floats), colour (3 floats).
+// One indexed draw: a vertex array object that remembers which buffers feed
+// which attribute, plus the index buffer for this particular part of the model.
 class Mesh {
 public:
-    Mesh() : vao_(0), vbo_(0), ibo_(0), indexCount_(0) {}
+    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT) {}
     ~Mesh();
 
-    bool Upload(const float* vertices, int vertexCount, const unsigned short* indices, int indexCount);
+    bool Build(const VertexBuffer& vertices, const IndexSet* indices);
     void Destroy();
     void Draw() const;
 
+    GLsizei Count() const { return count_; }
+    bool Indexed() const { return indexed_; }
+
 private:
     GLuint vao_;
-    GLuint vbo_;
     GLuint ibo_;
-    GLsizei indexCount_;
+    GLsizei count_;
+    bool indexed_;
+    GLenum indexType_;
 };
 
 } // namespace nawah

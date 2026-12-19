@@ -1,0 +1,19 @@
+# Dallas City. The model the engine was first proved on: 356,776 triangles and
+# six 2048px textures in one .glb. It lives in models/ and is not committed: see
+# models/README.md for where it comes from.
+name Dallas City
+model models/dallas_city_original_2048.glb
+
+# Start above downtown, looking across it.
+camera.position 1200 380 1500
+camera.target 0 60 0
+camera.fov 55
+
+light.direction -0.42 -0.70 -0.58
+light.color 1.0 0.95 0.86
+light.intensity 3.6
+
+sky.zenith 0.16 0.30 0.58
+sky.horizon 0.66 0.74 0.84
+sky.ground 0.20 0.19 0.16
+sky.fog 0.00005

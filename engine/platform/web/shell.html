@@ -16,9 +16,24 @@
     -webkit-font-smoothing:antialiased}
   #canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#14171c}
 
+  /* ---------- boot / error ---------- */
+  #boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;background:#080b10;transition:opacity .35s ease}
+  #boot.done{opacity:0;pointer-events:none}
+  #boot .ring{width:34px;height:34px;border-radius:50%;border:2px solid #1e2a36;border-top-color:var(--accent);
+    animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #boot .label{font-size:11px;letter-spacing:.18em;color:var(--dim)}
+  #boot .sub{font-size:10px;letter-spacing:.10em;color:#5c6b7c}
+  #error{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;
+    gap:10px;padding:28px;background:#0b0708}
+  #error.on{display:flex}
+  #error h2{margin:0;font-size:15px;letter-spacing:.10em;color:#ff8f7a}
+  #error pre{margin:0;font-size:11px;line-height:1.6;color:#c9b6b1;white-space:pre-wrap;word-break:break-word}
+
   /* ---------- Project Hub ---------- */
   #hub{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
-    width:min(100vw,430px);display:flex;flex-direction:column;z-index:10;
+    width:min(100vw,460px);display:flex;flex-direction:column;z-index:10;overflow-y:auto;
     padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 6px);
     background:
       radial-gradient(120% 55% at 78% 0%,rgba(53,224,204,.10),transparent 62%),
@@ -26,9 +41,8 @@
       linear-gradient(180deg,#0a0e14 0%,#0b1118 45%,#080b10 100%)}
   #hub.hidden{display:none}
 
-  /* --- top bar --- */
   .topbar{display:flex;align-items:flex-start;gap:11px;padding:2px 0 12px;border-bottom:1px solid var(--line)}
-  .mark{width:40px;height:44px;flex:0 0 40px;position:relative}
+  .mark{width:40px;height:44px;flex:0 0 40px}
   .mark svg{display:block;width:100%;height:100%}
   .brand{display:flex;flex-direction:column;gap:3px;min-width:0}
   .wordmark{font-size:25px;font-weight:800;letter-spacing:.13em;line-height:1;
@@ -37,26 +51,23 @@
   .vchip{align-self:flex-start;margin-top:3px;font-size:8.5px;font-weight:700;letter-spacing:.10em;
     color:#062a26;background:var(--accent);border-radius:4px;padding:3px 7px}
   .grow{flex:1}
-  .gear{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
-    background:#0e151d;display:grid;place-items:center;opacity:.42;font-size:15px;color:#cfdae6}
 
-  /* --- headings --- */
-  .heading{margin:13px 0 3px;font-size:27px;font-weight:800;letter-spacing:.055em}
+  .heading{margin:14px 0 3px;font-size:27px;font-weight:800;letter-spacing:.055em}
   .subline{font-size:12.5px;color:var(--dim);margin-bottom:14px}
   .sectionlabel{font-size:13px;font-weight:800;letter-spacing:.10em;margin:0 0 9px}
 
-  /* --- project row: main card + right column --- */
   .row{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;align-items:stretch}
   .card{background:linear-gradient(180deg,#101a24,#0d151d);border:1px solid #2b6f68;
     border-radius:13px;padding:11px;box-shadow:0 0 0 1px rgba(53,224,204,.22),0 12px 28px rgba(0,0,0,.5);
     display:flex;flex-direction:column}
-  .card h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:.055em}
+  .card h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:.055em;word-break:break-word}
   .card .sub{font-size:11px;color:var(--dim);margin-top:3px}
   .thumb{margin:9px 0;flex:1;min-height:96px;border-radius:9px;border:1px solid #1b2733;
     background:
       radial-gradient(120% 100% at 28% 18%,rgba(53,224,204,.12),transparent 62%),
       repeating-linear-gradient(45deg,#0e151d 0 9px,#0b1118 9px 18px);
-    display:grid;place-items:center;overflow:hidden}
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden}
+  .thumb .big{font-size:19px;font-weight:800;letter-spacing:.04em;color:#d7e6f3}
   .thumb .ph{font-size:9.5px;color:#5c6b7c;text-align:center;line-height:1.6;padding:0 14px}
   .meta{font-size:10px;color:var(--dim);line-height:1.65;margin-bottom:9px}
   .meta b{color:#ccd8e4;font-weight:600}
@@ -67,124 +78,88 @@
     background:linear-gradient(180deg,#41e7d1,#1fbfa9);color:#04211d;font-weight:800;
     font-size:12.5px;letter-spacing:.09em;font-family:inherit}
   .open:active{transform:translateY(1px)}
+  .open[disabled]{background:#1b2733;color:#4d5d6d}
 
   .side{display:flex;flex-direction:column;gap:10px}
   .sidecard{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:11px;
-    padding:10px;display:flex;flex-direction:column;justify-content:center;gap:5px;opacity:.5}
-  .sidecard .ic{font-size:16px;line-height:1}
-  .sidecard .t{font-size:10px;font-weight:700;letter-spacing:.07em;color:#c6d2de}
-  .sidecard .n{font-size:8px;letter-spacing:.16em;color:var(--dim)}
+    padding:10px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .sidecard .t{font-size:9.5px;font-weight:700;letter-spacing:.09em;color:#c6d2de}
+  .sidecard .n{font-size:8.5px;letter-spacing:.06em;color:var(--dim);line-height:1.5}
 
-  /* --- system block: real information only --- */
-  .system{margin-top:12px;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .system{margin-top:12px;display:flex;flex-direction:column}
   .srow{display:flex;align-items:center;justify-content:space-between;
     padding:7px 11px;background:var(--panel);border:1px solid var(--line);border-radius:9px;margin-bottom:6px;
     font-size:10.5px;color:#b9c6d3}
   .srow b{color:#e6eef6;font-weight:600}
   .srow .ok{color:var(--accent);font-weight:700}
 
-  /* --- status bar --- */
-  .statusbar{border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
+  .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .qbtn{border:1px solid var(--line);border-radius:11px;background:var(--panel2);
+    padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;
+    font-size:9px;font-weight:700;letter-spacing:.07em;color:#c3d0dc;text-align:center;
+    font-family:inherit}
+  .qbtn .ic{font-size:14px;line-height:1}
+  .qbtn:active{transform:translateY(1px)}
+
+  .notes{margin-top:12px;font-size:9.5px;line-height:1.75;color:#7f8f9f}
+  .notes b{color:#a9bac9;font-weight:600}
+  .notes .todo{color:#6a7787}
+
+  .statusbar{border-top:1px solid var(--line);margin-top:12px;padding-top:6px;display:flex;
+    flex-direction:column;gap:2px;flex:0 0 auto}
   .statusbar .l{display:flex;gap:8px;font-size:9px;color:var(--dim);letter-spacing:.05em}
   .statusbar .ok{color:var(--accent)}
 
-  /* ---------- Editor shell ---------- */
-  #editor{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,430px);
-    z-index:5;display:none;flex-direction:column;
-    padding:calc(env(safe-area-inset-top) + 6px) 0 calc(env(safe-area-inset-bottom) + 6px)}
-  #editor.on{display:flex}
-  #editor .etop{display:flex;align-items:center;gap:8px;padding:0 12px 8px;
-    border-bottom:1px solid var(--line);background:#080b10ee}
-  #editor .etop .back{border:1px solid var(--line);background:var(--panel2);color:var(--text);
-    border-radius:9px;padding:7px 11px;font-size:12px;font-family:inherit}
-  #editor .etop .name{font-size:12px;letter-spacing:.08em}
-  #editor .etop .name small{display:block;color:var(--dim);font-size:9px;letter-spacing:.16em}
-  #editor .mid{flex:1;position:relative;display:flex;min-height:0}
-  #editor .rail{width:104px;background:#0b1118ee;border-right:1px solid var(--line);padding:8px 6px;font-size:10px;color:#c8d3df}
-  #editor .rail .h{color:var(--dim);font-size:9px;letter-spacing:.14em;margin-bottom:6px}
-  #editor .rail .item{padding:7px 6px;border-radius:7px;background:var(--panel2);margin-bottom:5px}
-  #editor .rail .item.sel{outline:1px solid #2b6f68}
-  #editor .rail .item.dis{opacity:.4}
-  #editor .note{position:absolute;left:8px;right:8px;bottom:10px;margin:auto;
-    background:#0a0e13e6;border:1px solid #3a2b18;color:var(--warm);border-radius:10px;
-    padding:9px 11px;font-size:10.5px;line-height:1.55;text-align:center;max-width:250px}
-
-  /* --- header band --- */
-  .band{position:absolute;top:0;left:0;right:0;height:132px;pointer-events:none;z-index:0;
-    background:
-      radial-gradient(90% 130% at 82% 0%,rgba(53,224,204,.16),transparent 60%),
-      radial-gradient(70% 120% at 8% 0%,rgba(120,90,220,.12),transparent 62%),
-      repeating-linear-gradient(115deg,rgba(255,255,255,.020) 0 2px,transparent 2px 9px),
-      linear-gradient(180deg,#0d1a22 0%,#0a1119 62%,#080b10 100%)}
-  .band:after{content:"";position:absolute;inset:0;
-    background:linear-gradient(180deg,transparent 55%,#080b10 100%)}
-
-  #hub > *:not(.band){position:relative;z-index:1}
-
-  /* --- top cluster --- */
-  .cluster{display:flex;align-items:center;gap:7px}
-  .avatar{width:26px;height:26px;border-radius:50%;border:1px solid #3b4a5a;
-    background:linear-gradient(160deg,#243342,#16202b);display:grid;place-items:center;
-    font-size:11px;font-weight:700;color:#c9d6e3}
-  .pill{font-size:8.5px;font-weight:700;letter-spacing:.09em;color:#aebdcc;
-    border:1px solid #33414f;border-radius:999px;padding:4px 8px;background:#0e151d}
-  .sync{margin-top:7px;display:flex;align-items:center;gap:6px;justify-content:flex-end;
-    font-size:9px;letter-spacing:.08em;color:#6d7d8d}
-  .sync .dot{width:6px;height:6px;border-radius:50%;background:#42505e}
-  .rightcol{display:flex;flex-direction:column;align-items:flex-end}
-
-  /* --- project slots --- */
-  .slot{flex:1;border:1px solid var(--line);border-radius:11px;background:
-      repeating-linear-gradient(45deg,#0d141b 0 8px,#0a1016 8px 16px);
-    display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;opacity:.72}
-  .slot .s1{font-size:9.5px;font-weight:700;letter-spacing:.10em;color:#7f8f9f}
-  .slot .s2{font-size:7.5px;letter-spacing:.16em;color:#4e5c6a}
-
-  /* --- quick actions row --- */
-  .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
-  .qbtn{border:1px solid var(--line);border-radius:11px;background:var(--panel2);
-    padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;
-    font-size:9px;font-weight:700;letter-spacing:.07em;color:#c3d0dc;text-align:center}
-  .qbtn .ic{font-size:15px;line-height:1}
-  .qbtn .n{font-size:7px;letter-spacing:.16em;color:#5f6d7c;font-weight:600}
-  .qbtn.warm{border-color:#6a4a22;background:linear-gradient(180deg,#1b1409,#141009);color:#f0b070}
-
-  /* --- ecosystem --- */
-  .eco{margin-top:13px}
-  .sub2{font-size:9px;letter-spacing:.14em;color:#7f8f9f;margin:8px 0 6px}
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .tile{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0d141b;opacity:.8}
-  .tile .im{height:44px;background:repeating-linear-gradient(45deg,#111a22 0 7px,#0d141b 7px 14px)}
-  .tile .cap{padding:5px 6px;font-size:7.5px;line-height:1.35;color:#93a2b1}
-  .tile .cap b{display:block;font-size:7px;letter-spacing:.14em;color:#5f6d7c;margin-top:2px;font-weight:600}
-  .pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-  .lpill{border:1px solid var(--line);border-radius:9px;background:var(--panel);
-    padding:8px;font-size:8px;color:#93a2b1;display:flex;align-items:center;gap:6px}
-  .lpill .n{margin-left:auto;font-size:7px;letter-spacing:.14em;color:#5f6d7c}
+  /* ---------- in-scene overlay ---------- */
+  #hud{position:fixed;inset:0;z-index:6;display:none;pointer-events:none}
+  #hud.on{display:block}
+  #hud .top{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;
+    display:flex;align-items:center;gap:8px;pointer-events:auto}
+  #hud .back{border:1px solid #2b3947;background:#0b1118d9;color:var(--text);
+    border-radius:9px;padding:7px 11px;font-size:11px;letter-spacing:.06em;font-family:inherit}
+  #hud .name{font-size:10px;letter-spacing:.12em;color:#c3d0dc;background:#0b1118c9;
+    border:1px solid #1e2a36;border-radius:9px;padding:7px 10px}
+  #hud .panel{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);
+    background:#080d13d9;border:1px solid #1e2a36;border-radius:11px;padding:9px 11px;
+    font-size:10px;line-height:1.7;color:#9fb0c0;letter-spacing:.04em;min-width:150px}
+  #hud .panel b{color:#e6eef6;font-weight:600}
+  #hud .panel .k{color:#5f6d7c;letter-spacing:.10em;font-size:8.5px}
+  #hud .hint{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);
+    max-width:52%;text-align:right;font-size:9px;line-height:1.6;color:#6f7f8f;
+    background:#080d13c9;border:1px solid #16202a;border-radius:9px;padding:7px 9px}
 </style>
 </head>
 
 <body>
 <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
 
-<div id="editor">
-  <div class="etop">
-    <button class="back" id="back">&#8592;</button>
-    <div class="name">CUBE SCENE<small>EDITOR</small></div>
+<div id="boot">
+  <div class="ring"></div>
+  <div class="label" id="bootLabel">LOADING ENGINE</div>
+  <div class="sub" id="bootSub">compiling shaders</div>
+</div>
+
+<div id="error">
+  <h2>THE ENGINE STOPPED</h2>
+  <pre id="errorText"></pre>
+</div>
+
+<div id="hud">
+  <div class="top">
+    <button class="back" id="backBtn">&#8592; HUB</button>
+    <div class="name" id="hudName">SCENE</div>
+    <div class="grow"></div>
+    <div class="name" id="hudFps">-- FPS</div>
   </div>
-  <div class="mid">
-    <div class="rail">
-      <div class="h">HIERARCHY</div>
-      <div class="item sel">Cube</div>
-      <div class="item dis">Camera</div>
-    </div>
-    <div class="note">The renderer is not drawing yet. The viewport is empty on purpose.</div>
+  <div class="panel">
+    <div><span class="k">TRIANGLES</span> <b id="hudTris">--</b></div>
+    <div><span class="k">DRAW CALLS</span> <b id="hudDraws">--</b></div>
+    <div><span class="k">CAMERA</span> <b id="hudCam">--</b></div>
   </div>
+  <div class="hint" id="hudHint">WASD move · drag to look · shift to sprint · R to recenter</div>
 </div>
 
 <div id="hub">
-  <div class="band"></div>
-
   <div class="topbar">
     <div class="mark">
       <svg viewBox="0 0 40 44" xmlns="http://www.w3.org/2000/svg">
@@ -196,91 +171,254 @@
       </svg>
     </div>
     <div class="brand">
-      <div class="wordmark" id="wordmark"></div>
+      <div class="wordmark" id="wordmark">VERTEX</div>
       <div class="tagline">Game Engine</div>
       <div class="vchip">WEBGL2 // PREVIEW</div>
     </div>
     <div class="grow"></div>
-    <div class="rightcol">
-      <div class="cluster">
-        <div class="avatar">A</div>
-        <div class="pill">FREE</div>
-        <div class="gear">&#9881;</div>
-      </div>
-      <div class="sync"><span class="dot"></span><span>LOCAL ONLY // NO SYNC</span></div>
+    <div class="brand" style="align-items:flex-end">
+      <div class="pchip" id="hubEngine">nawah</div>
+      <div class="tagline" style="margin-top:5px" id="hubBuild">phase 2</div>
     </div>
   </div>
 
   <div class="heading">PROJECT HUB</div>
-  <div class="subline">Welcome back // 1 project // last opened now</div>
+  <div class="subline" id="hubSubline">loading the scene…</div>
 
-  <div class="sectionlabel">RECENT PROJECTS</div>
+  <div class="sectionlabel">SCENE</div>
   <div class="row">
     <div class="card">
-      <h3>CUBE_SCENE</h3>
-      <div class="sub">OpenGL ES 3 // First Scene</div>
-      <div class="thumb"><div class="ph">no frame yet<br>the renderer is not drawing</div></div>
-      <div class="meta">Built from <b>nawah</b> // <b>web preview</b></div>
-      <div class="chips"><span class="pchip">Target: WebGL2</span><span class="pchip">68 KB</span></div>
-      <button class="open" id="openBtn">&#9654; OPEN EDITOR</button>
+      <h3 id="sceneName">DALLAS CITY</h3>
+      <div class="sub" id="sceneKind">glTF 2.0 binary</div>
+      <div class="thumb">
+        <div class="big" id="thumbTris">--</div>
+        <div class="ph">triangles</div>
+      </div>
+      <div class="meta" id="sceneMeta">waiting for the engine</div>
+      <div class="chips">
+        <span class="pchip" id="chipTarget">Target: WebGL2</span>
+        <span class="pchip" id="chipTextures">textures: --</span>
+      </div>
+      <button class="open" id="openBtn" disabled>&#9654; OPEN SCENE</button>
     </div>
     <div class="side">
-      <div class="slot"><div class="s1">EMPTY SLOT</div><div class="s2">NO PROJECT</div></div>
-      <div class="slot"><div class="s1">EMPTY SLOT</div><div class="s2">NO PROJECT</div></div>
+      <div class="sidecard">
+        <div class="t">CAMERA</div>
+        <div class="n" id="sideCamera">free fly</div>
+      </div>
+      <div class="sidecard">
+        <div class="t">SUN</div>
+        <div class="n" id="sideLight">directional</div>
+      </div>
     </div>
   </div>
 
-  <div class="sectionlabel" style="margin-top:14px">QUICK ACTION BUTTONS</div>
   <div class="qa">
-    <div class="qbtn warm"><div class="ic">+</div>NEW PROJECT<div class="n">NOT YET</div></div>
-    <div class="qbtn"><div class="ic">&#8681;</div>IMPORT<div class="n">NOT YET</div></div>
-    <div class="qbtn"><div class="ic">&#9634;</div>ASSETS<div class="n">NOT YET</div></div>
+    <button class="qbtn" id="recenterBtn"><div class="ic">&#8634;</div>RECENTER</button>
+    <button class="qbtn" id="statsBtn"><div class="ic">&#9636;</div>STATS</button>
+    <button class="qbtn" id="reloadBtn"><div class="ic">&#8681;</div>RELOAD</button>
   </div>
 
-  <div class="eco">
-    <div class="sectionlabel">ECOSYSTEM &amp; RESOURCES</div>
-    <div class="sub2">LEARN &amp; TEMPLATES</div>
-    <div class="tiles">
-      <div class="tile"><div class="im"></div><div class="cap">Scene template<b>NOT YET</b></div></div>
-      <div class="tile"><div class="im"></div><div class="cap">Shader pack<b>NOT YET</b></div></div>
-      <div class="tile"><div class="im"></div><div class="cap">Input kit<b>NOT YET</b></div></div>
-    </div>
-    <div class="sub2">COMMUNITY &amp; TUTORIALS</div>
-    <div class="pills">
-      <div class="lpill">Guides<span class="n">NOT YET</span></div>
-      <div class="lpill">Forum<span class="n">NOT YET</span></div>
-    </div>
+  <div class="system">
+    <div class="srow"><span>Renderer</span><b id="sysRenderer">OpenGL ES 3</b></div>
+    <div class="srow"><span>Model load</span><b id="sysLoad">--</b></div>
+    <div class="srow"><span>Vertices</span><b id="sysVerts">--</b></div>
+    <div class="srow"><span>Frame rate</span><b class="ok" id="sysFps">--</b></div>
+  </div>
+
+  <div class="notes">
+    <b>Works now:</b> glTF 2.0 loading, free camera, sun and sky lighting, distance haze.<br>
+    <span class="todo"><b>Next:</b> shadows, image-based lighting, physics, world streaming, an editor that edits.</span>
   </div>
 
   <div class="statusbar">
-    <div class="l"><span id="statusname"></span><span class="grow"></span><span id="gl2">WebGL2</span></div>
-    <div class="l"><span>Engine status: phase 1</span><span class="grow"></span><span>1 object</span></div>
+    <div class="l"><span id="statusname">VERTEX // preview</span><span class="grow"></span><span id="gl2">WebGL2</span></div>
+    <div class="l"><span id="statusPhase">Engine status: phase 2</span><span class="grow"></span><span id="statusTris">--</span></div>
   </div>
 </div>
+
 <script>
 (function(){
-  // The engine name lives here and in #wordmark, and nowhere else in the page.
   var ENGINE_NAME = "VERTEX";
-  document.getElementById('wordmark').textContent = ENGINE_NAME;
-  document.getElementById('statusname').textContent = ENGINE_NAME + " // preview";
   document.title = ENGINE_NAME;
 
-  var hub = document.getElementById('hub'), editor = document.getElementById('editor');
-  document.getElementById('openBtn').addEventListener('click', function(){
-    hub.classList.add('hidden'); editor.classList.add('on');
+  var canvas = document.getElementById('canvas');
+  var hub = document.getElementById('hub');
+  var hud = document.getElementById('hud');
+  var boot = document.getElementById('boot');
+  var errorBox = document.getElementById('error');
+
+  function fmt(n){
+    if (n === undefined || n === null || isNaN(n)) return '--';
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  // ---- engine state, polled from the C++ side -------------------------------
+  var statsPtr = 0;
+  var lastError = '';
+  var ready = false;
+
+  function refresh(){
+    if (!window.Module || typeof Module._NawahReady !== 'function') return;
+
+    if (!statsPtr) statsPtr = Module._NawahStatsBuffer();
+    var count = Module._NawahStats(statsPtr, 9);
+    var s = [];
+    if (count > 0 && Module.HEAPF64) {
+      for (var i = 0; i < count; i++) s.push(Module.HEAPF64[(statsPtr >> 3) + i]);
+    }
+
+    var err = (typeof Module._NawahLastError === 'function')
+      ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahLastError()) : '';
+    if (err && !lastError) {
+      lastError = err;
+      document.getElementById('errorText').textContent = err;
+      errorBox.classList.add('on');
+    }
+
+    ready = Module._NawahReady() === 1;
+    if (ready && !boot.classList.contains('done')) {
+      boot.classList.add('done');
+      document.getElementById('openBtn').disabled = false;
+    }
+
+    var name = (typeof Module._NawahSceneName === 'function')
+      ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '';
+
+    if (s.length >= 9) {
+      var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
+      document.getElementById('thumbTris').textContent = fmt(tris);
+      document.getElementById('sceneMeta').innerHTML = 'Loaded in <b>' + Math.round(loadMs) + ' ms</b> // <b>' + fmt(draws) + '</b> draw calls';
+      document.getElementById('chipTextures').textContent = 'textures: ' + fmt(textures);
+      document.getElementById('sysLoad').textContent = Math.round(loadMs) + ' ms';
+      document.getElementById('sysVerts').textContent = fmt(verts);
+      document.getElementById('sysFps').textContent = fps > 0 ? Math.round(fps) + ' fps' : '--';
+      document.getElementById('hudFps').textContent = fps > 0 ? Math.round(fps) + ' FPS' : '-- FPS';
+      document.getElementById('hudTris').textContent = fmt(tris);
+      document.getElementById('hudDraws').textContent = fmt(draws);
+      document.getElementById('hudCam').textContent = s[6].toFixed(0) + ', ' + s[7].toFixed(0) + ', ' + s[8].toFixed(0);
+      document.getElementById('statusTris').textContent = fmt(tris) + ' tris';
+      if (name) {
+        document.getElementById('sceneName').textContent = name.toUpperCase();
+        document.getElementById('hudName').textContent = name.toUpperCase();
+      }
+      document.getElementById('hubSubline').textContent = ready ? '1 scene ready // last opened now' : 'loading the scene…';
+    }
+  }
+
+  setInterval(refresh, 250);
+
+  // ---- WebGL2 check ---------------------------------------------------------
+  try {
+    var probe = document.createElement('canvas');
+    var ok = !!(probe.getContext('webgl2'));
+    document.getElementById('gl2').textContent = ok ? 'WebGL2 OK' : 'no WebGL2';
+    document.getElementById('gl2').className = ok ? 'ok' : '';
+    if (!ok) {
+      document.getElementById('errorText').textContent = 'This browser has no WebGL2, so the engine cannot start.';
+      errorBox.classList.add('on');
+    }
+  } catch (e) {}
+
+  // ---- input ---------------------------------------------------------------
+  var keys = Object.create(null);
+  var dragging = false;
+  var lastX = 0, lastY = 0;
+  var touchMoveY = 0;
+
+  function pushMove(){
+    var f = 0, r = 0, u = 0;
+    if (keys['w'] || keys['arrowup']) f += 1;
+    if (keys['s'] || keys['arrowdown']) f -= 1;
+    if (keys['d'] || keys['arrowright']) r += 1;
+    if (keys['a'] || keys['arrowleft']) r -= 1;
+    if (keys['e']) u += 1;
+    if (keys['q']) u -= 1;
+    if (Module && Module._NawahInputMove) Module._NawahInputMove(f, r, u, keys['shift'] ? 1 : 0);
+  }
+
+  function pushLook(dx, dy){
+    if (Module && Module._NawahInputLook) Module._NawahInputLook(dx, dy);
+  }
+
+  window.addEventListener('keydown', function(e){
+    var k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === 'r' && Module && Module._NawahInputRecenter) Module._NawahInputRecenter();
+    pushMove();
+    if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
   });
-  document.getElementById('back').addEventListener('click', function(){
-    editor.classList.remove('on'); hub.classList.remove('hidden');
+  window.addEventListener('keyup', function(e){
+    keys[e.key.toLowerCase()] = false;
+    pushMove();
   });
 
-  var el = document.getElementById('gl');
-  try {
-    var c = document.createElement('canvas');
-    var ok = !!(c.getContext('webgl2'));
-    el.textContent = ok ? 'available' : 'missing';
-    el.className = ok ? 'ok' : '';
-    document.getElementById('gl2').textContent = ok ? 'WebGL2 OK' : 'no WebGL2';
-  } catch(e) { el.textContent = 'missing'; }
+  canvas.addEventListener('mousedown', function(e){
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (canvas.requestPointerLock) canvas.requestPointerLock();
+  });
+  window.addEventListener('mouseup', function(){ dragging = false; });
+  window.addEventListener('mousemove', function(e){
+    if (document.pointerLockElement === canvas) {
+      pushLook(e.movementX || 0, e.movementY || 0);
+      return;
+    }
+    if (!dragging) return;
+    pushLook(e.clientX - lastX, e.clientY - lastY);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  // Touch: one finger looks, two fingers drive.
+  canvas.addEventListener('touchstart', function(e){
+    if (e.touches.length === 1) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+    touchMoveY = 0;
+  }, {passive: true});
+  canvas.addEventListener('touchmove', function(e){
+    if (e.touches.length === 1) {
+      var t = e.touches[0];
+      pushLook(t.clientX - lastX, t.clientY - lastY);
+      lastX = t.clientX; lastY = t.clientY;
+    } else if (e.touches.length === 2) {
+      var y = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+      var dy = y - touchMoveY;
+      touchMoveY = y;
+      if (Module && Module._NawahInputMove) Module._NawahInputMove(Math.max(-1, Math.min(1, -dy * 0.06)), 0, 0, 0);
+    }
+    e.preventDefault();
+  }, {passive: false});
+  canvas.addEventListener('touchend', function(e){
+    if (e.touches.length === 0 && Module && Module._NawahInputMove) Module._NawahInputMove(0, 0, 0, 0);
+    if (e.touches.length === 1) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+  }, {passive: true});
+
+  // ---- Hub controls --------------------------------------------------------
+  function openScene(){
+    if (!ready) return;
+    hub.classList.add('hidden');
+    hud.classList.add('on');
+    if (canvas.requestPointerLock) { /* a click on the canvas takes the mouse */ }
+  }
+  document.getElementById('openBtn').addEventListener('click', openScene);
+  document.getElementById('backBtn').addEventListener('click', function(){
+    hud.classList.remove('on');
+    hub.classList.remove('hidden');
+    if (document.exitPointerLock) document.exitPointerLock();
+  });
+  document.getElementById('recenterBtn').addEventListener('click', function(){
+    if (Module && Module._NawahInputRecenter) Module._NawahInputRecenter();
+  });
+  document.getElementById('statsBtn').addEventListener('click', function(){
+    hud.classList.toggle('on');
+    hub.classList.toggle('hidden');
+  });
+  document.getElementById('reloadBtn').addEventListener('click', function(){ location.reload(); });
+
+  var touchDevice = ('ontouchstart' in window);
+  document.getElementById('hudHint').textContent = touchDevice
+    ? 'one finger looks · two fingers drive · tap HUB to leave'
+    : 'WASD move · drag to look · shift to sprint · R to recenter';
+
+  document.getElementById('sideCamera').textContent = touchDevice ? 'free fly // touch' : 'free fly // WASD';
 })();
 </script>
 {{{ SCRIPT }}}

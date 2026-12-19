@@ -1,68 +1,256 @@
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
 
+#include "asset/Gltf.h"
 #include "platform/Platform.h"
 #include "render/Camera.h"
+#include "render/Model.h"
 #include "render/Renderer.h"
 #include "scene/Scene.h"
+#include "scene/SceneFile.h"
 
-// The frame loop. It owns nothing: the platform supplies time and a surface, the
-// renderer draws, the scene decides what moves. Everything else grows from here.
+#if defined(__EMSCRIPTEN__)
+#include <GLES3/gl3.h>
+#endif
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
+
+namespace {
+
+// The Hub page asks the engine what it is doing. These pointers are set once the
+// engine is up; until then the page sees "not ready".
+nawah::Renderer* g_renderer = nullptr;
+nawah::Scene* g_scene = nullptr;
+nawah::Model* g_model = nullptr;
+bool g_ready = false;
+bool g_paused = false;
+
+#if defined(__EMSCRIPTEN__)
+// A frame the page can read back: the engine copies the colour buffer into this
+// array, and the page turns it into a PNG. Without it a screenshot of a WebGL
+// canvas depends on the compositor, which is not something to build a check on.
+unsigned char* g_captureBuffer = nullptr;
+int g_captureWidth = 0;
+int g_captureHeight = 0;
+bool g_captureRequested = false;
+bool g_captureReady = false;
+#endif
+double g_framesPerSecond = 0.0;
+double g_loadMilliseconds = 0.0;
+char g_lastError[512] = {0};
+
+void SetError(const char* stage, const std::string& message) {
+    std::snprintf(g_lastError, sizeof(g_lastError), "%s: %s", stage, message.c_str());
+    std::fprintf(stderr, "engine: %s\n", g_lastError);
+}
+
+double NowSeconds(nawah::Platform& platform) { return platform.TimeSeconds(); }
+
+} // namespace
+
+// The frame loop. It owns nothing: the platform supplies time, input and a
+// surface, the renderer draws, the scene decides where the camera is.
 int RunEngine(nawah::Platform& platform) {
     if (!platform.Init()) {
-        std::fprintf(stderr, "engine: platform init failed\n");
+        SetError("platform", "init failed");
         return 1;
     }
 
     nawah::Renderer renderer;
     if (!renderer.Init()) {
-        std::fprintf(stderr, "engine: renderer init failed\n");
+        SetError("renderer", "init failed");
         platform.Shutdown();
         return 1;
     }
 
-    nawah::Camera camera;
+    const double loadStart = NowSeconds(platform);
+
+    // Which scene to open. The web page and the offscreen renderer both use the
+    // same default, and both honour NAWAH_SCENE when it is set.
+    const char* sceneEnvironment = std::getenv("NAWAH_SCENE");
+    const std::string scenePath = (sceneEnvironment != nullptr && *sceneEnvironment != '\0')
+                                ? sceneEnvironment : "scenes/dallas.nawah";
+
+    nawah::SceneDescription description;
+    std::string error;
+    if (!nawah::LoadSceneFile(platform, scenePath, &description, &error)) {
+        SetError("scene", error);
+        renderer.Shutdown();
+        platform.Shutdown();
+        return 1;
+    }
+
+    std::vector<unsigned char> fileBytes;
+    if (!platform.LoadFile(description.modelPath.c_str(), &fileBytes)) {
+        SetError("model", "could not load '" + description.modelPath + "'");
+        renderer.Shutdown();
+        platform.Shutdown();
+        return 1;
+    }
+    std::fprintf(stderr, "nawah: read %s (%.1f MB)\n", description.modelPath.c_str(),
+                 static_cast<double>(fileBytes.size()) / (1024.0 * 1024.0));
+
+    nawah::GltfModel gltf;
+    if (!gltf.Load(std::move(fileBytes), &error)) {
+        SetError("glTF", error);
+        renderer.Shutdown();
+        platform.Shutdown();
+        return 1;
+    }
+
+    nawah::Model model;
+    if (!model.Upload(gltf, &error)) {
+        SetError("upload", error);
+        renderer.Shutdown();
+        platform.Shutdown();
+        return 1;
+    }
+
     nawah::Scene scene;
+    scene.Apply(description);
+    if (!description.hasCamera) scene.FrameBounds(model.BoundsMin(), model.BoundsMax());
 
-    std::fprintf(stderr, "nawah: viewport %dx%d\n", platform.Width(), platform.Height());
+    g_renderer = &renderer;
+    g_scene = &scene;
+    g_model = &model;
+    g_loadMilliseconds = (NowSeconds(platform) - loadStart) * 1000.0;
+    g_ready = true;
+    std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d triangles\n",
+                 scene.Name().c_str(), g_loadMilliseconds, model.TriangleCount());
 
-    double previous = platform.TimeSeconds();
+    double previous = NowSeconds(platform);
+    double fpsWindowStart = previous;
+    int fpsFrames = 0;
 
     while (platform.PumpEvents()) {
-        const double now = platform.TimeSeconds();
+        if (g_paused) {
+            // Paused: keep yielding to the browser so the page stays responsive,
+            // but do not touch the GPU. The last frame stays on screen.
+            emscripten_sleep(16);
+            previous = NowSeconds(platform);
+            continue;
+        }
+
+        const double now = NowSeconds(platform);
         double dt = now - previous;
         previous = now;
 
-        // A phone that was in the background can hand back a huge delta.
-        // Clamping keeps the cube from spinning wildly on resume.
+        // A phone that was in the background can hand back a huge delta. Clamping
+        // keeps the camera from teleporting across the city on resume.
         if (dt > 0.1) dt = 0.1;
+        if (dt < 0.0) dt = 0.0;
 
-        scene.Update(dt);
+        scene.Update(dt, platform.GetInput());
 
         const int width = platform.Width();
         const int height = platform.Height();
-        camera.SetAspect(height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f);
+        scene.GetCamera().SetAspect(height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f);
 
         renderer.BeginFrame(width, height);
-
-        const nawah::Mat4 mvp = camera.Projection() * camera.View() * scene.CubeMatrix();
-        renderer.DrawCube(mvp);
-
+        renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
+        renderer.DrawModel(model, scene.GetCamera(), scene.GetLight(), scene.GetSky());
         renderer.EndFrame();
+#if defined(__EMSCRIPTEN__)
+        if (g_captureRequested && g_captureBuffer != nullptr) {
+            g_captureRequested = false;
+            glReadPixels(0, 0, g_captureWidth, g_captureHeight, GL_RGBA, GL_UNSIGNED_BYTE, g_captureBuffer);
+            g_captureReady = true;
+        }
+#endif
         platform.SwapBuffers();
+
+        ++fpsFrames;
+        if (now - fpsWindowStart >= 0.5) {
+            g_framesPerSecond = static_cast<double>(fpsFrames) / (now - fpsWindowStart);
+            fpsFrames = 0;
+            fpsWindowStart = now;
+        }
     }
 
+    g_ready = false;
+    model.Destroy();
     renderer.Shutdown();
     platform.Shutdown();
     return 0;
 }
 
 #if !defined(__ANDROID__)
-// Desktop entry point. It exists so the engine core can be compiled and checked
-// without the Android toolchain. It has no window yet, so it exits immediately.
+// Desktop entry point. On a machine with no window it renders offscreen; on the
+// web the same loop is started by the page.
 int main() {
     nawah::Platform* platform = nawah::CreatePlatform();
     const int result = RunEngine(*platform);
     delete platform;
     return result;
 }
+#endif
+
+#if defined(__EMSCRIPTEN__)
+// The Hub reads the engine's state through these. They return plain numbers so
+// the page needs no bindings beyond what Emscripten already exports.
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE int NawahReady() { return g_ready ? 1 : 0; }
+
+// Pausing is for the page, not the player: a screenshot or a resize is easier to
+// take when the frame is not being redrawn under it.
+EMSCRIPTEN_KEEPALIVE void NawahSetPaused(int paused) { g_paused = paused != 0; }
+
+// Ask for one frame, read bottom-up RGBA at the given size. The page allocates
+// the buffer through NawahCaptureBuffer and reads HEAPU8 after NawahCaptureReady.
+EMSCRIPTEN_KEEPALIVE unsigned char* NawahCaptureBuffer(int width, int height) {
+    if (g_captureBuffer != nullptr) { std::free(g_captureBuffer); g_captureBuffer = nullptr; }
+    g_captureWidth = width;
+    g_captureHeight = height;
+    g_captureBuffer = static_cast<unsigned char*>(std::malloc(static_cast<size_t>(width) * height * 4));
+    g_captureReady = false;
+    return g_captureBuffer;
+}
+
+EMSCRIPTEN_KEEPALIVE void NawahCaptureRequest() {
+    if (g_captureBuffer != nullptr) g_captureRequested = true;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahCaptureReady() { return g_captureReady ? 1 : 0; }
+
+EMSCRIPTEN_KEEPALIVE const char* NawahSceneName() {
+    return g_scene != nullptr ? g_scene->Name().c_str() : "";
+}
+
+EMSCRIPTEN_KEEPALIVE const char* NawahLastError() { return g_lastError; }
+
+// The page reads the numbers out of this buffer. Handing out a fixed address
+// keeps the JavaScript free of allocation and the ABI of one pointer.
+EMSCRIPTEN_KEEPALIVE double* NawahStatsBuffer() {
+    static double buffer[9] = {0};
+    return buffer;
+}
+
+// fps, load ms, triangles, draw calls, vertices, textures, camera x, y, z
+EMSCRIPTEN_KEEPALIVE int NawahStats(double* out, int capacity) {
+    const int count = 9;
+    if (out == nullptr || capacity < count) return 0;
+    out[0] = g_framesPerSecond;
+    out[1] = g_loadMilliseconds;
+    out[2] = g_model != nullptr ? static_cast<double>(g_model->TriangleCount()) : 0.0;
+    out[3] = g_renderer != nullptr ? static_cast<double>(g_renderer->GetStats().drawCalls) : 0.0;
+    out[4] = g_model != nullptr ? static_cast<double>(g_model->VertexCount()) : 0.0;
+    out[5] = g_model != nullptr ? static_cast<double>(g_model->TextureCount()) : 0.0;
+    if (g_scene != nullptr) {
+        const nawah::Vec3 position = g_scene->GetCamera().Position();
+        out[6] = position.x;
+        out[7] = position.y;
+        out[8] = position.z;
+    } else {
+        out[6] = out[7] = out[8] = 0.0;
+    }
+    return count;
+}
+
+} // extern "C"
 #endif

@@ -1,0 +1,476 @@
+#include "Gltf.h"
+
+#include <cstring>
+
+#include "Json.h"
+
+namespace nawah {
+
+namespace {
+
+constexpr uint32_t kGlbMagic = 0x46546C67u;   // "glTF"
+constexpr uint32_t kChunkJson = 0x4E4F534Au;  // "JSON"
+constexpr uint32_t kChunkBin  = 0x004E4942u;  // "BIN\0"
+
+enum ComponentType {
+    kByte = 5120, kUnsignedByte = 5121, kShort = 5122,
+    kUnsignedShort = 5123, kUnsignedInt = 5125, kFloat = 5126,
+};
+
+int ComponentSize(int componentType) {
+    switch (componentType) {
+        case kByte: case kUnsignedByte: return 1;
+        case kShort: case kUnsignedShort: return 2;
+        case kUnsignedInt: case kFloat: return 4;
+        default: return 0;
+    }
+}
+
+int TypeComponents(const std::string& type) {
+    if (type == "SCALAR") return 1;
+    if (type == "VEC2") return 2;
+    if (type == "VEC3") return 3;
+    if (type == "VEC4") return 4;
+    if (type == "MAT2") return 4;
+    if (type == "MAT3") return 9;
+    if (type == "MAT4") return 16;
+    return 0;
+}
+
+struct AccessorInfo {
+    int bufferView = -1;
+    size_t byteOffset = 0;
+    int componentType = 0;
+    int count = 0;
+    int components = 0;
+    int byteStride = 0;      // 0 when the data is tightly packed
+};
+
+struct BufferViewInfo {
+    size_t byteOffset = 0;
+    size_t byteLength = 0;
+};
+
+uint32_t ReadU32(const unsigned char* p) {
+    return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
+}
+
+} // namespace
+
+bool GltfModel::Fail(const std::string& message, std::string* error) {
+    if (error != nullptr) *error = message;
+    return false;
+}
+
+bool GltfModel::Load(std::vector<unsigned char> bytes, std::string* error) {
+    bytes_ = std::move(bytes);
+
+    if (bytes_.size() < 12) return Fail("file is smaller than a GLB header", error);
+    if (ReadU32(bytes_.data()) != kGlbMagic) {
+        return Fail("not a binary glTF (.glb): the glTF magic is missing", error);
+    }
+    if (ReadU32(bytes_.data() + 4) != 2) return Fail("only glTF 2.0 is supported", error);
+
+    // Chunks: the first is the JSON document, the second is the binary blob that
+    // every bufferView points into.
+    size_t offset = 12;
+    const unsigned char* jsonChunk = nullptr;
+    size_t jsonLength = 0;
+    const unsigned char* binChunk = nullptr;
+    size_t binLength = 0;
+
+    while (offset + 8 <= bytes_.size()) {
+        const uint32_t chunkLength = ReadU32(bytes_.data() + offset);
+        const uint32_t chunkType = ReadU32(bytes_.data() + offset + 4);
+        const size_t dataStart = offset + 8;
+        if (dataStart + chunkLength > bytes_.size()) {
+            return Fail("a chunk claims more bytes than the file holds", error);
+        }
+        if (chunkType == kChunkJson && jsonChunk == nullptr) {
+            jsonChunk = bytes_.data() + dataStart;
+            jsonLength = chunkLength;
+        } else if (chunkType == kChunkBin && binChunk == nullptr) {
+            binChunk = bytes_.data() + dataStart;
+            binLength = chunkLength;
+        }
+        offset = (dataStart + chunkLength + 3) & ~static_cast<size_t>(3);
+    }
+
+    if (jsonChunk == nullptr) return Fail("the GLB has no JSON chunk", error);
+
+    std::string jsonError;
+    const json::Value doc = json::Value::Parse(reinterpret_cast<const char*>(jsonChunk), jsonLength, &jsonError);
+    if (!jsonError.empty()) return Fail("glTF JSON: " + jsonError, error);
+
+    if (const json::Value* asset = doc.Find("asset")) generator_ = asset->MemberString("generator", "");
+
+    // Anything the file says it requires and we do not implement is a hard stop:
+    // drawing a Draco mesh as garbage would be worse than refusing it.
+    if (const json::Value* required = doc.Find("extensionsRequired")) {
+        for (size_t i = 0; i < required->Size(); ++i) {
+            return Fail("the file requires the unsupported extension '" + (*required)[i].String() + "'", error);
+        }
+    }
+
+    // --- accessors and buffer views -----------------------------------------
+    std::vector<AccessorInfo> accessors;
+    if (const json::Value* list = doc.Find("accessors")) {
+        accessors.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& a = (*list)[i];
+            AccessorInfo& info = accessors[i];
+            info.bufferView = a.MemberInt("bufferView", -1);
+            info.byteOffset = static_cast<size_t>(a.MemberNumber("byteOffset", 0.0));
+            info.componentType = a.MemberInt("componentType", 0);
+            info.count = a.MemberInt("count", 0);
+            info.components = TypeComponents(a.MemberString("type", ""));
+            info.byteStride = a.MemberInt("byteStride", 0);
+            if (a.Find("sparse") != nullptr) return Fail("sparse accessors are not supported yet", error);
+            if (info.components == 0 || ComponentSize(info.componentType) == 0) {
+                return Fail("accessor " + std::to_string(i) + " has a type this loader does not know", error);
+            }
+            if (info.bufferView < 0) return Fail("accessor " + std::to_string(i) + " has no bufferView", error);
+        }
+    }
+
+    std::vector<BufferViewInfo> views;
+    if (const json::Value* list = doc.Find("bufferViews")) {
+        views.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& v = (*list)[i];
+            views[i].byteOffset = static_cast<size_t>(v.MemberNumber("byteOffset", 0.0));
+            views[i].byteLength = static_cast<size_t>(v.MemberNumber("byteLength", 0.0));
+        }
+    }
+
+    // Only the GLB's own binary chunk is supported as buffer storage. A .gltf
+    // with side-car .bin files would need the platform file loader, and nothing
+    // we ship uses one.
+    if (const json::Value* buffers = doc.Find("buffers")) {
+        for (size_t i = 0; i < buffers->Size(); ++i) {
+            const json::Value& b = (*buffers)[i];
+            if (b.Find("uri") != nullptr) return Fail("external buffer files are not supported; export a .glb", error);
+            const size_t declared = static_cast<size_t>(b.MemberNumber("byteLength", 0.0));
+            if (binChunk == nullptr || binLength < declared) return Fail("the GLB binary chunk is missing or short", error);
+        }
+    }
+
+    // Pointer to the first byte of an accessor plus the stride to step by. Data
+    // that is interleaved gets repacked once here, so every draw call sees a
+    // tight array.
+    auto accessorBytes = [&](int index, int* outStride, int* outCount, int* outComponentType) -> const unsigned char* {
+        if (index < 0 || static_cast<size_t>(index) >= accessors.size()) return nullptr;
+        const AccessorInfo& a = accessors[static_cast<size_t>(index)];
+        const int elementSize = ComponentSize(a.componentType) * a.components;
+        int stride = a.byteStride != 0 ? a.byteStride : elementSize;
+
+        if (static_cast<size_t>(a.bufferView) >= views.size()) return nullptr;
+        const BufferViewInfo& view = views[static_cast<size_t>(a.bufferView)];
+        if (a.byteOffset > view.byteLength) return nullptr;
+        const unsigned char* base = binChunk + view.byteOffset + a.byteOffset;
+        const size_t available = view.byteLength - a.byteOffset;
+        const size_t needed = static_cast<size_t>(stride) * static_cast<size_t>(a.count > 0 ? a.count - 1 : 0) +
+                              static_cast<size_t>(elementSize);
+        if (needed > available) return nullptr;
+
+        if (outCount) *outCount = a.count;
+        if (outComponentType) *outComponentType = a.componentType;
+
+        if (stride == elementSize) {
+            if (outStride) *outStride = stride;
+            return base;
+        }
+
+        packed_.emplace_back(static_cast<size_t>(elementSize) * static_cast<size_t>(a.count));
+        std::vector<unsigned char>& dst = packed_.back();
+        for (int i = 0; i < a.count; ++i) {
+            std::memcpy(dst.data() + static_cast<size_t>(i) * elementSize,
+                        base + static_cast<size_t>(i) * stride,
+                        static_cast<size_t>(elementSize));
+        }
+        if (outStride) *outStride = elementSize;
+        return dst.data();
+    };
+
+    // --- images --------------------------------------------------------------
+    if (const json::Value* list = doc.Find("images")) {
+        images_.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& image = (*list)[i];
+            Image& out = images_[i];
+            out.mimeType = image.MemberString("mimeType", "");
+            out.name = image.MemberString("name", "");
+            if (image.Find("uri") != nullptr) {
+                return Fail("image " + std::to_string(i) + " lives in an external file; embed it in the .glb", error);
+            }
+            const int viewIndex = image.MemberInt("bufferView", -1);
+            if (viewIndex < 0 || static_cast<size_t>(viewIndex) >= views.size()) {
+                return Fail("image " + std::to_string(i) + " has no bufferView", error);
+            }
+            const BufferViewInfo& view = views[static_cast<size_t>(viewIndex)];
+            out.data = binChunk + view.byteOffset;
+            out.size = view.byteLength;
+        }
+    }
+
+    std::vector<int> textureImage;
+    if (const json::Value* list = doc.Find("textures")) {
+        textureImage.resize(list->Size(), -1);
+        for (size_t i = 0; i < list->Size(); ++i) textureImage[i] = (*list)[i].MemberInt("source", -1);
+    }
+
+    // --- materials -----------------------------------------------------------
+    if (const json::Value* list = doc.Find("materials")) {
+        materials_.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& m = (*list)[i];
+            Material& out = materials_[i];
+            out.name = m.MemberString("name", "");
+            out.doubleSided = m.Find("doubleSided") != nullptr && m.Find("doubleSided")->Bool(false);
+            if (const json::Value* pbr = m.Find("pbrMetallicRoughness")) {
+                if (const json::Value* f = pbr->Find("baseColorFactor")) {
+                    out.baseColorFactor = Vec4(static_cast<float>((*f)[0].Number(1.0)),
+                                               static_cast<float>((*f)[1].Number(1.0)),
+                                               static_cast<float>((*f)[2].Number(1.0)),
+                                               static_cast<float>((*f)[3].Number(1.0)));
+                }
+                out.metallicFactor = static_cast<float>(pbr->MemberNumber("metallicFactor", 1.0));
+                out.roughnessFactor = static_cast<float>(pbr->MemberNumber("roughnessFactor", 1.0));
+                if (const json::Value* tex = pbr->Find("baseColorTexture")) {
+                    const int texture = tex->MemberInt("index", -1);
+                    if (texture >= 0 && static_cast<size_t>(texture) < textureImage.size()) {
+                        out.baseColorTexture = textureImage[static_cast<size_t>(texture)];
+                    }
+                }
+            }
+        }
+    }
+
+    // --- meshes --------------------------------------------------------------
+    // Two primitives that point at the same POSITION/NORMAL/TEXCOORD_0 accessors
+    // share one GPU vertex buffer. A city with six material parts and a single
+    // vertex array is the normal case, and uploading it six times would waste
+    // 150 MB of the phone's memory.
+    struct VertexKey { int position, normal, uv; };
+    std::vector<VertexKey> keys;
+
+    if (const json::Value* list = doc.Find("meshes")) {
+        meshes_.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& mesh = (*list)[i];
+            meshes_[i].name = mesh.MemberString("name", "");
+            const json::Value* prims = mesh.Find("primitives");
+            if (prims == nullptr) continue;
+
+            for (size_t p = 0; p < prims->Size(); ++p) {
+                const json::Value& prim = (*prims)[p];
+                Primitive out;
+                out.material = prim.MemberInt("material", -1);
+
+                const json::Value* attributes = prim.Find("attributes");
+                if (attributes == nullptr) return Fail("a primitive has no attributes", error);
+                const json::Value* position = attributes->Find("POSITION");
+                if (position == nullptr) return Fail("a primitive has no POSITION attribute", error);
+                const int positionAccessor = position->Int(-1);
+                const int normalAccessor = attributes->Find("NORMAL") ? attributes->Find("NORMAL")->Int(-1) : -1;
+                const int uvAccessor = attributes->Find("TEXCOORD_0") ? attributes->Find("TEXCOORD_0")->Int(-1) : -1;
+
+                // Indices. A primitive without them draws its vertices in order,
+                // which the renderer handles by counting up to the vertex count.
+                if (prim.Find("indices") != nullptr) {
+                    int stride = 0, count = 0, componentType = 0;
+                    const unsigned char* data = accessorBytes(prim.Find("indices")->Int(-1), &stride, &count, &componentType);
+                    if (data == nullptr) return Fail("index data runs past its bufferView", error);
+                    if (componentType != kUnsignedByte && componentType != kUnsignedShort && componentType != kUnsignedInt) {
+                        return Fail("index accessor uses an unsupported component type", error);
+                    }
+                    IndexSet set;
+                    set.data = data;
+                    set.count = count;
+                    set.componentType = componentType;
+                    indexSets_.push_back(set);
+                    out.indexSet = static_cast<int>(indexSets_.size()) - 1;
+                    triangleCount_ += static_cast<size_t>(count / 3);
+                }
+
+                int existing = -1;
+                for (size_t k = 0; k < keys.size(); ++k) {
+                    if (keys[k].position == positionAccessor && keys[k].normal == normalAccessor && keys[k].uv == uvAccessor) {
+                        existing = static_cast<int>(k);
+                        break;
+                    }
+                }
+
+                if (existing >= 0) {
+                    out.vertexSet = existing;
+                } else {
+                    VertexSet set;
+                    int stride = 0, count = 0, componentType = 0;
+                    set.position.data = accessorBytes(positionAccessor, &stride, &count, &componentType);
+                    if (set.position.data == nullptr || componentType != kFloat) {
+                        return Fail("POSITION must be a float VEC3 inside its bufferView", error);
+                    }
+                    set.position.count = count;
+                    set.position.stride = stride;
+
+                    if (normalAccessor >= 0) {
+                        set.normal.data = accessorBytes(normalAccessor, &stride, &count, &componentType);
+                        if (set.normal.data == nullptr || componentType != kFloat) {
+                            return Fail("NORMAL must be a float VEC3 inside its bufferView", error);
+                        }
+                        set.normal.count = count;
+                        set.normal.stride = stride;
+                    }
+                    if (uvAccessor >= 0) {
+                        set.uv.data = accessorBytes(uvAccessor, &stride, &count, &componentType);
+                        if (set.uv.data == nullptr || componentType != kFloat) {
+                            return Fail("TEXCOORD_0 must be a float VEC2 inside its bufferView", error);
+                        }
+                        set.uv.count = count;
+                        set.uv.stride = stride;
+                        set.hasUv = true;
+                    }
+
+                    vertexSets_.push_back(set);
+                    keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor});
+                    out.vertexSet = static_cast<int>(vertexSets_.size()) - 1;
+                    vertexCount_ += static_cast<size_t>(set.position.count);
+                }
+
+                primitives_.push_back(out);
+                meshes_[i].primitives.push_back(static_cast<int>(primitives_.size()) - 1);
+            }
+        }
+    }
+
+    // --- nodes: flatten the scene graph into world-space instances -----------
+    if (const json::Value* nodes = doc.Find("nodes")) {
+        const size_t n = nodes->Size();
+        std::vector<int> nodeMesh(n, -1);
+        for (size_t i = 0; i < n; ++i) nodeMesh[i] = (*nodes)[i].MemberInt("mesh", -1);
+
+        std::vector<int> roots;
+        const json::Value* scenes = doc.Find("scenes");
+        if (scenes != nullptr && scenes->Size() > 0) {
+            const int sceneIndex = doc.Find("scene") ? doc.Find("scene")->Int(0) : 0;
+            if (static_cast<size_t>(sceneIndex) < scenes->Size()) {
+                if (const json::Value* sceneNodes = (*scenes)[static_cast<size_t>(sceneIndex)].Find("nodes")) {
+                    for (size_t i = 0; i < sceneNodes->Size(); ++i) roots.push_back((*sceneNodes)[i].Int(-1));
+                }
+            }
+        }
+        if (roots.empty()) {
+            std::vector<bool> isChild(n, false);
+            for (size_t i = 0; i < n; ++i) {
+                if (const json::Value* children = (*nodes)[i].Find("children")) {
+                    for (size_t c = 0; c < children->Size(); ++c) {
+                        const int child = (*children)[c].Int(-1);
+                        if (child >= 0 && static_cast<size_t>(child) < n) isChild[static_cast<size_t>(child)] = true;
+                    }
+                }
+            }
+            for (size_t i = 0; i < n; ++i) if (!isChild[i]) roots.push_back(static_cast<int>(i));
+        }
+
+        struct StackItem { int node; Mat4 parent; int depth; };
+        std::vector<StackItem> stack;
+        for (int root : roots) if (root >= 0) stack.push_back(StackItem{root, Mat4(), 0});
+
+        while (!stack.empty()) {
+            const StackItem item = stack.back();
+            stack.pop_back();
+            if (item.depth > 256) return Fail("node hierarchy is deeper than 256", error);
+
+            const json::Value& node = (*nodes)[static_cast<size_t>(item.node)];
+            Mat4 local;
+            if (const json::Value* matrix = node.Find("matrix")) {
+                if (matrix->Size() == 16) {
+                    for (int k = 0; k < 16; ++k) local.m[k] = static_cast<float>((*matrix)[static_cast<size_t>(k)].Number());
+                }
+            } else {
+                Vec3 t(0.0f, 0.0f, 0.0f), s(1.0f, 1.0f, 1.0f);
+                float qx = 0.0f, qy = 0.0f, qz = 0.0f, qw = 1.0f;
+                if (const json::Value* tr = node.Find("translation")) {
+                    t = Vec3(static_cast<float>((*tr)[0].Number()), static_cast<float>((*tr)[1].Number()), static_cast<float>((*tr)[2].Number()));
+                }
+                if (const json::Value* rot = node.Find("rotation")) {
+                    qx = static_cast<float>((*rot)[0].Number());
+                    qy = static_cast<float>((*rot)[1].Number());
+                    qz = static_cast<float>((*rot)[2].Number());
+                    qw = static_cast<float>((*rot)[3].Number());
+                }
+                if (const json::Value* sc = node.Find("scale")) {
+                    s = Vec3(static_cast<float>((*sc)[0].Number()), static_cast<float>((*sc)[1].Number()), static_cast<float>((*sc)[2].Number()));
+                }
+                local = Mat4::Translation(t) * Mat4::FromQuaternion(qx, qy, qz, qw) * Mat4::Scale(s);
+            }
+
+            const Mat4 world = item.parent * local;
+            const int mesh = nodeMesh[static_cast<size_t>(item.node)];
+            if (mesh >= 0 && static_cast<size_t>(mesh) < meshes_.size()) {
+                Instance instance;
+                instance.mesh = mesh;
+                instance.world = world;
+                instances_.push_back(instance);
+            }
+
+            if (const json::Value* children = node.Find("children")) {
+                for (size_t c = 0; c < children->Size(); ++c) {
+                    const int child = (*children)[c].Int(-1);
+                    if (child >= 0 && static_cast<size_t>(child) < n) {
+                        stack.push_back(StackItem{child, world, item.depth + 1});
+                    }
+                }
+            }
+        }
+    }
+
+    if (primitives_.empty()) return Fail("the file has no drawable geometry", error);
+    if (instances_.empty()) {
+        // A file with meshes but no nodes still deserves to draw: put every mesh
+        // at the origin rather than showing an empty screen.
+        for (size_t m = 0; m < meshes_.size(); ++m) {
+            Instance instance;
+            instance.mesh = static_cast<int>(m);
+            instances_.push_back(instance);
+        }
+    }
+
+    // --- bounds --------------------------------------------------------------
+    // Local bounds per vertex set, then the eight corners through each instance
+    // matrix. That is exact enough for framing a camera and cheap enough to do
+    // at load time.
+    std::vector<Vec3> localMin(vertexSets_.size()), localMax(vertexSets_.size());
+    for (size_t i = 0; i < vertexSets_.size(); ++i) {
+        const VertexSet& set = vertexSets_[i];
+        bool first = true;
+        for (int v = 0; v < set.position.count; ++v) {
+            const float* p = reinterpret_cast<const float*>(set.position.data + static_cast<size_t>(v) * set.position.stride);
+            const Vec3 pv(p[0], p[1], p[2]);
+            if (first) { localMin[i] = pv; localMax[i] = pv; first = false; }
+            else { localMin[i] = Min(localMin[i], pv); localMax[i] = Max(localMax[i], pv); }
+        }
+    }
+
+    bool haveBounds = false;
+    for (const Instance& instance : instances_) {
+        for (int primitiveIndex : meshes_[static_cast<size_t>(instance.mesh)].primitives) {
+            const int vertexSet = primitives_[static_cast<size_t>(primitiveIndex)].vertexSet;
+            const Vec3& lo = localMin[static_cast<size_t>(vertexSet)];
+            const Vec3& hi = localMax[static_cast<size_t>(vertexSet)];
+            for (int corner = 0; corner < 8; ++corner) {
+                const Vec3 p((corner & 1) ? hi.x : lo.x,
+                             (corner & 2) ? hi.y : lo.y,
+                             (corner & 4) ? hi.z : lo.z);
+                const Vec3 world = instance.world.TransformPoint(p);
+                if (!haveBounds) { boundsMin_ = world; boundsMax_ = world; haveBounds = true; }
+                else { boundsMin_ = Min(boundsMin_, world); boundsMax_ = Max(boundsMax_, world); }
+            }
+        }
+    }
+
+    return true;
+}
+
+} // namespace nawah

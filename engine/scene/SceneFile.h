@@ -1,0 +1,34 @@
+#pragma once
+#include <string>
+
+#include "../math/Math.h"
+#include "../render/Renderer.h"
+
+namespace nawah {
+
+class Platform;
+
+// A scene is a small text file, not a binary asset: one line per setting, `#`
+// for comments. It is deliberately boring so it can be read, diffed and edited
+// by hand while the editor does not exist yet.
+struct SceneDescription {
+    std::string name = "Untitled";
+    std::string modelPath;
+
+    Vec3 cameraPosition = Vec3(0.0f, 40.0f, 80.0f);
+    Vec3 cameraTarget = Vec3(0.0f, 0.0f, 0.0f);
+    float cameraFovDegrees = 55.0f;
+    bool hasCamera = false;      // false: frame the model's bounds instead
+
+    DirectionalLight light;
+    Sky sky;
+};
+
+// Parses the text of a scene file. Unknown keys are an error: a typo in a scene
+// should not silently do nothing.
+bool ParseSceneText(const std::string& text, SceneDescription* out, std::string* error);
+
+// Reads the file through the platform layer and parses it.
+bool LoadSceneFile(Platform& platform, const std::string& path, SceneDescription* out, std::string* error);
+
+} // namespace nawah

@@ -1,0 +1,89 @@
+#include "SceneFile.h"
+
+#include <cstdlib>
+#include <sstream>
+
+#include "../platform/Platform.h"
+
+namespace nawah {
+
+namespace {
+
+bool ReadVec3(std::istringstream& line, Vec3* out) {
+    return static_cast<bool>(line >> out->x >> out->y >> out->z);
+}
+
+} // namespace
+
+bool ParseSceneText(const std::string& text, SceneDescription* out, std::string* error) {
+    std::istringstream stream(text);
+    std::string raw;
+    int lineNumber = 0;
+
+    while (std::getline(stream, raw)) {
+        ++lineNumber;
+        const size_t comment = raw.find('#');
+        if (comment != std::string::npos) raw = raw.substr(0, comment);
+
+        std::istringstream line(raw);
+        std::string key;
+        if (!(line >> key)) continue;
+
+        bool ok = true;
+        if (key == "name") {
+            std::getline(line, out->name);
+            while (!out->name.empty() && (out->name.front() == ' ' || out->name.front() == '\t')) out->name.erase(out->name.begin());
+        } else if (key == "model") {
+            line >> out->modelPath;
+            ok = !out->modelPath.empty();
+        } else if (key == "camera.position") {
+            ok = ReadVec3(line, &out->cameraPosition);
+            out->hasCamera = true;
+        } else if (key == "camera.target") {
+            ok = ReadVec3(line, &out->cameraTarget);
+            out->hasCamera = true;
+        } else if (key == "camera.fov") {
+            ok = static_cast<bool>(line >> out->cameraFovDegrees);
+        } else if (key == "light.direction") {
+            ok = ReadVec3(line, &out->light.direction);
+        } else if (key == "light.color") {
+            ok = ReadVec3(line, &out->light.color);
+        } else if (key == "light.intensity") {
+            ok = static_cast<bool>(line >> out->light.intensity);
+        } else if (key == "sky.zenith") {
+            ok = ReadVec3(line, &out->sky.zenith);
+        } else if (key == "sky.horizon") {
+            ok = ReadVec3(line, &out->sky.horizon);
+        } else if (key == "sky.ground") {
+            ok = ReadVec3(line, &out->sky.ground);
+        } else if (key == "sky.fog") {
+            ok = static_cast<bool>(line >> out->sky.fogDensity);
+        } else {
+            if (error) *error = "line " + std::to_string(lineNumber) + ": unknown key '" + key + "'";
+            return false;
+        }
+
+        if (!ok) {
+            if (error) *error = "line " + std::to_string(lineNumber) + ": could not read the value of '" + key + "'";
+            return false;
+        }
+    }
+
+    if (out->modelPath.empty()) {
+        if (error) *error = "the scene does not name a model";
+        return false;
+    }
+    return true;
+}
+
+bool LoadSceneFile(Platform& platform, const std::string& path, SceneDescription* out, std::string* error) {
+    std::vector<unsigned char> bytes;
+    if (!platform.LoadFile(path.c_str(), &bytes)) {
+        if (error) *error = "could not read the scene file '" + path + "'";
+        return false;
+    }
+    const std::string text(bytes.begin(), bytes.end());
+    return ParseSceneText(text, out, error);
+}
+
+} // namespace nawah

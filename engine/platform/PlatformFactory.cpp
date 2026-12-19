@@ -5,6 +5,8 @@
 #include "android/AndroidPlatform.h"
 #elif defined(__EMSCRIPTEN__)
 #include "web/WebPlatform.h"
+#elif defined(NAWAH_NATIVE)
+#include "native/NativePlatform.h"
 #endif
 
 namespace nawah {
@@ -21,17 +23,20 @@ Platform* CreatePlatform() {
 
 Platform* CreatePlatform() { return new WebPlatform(); }
 
+#elif defined(NAWAH_NATIVE)
+
+Platform* CreatePlatform() { return new NativePlatform(); }
+
 #else
 
-// Desktop builds exist so the engine core can be compiled and checked on a
-// development machine. There is no desktop window yet: that is phase 2 work.
+// A build for a desktop with no platform file of its own: the engine core still
+// compiles, which is what a syntax check on a new machine needs.
 namespace {
 
 class NullPlatform : public Platform {
 public:
     bool Init() override {
-        std::fprintf(stderr,
-            "No desktop window in phase 1. Build for Android (see README) to see the cube.\n");
+        std::fprintf(stderr, "No platform for this target. Build with -DNAWAH_NATIVE for the offscreen renderer.\n");
         return false;
     }
     void Shutdown() override {}

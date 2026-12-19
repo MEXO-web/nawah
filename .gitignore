@@ -1,5 +1,8 @@
 # Build outputs
 build/
+build-web/
+build-native/
+dist/
 .gradle/
 .cxx/
 *.o
@@ -7,6 +10,13 @@ build/
 *.a
 *.apk
 *.aab
+*.wasm
+*.ppm
+
+# Models are large binaries and live with the project that produces them
+models/*.glb
+models/*.gltf
+models/*.bin
 
 # Android Studio / IntelliJ
 .idea/

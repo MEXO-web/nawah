@@ -1,116 +1,140 @@
 # نواة (Nawah)
 
-محرك ألعاب بنتبناه من الأول، خطوة بخطوة، مشروع منفصل تمامًا عن لعبة Sarabium. الاسم **نواة**، والـ namespace في الكود `nawah`.
+محرك ألعاب بنتبناه من الأول، خطوة بخطوة، مشروع منفصل تمامًا عن لعبة Sarabium. الاسم
+**نواة**، والـ namespace في الكود `nawah`.
 
-الفكرة إن المحرك يتكتب بإيدينا من الصفر، ناخد اللي يعجبنا من Unity ومن RAGE، ونفهم كل سطر بنكتبه. مش بنستعمل raylib ولا أي مكتبة محرك جاهزة، ومفيش مكتبة رياضيات برضه: المصفوفات والمتجهات مكتوبة هنا عشان نفهم الكاميرا بتشتغل إزاي.
+الفكرة إن المحرك يتكتب بإيدينا من الصفر، ناخد اللي يعجبنا من Unity ومن RAGE، ونفهم كل
+سطر بنكتبه. مش بنستعمل raylib ولا أي مكتبة محرك جاهزة، ومفيش مكتبة رياضيات برضه:
+المصفوفات والمتجهات مكتوبة هنا في `engine/math/Math.h`.
 
-المنصة المستهدفة **OpenGL ES 3 على أندرويد**، لأن ده اللي تليفون حقيقي بيشغله فعلًا.
-
----
-
-## المرحلة 1: مكعب بيلف
-
-ده كل اللي في المرحلة دي، ومفيش أي حاجة تانية:
-
-- نافذة بتتفتح، ومعاها سياق OpenGL ES 3.
-- برنامج شادر واحد (vertex + fragment).
-- Vertex buffer واحد فيه مكعب.
-- كاميرا perspective ثابتة بتبص على الأصل.
-- حلقة رسم بتحسب الوقت بين كل إطار والتاني.
-- مكعب بيلف لوحده، محور X ومحور Y.
-
-مفيش فيزياء، مفيش صوت، مفيش محرر، مفيش تحميل أصول، مفيش ECS. أي حاجة من دي مرحلة تانية أو بعدها.
+المنصة المستهدفة **OpenGL ES 3**: المتصفح (WebGL2) والأندرويد، ومعاهم هدف ثالث
+بينتج صور على الجهاز نفسه من غير متصفح، عشان الكود يتفحص قبل ما يتبني للويب.
 
 ---
 
-## الملفات
+# Nawah
 
-```
-CMakeLists.txt                              بيبني مكتبة main.so من ملفات المحرك
-build.gradle / settings.gradle / gradle.properties   مشروع أندرويد ستوديو، موديول واحد
-app/build.gradle                            إعدادات الموديول، وبيوصل الـ CMake
-app/src/main/AndroidManifest.xml            NativeActivity، بتطلب OpenGL ES 3.0
-engine/main.cpp                             نقطة البداية RunEngine: بتبني الكاميرا والمشهد والريندرر وبعدين بتلف
-engine/math/Math.h                          Vec3 و Mat4 بالإيد: perspective، lookAt، دوران، ضرب مصفوفات
-engine/platform/Platform.h                  الواجهة اللي أي منصة لازم تنفذها: تهيئة، أحداث، مقاس، وقت، تبديل
-engine/platform/PlatformFactory.cpp         بيختار المنصة وقت البناء. على الديسكتوب بيرجع منصة فاضية (مفيش نافذة لسه)
-engine/platform/android/AndroidPlatform.h   تعريف منصة أندرويد
-engine/platform/android/AndroidPlatform.cpp EGL + native window + سياق GL ES 3، و android_main
-engine/platform/web/WebPlatform.h/.cpp      منصة المتصفح: Emscripten + WebGL2، نفس واجهة Platform
-engine/platform/web/shell.html              صفحة القماش اللي المكعب بيتعرض عليها، بتملا الشاشة
-.github/workflows/web.yml                   بناء نسخة الويب على GitHub Actions ورفعها كـ artifact
-engine/render/Shader.h/.cpp                 تجميع الشادرات ولينك البرنامج، ورفع uniform
-engine/render/Mesh.h/.cpp                   VAO و VBO و IBO لميش واحد ثابت، ورسمه
-engine/render/Camera.h/.cpp                 كاميرا perspective، بتطلع مصفوفتي view و projection وبس
-engine/render/Renderer.h/.cpp               الشادر + المكعب + مسح الشاشة. مالوش علاقة بالوقت ولا بالإدخال
-engine/scene/Scene.h/.cpp                   المشهد: زاوية دوران المكعب واتجاهها. مالوش علاقة بالـ GPU
-```
+A game engine written by hand: OpenGL ES 3, no engine library, no maths library.
+The maths, the glTF reader, the renderer and the frame loop are all in this repo.
 
-الفصل بين الطبقات هو الهدف من التقسيم ده: `platform` هي الحاجة الوحيدة اللي تعرف عن نظام التشغيل، و`render` هو الحاجة الوحيدة اللي بتنادي على OpenGL، و`scene` مش عارف إن فيه شاشة أصلًا. المرحلة 2 هتضيف فوق التقسيم ده مش هتكسر.
+It started as a spinning cube. It now loads a real city.
 
----
+## What works today (phase 2)
 
-## إزاي المفروض يتبني ويتشغل
+* **glTF 2.0 loading** — `.glb` files: nodes and their transforms, meshes with
+  indexed triangles, metallic-roughness materials with a base-colour texture,
+  images embedded in the binary chunk. Accessors that are interleaved are
+  repacked once; identical vertex arrays shared by several material parts are
+  uploaded once. The reader refuses what it does not implement (Draco, sparse
+  accessors, external buffers) by name instead of drawing garbage.
+* **A camera you can fly** — WASD/QE, mouse drag or pointer lock, shift to
+  sprint, R to go back to where the scene started, two-finger drag on a phone.
+* **Lighting that reads** — one directional sun with a GGX specular term, a
+  hemisphere ambient, an sRGB pipeline, ACES tone mapping, a sky gradient with a
+  sun disc, and distance haze tinted by the sky so the horizon has no seam.
+* **A Hub that does something** — the first screen reports the real scene, the
+  real triangle count, the real load time, the real frame rate, and the camera
+  position; it opens the scene, recenters the camera and reloads. The numbers
+  come from the engine through `NawahStats`, not from the page.
+* **Two builds that are checked** — WebAssembly in a browser, and an offscreen
+  EGL renderer that writes PPM frames so the C++ can be looked at on its own.
 
-**الطريق الأول: أندرويد ستوديو.** افتح فولدر المشروع كـ project، ووصّل NDK عن طريق SDK Manager، وبعدين Run على تليفون. الـ `externalNativeBuild` في `app/build.gradle` بيشاور على `CMakeLists.txt` في الجذر.
+The proof model is Dallas City: 356,776 triangles and six 2048px textures in one
+51 MB `.glb`. It loads in about 2.3 s in the browser and draws in six calls.
 
-**الطريق التاني: NDK لوحده.**
+## Build
 
-```bash
-cmake -B build \
-  -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
-  -DANDROID_ABI=arm64-v8a \
-  -DANDROID_PLATFORM=android-24
-cmake --build build
+**Web** (needs the [Emscripten SDK](https://emscripten.org) on `PATH`):
+
+```sh
+./tools/build-web.sh          # builds build-web/, assembles dist/
+./tools/build-web.sh --serve  # ... and serves dist/ on http://localhost:8080
 ```
 
-ده بيطلع `libmain.so`. بس عشان تشوف المكعب محتاج APK، والـ APK محتاج gradle أو أدوات aapt2 و apksigner بإيدك. الطريق الأول أسهل.
+`dist/` is a plain folder: `index.html`, `index.js`, `index.wasm`, `scenes/`,
+`models/`. Serve it over HTTP (a `file://` page cannot fetch the model) and open
+it on a phone or a desktop browser.
 
-**الطريق التالت: على الديسكتوب.** ينفع تترجم المحرك على جهاز عادي، بس مفيش نافذة: البرنامج بيطبع رسالة إن مفيش ديسكتوب في المرحلة 1 وبيخرج. ده موجود عشان الكود يترجم ويتشاف من غير ما تحتاج NDK.
+**Offscreen** (needs EGL and GLESv2, works on Mesa's software rasteriser):
 
-```bash
-g++ -std=c++17 -Iengine engine/main.cpp engine/platform/PlatformFactory.cpp \
-    engine/render/*.cpp engine/scene/*.cpp -o nawah
+```sh
+cmake -S . -B build-native && cmake --build build-native -j
+NAWAH_OUT=/tmp/frame NAWAH_FRAMES=60 ./build-native/nawah_native
 ```
 
----
+It writes `frame-000.ppm` … and exits. `NAWAH_WIDTH`, `NAWAH_HEIGHT`,
+`NAWAH_STATIC=1` and `NAWAH_SCENE` are also read.
 
-## معاينة على المتصفح
+**Android**: `build.gradle` and `engine/platform/android/` are unchanged from
+phase 1 and have not been built since the platform interface grew two methods
+(`LoadFile`, `GetInput`); the base class gives them no-op defaults, so it should
+still compile, but it has not been run.
 
-فيه طبقة منصة تانية في `engine/platform/web/` بتبني نفس المحرك للمتصفح بـ Emscripten و WebGL2. WebGL2 هو نفسه OpenGL ES 3، فـ **الريندرر والمشهد والكاميرا وحلقة الرسم ما اتغيروش ولا سطر**. اللي اتضاف: ملف منصة جديد، وسطرين في `PlatformFactory.cpp`، وفرع `if(EMSCRIPTEN)` في `CMakeLists.txt`.
+## Models are not in the repo
 
-الحاجة الوحيدة اللي اتعملت بشكل مختلف: المتصفح مش بيسمح بحلقة blocking، فـ `PumpEvents` بتنادي `emscripten_sleep(0)` عشان تسيب الإطار يتعرض وترجع تكمّل. ده بيحتاج `-sASYNCIFY=1`، ومحتواه كله جوه ملف المنصة.
+`models/*.glb` is ignored: the city is 51 MB and belongs with the project that
+produces it. Copy `Assets/StreamingAssets/dallas_city_original_2048.glb` from
+`MEXO-web/isla-city` into `models/`, or point a scene at any other `.glb`.
 
-البناء بيحصل على GitHub Actions في `.github/workflows/web.yml`: بيثبت Emscripten، يبني، ويرفع الناتج كـ artifact اسمه `nawah-web-preview`.
+## Scenes
 
-**مفيش لينك تتفتح لحد دلوقتي، وده مقصود مش نسيان:** GitHub Pages مش متاح على ريبو خاص من غير خطة مدفوعة، جربته وGitHub رد إن لازم upgrade أو الريبو يبقى public. الحل الحالي: تنزيل الـ artifact من صفحة الـ run، فك الضغط، وفتح `index.html` من الموبايل. لو الريبو بقى public، أو الخطة اتغيرت، ينفع ننشر على Pages بتعديل صغير في الـ workflow.
+A scene is a text file (`scenes/dallas.nawah`), one setting per line, `#` for
+comments. Unknown keys are an error, so a typo cannot silently do nothing.
 
-**والنسخة دي معاينة للمحرك، مش الهدف.** الهدف الحقيقي يفضل بناء أندرويد.
+```
+name Dallas City
+model models/dallas_city_original_2048.glb
+camera.position 1200 380 1500
+camera.target 0 60 0
+camera.fov 55
+light.direction -0.42 -0.70 -0.58
+light.color 1.0 0.95 0.86
+light.intensity 3.2
+sky.zenith 0.16 0.30 0.58
+sky.horizon 0.66 0.74 0.84
+sky.ground 0.20 0.19 0.16
+sky.fog 0.00005
+```
 
----
+Leave out the camera and the engine frames the model's bounds instead.
 
-## اللي اتأكد منه واللي لأ
+## Files
 
-**لأ، وده المهم:** المشروع **ما اتبناش بـ NDK ولا شغّل على أندرويد ولا اتفتح في أندرويد ستوديو**. مفيش تليفون ولا سلسلة أدوات أندرويد على الجهاز اللي كتب الكود. يعني **مفيش حد شاف المكعب بيلف على شاشة حقيقية لحد دلوقتي**.
+```
+engine/main.cpp                 the frame loop, and the C entry points the page reads
+engine/asset/Json.*             a small JSON reader
+engine/asset/Gltf.*             the glTF 2.0 / GLB reader
+engine/render/Renderer.*        programs, sky, the draw loop, the shading model
+engine/render/Model.*           the GPU side of a loaded file
+engine/render/{Mesh,VertexBuffer,Texture,Shader}.*
+engine/render/Camera.*          a free camera
+engine/scene/Scene.*            camera, light and sky; no GPU knowledge
+engine/scene/SceneFile.*        the scene text format
+engine/platform/web/            Emscripten: canvas, WebGL2 context, HTTP file loading
+engine/platform/native/         EGL offscreen: renders frames to PPM
+engine/platform/android/        EGL window surface (phase 1, not rebuilt since)
+engine/platform/web/shell.html  the Project Hub page
+engine/third_party/             stb_image (public domain), Khronos GLES/EGL headers
+tools/build-web.sh              build + assemble dist/
+tools/check-web.mjs             headless check: loads the page, drives it, reports
+```
 
-**أيوه، اللي اتعمل:** الكود كله اتترجم بـ `g++ -std=c++17 -Wall -Wextra` من غير أي تحذير، في نسختين: نسخة الديسكتوب، ونسخة أندرويد لملف المنصة لوحده. عشان ده ينفع، اتعملت نسخ مبدئية (stubs) من `GLES3/gl3.h` و`EGL/egl.h` و`android_native_app_glue.h`، يعني الترجمة دي بتثبت إن الأنواع والتواقيع والمراجع مظبوطة، **مش** بتثبت إن الكود هيتصرف زي ما متوقع على تليفون.
+## Choices worth knowing about
 
-وحلقة الرسم اتشغلت فعلًا في نسخة اختبار بمنصة وهمية و GL وهمي: تلات إطارات، تلات نداءات رسم، والمصفوفة النهائية طلعت سليمة، وتمانيه أركان المكعب وقعوا جوه الشاشة في الإحداثيات المعيارية وكلهم قدام الكاميرا. يعني الرياضيات وحلقة الرسم شغالين؛ اللي متأكدش منه هو الرسم نفسه على شاشة.
+* **Own GLB reader + stb_image** instead of tinygltf. The subset a static world
+  needs is small, and the reader is where a real engine learns what it wants.
+  `tinygltf` would have brought `json.hpp` (25k lines) and its own conventions
+  for the same job. stb_image is one public-domain header and writes the JPEG and
+  PNG decoding that would be silly to hand-roll.
+* **The platform interface grew instead of being restructured.** Reading a file
+  and knowing what the player wants are OS jobs, so they became two more virtual
+  methods with defaults; the renderer, the scene and the loop stayed as they were,
+  and the offscreen renderer was added as a third implementation.
+* **The Hub is a panel, not an editor yet.** It shows real state and opens the
+  scene. Editing objects, a hierarchy that changes things and a save button are
+  the next step, not something to fake now.
 
-**اللي لسه مش متأكد منه تحديدًا:**
-- `CMakeLists.txt` وملفات gradle مكتوبين على القاعدة المعتادة بس **متجربوش**.
-- سلسلة الأدوات على تليفونه لسه **مش متحددة**: مفيش قرار بين أندرويد ستوديو على جهاز، ولا Termux، ولا بناء على سيرفر.
-- ملف `AndroidPlatform.cpp` هو الأقل تحققًا، لأنه الكود الوحيد اللي بيتكلم مع EGL والحياة الحقيقية للنشاط.
+## Not there yet
 
----
-
-## المرحلة 2 هتضيف إيه
-
-المرحلة 2 هي أول حاجة ليها مكان جاهز في التقسيم الحالي:
-
-1. **منصة ديسكتوب حقيقية** (X11 أو Wayland) في `platform/`، عشان التطوير اليومي يبقى أسرع من رفع APK كل مرة. الملف بيتضاف جنب ملف أندرويد، ومفيش سطر في `render` أو `scene` بيتغير.
-2. **كاميرا بتتحرك** ومصفوفة إدخال: لمس أو ماوس، عشان تشوف المكعب من أي ناحية.
-3. **مكعبين أو تلاتة**، وده أول مرة نحتاج فيها حاجة زي `Mesh` مشترك و`transform` لكل جسم، يعني بداية `Scene` بجد.
-4. **إدخال حقيقي** في واجهة `Platform` (أحداث لمس)، لأن الواجهة دلوقتي فيها وقت وأحداث نافذة بس.
-
-بعد كده: مباني، ثم أرض، ثم تحميل أصول. مش قبل كده.
+Shadows, image-based lighting from an HDRI, physics, world streaming, animation
+and skinning, audio, an editor that edits. In that order.

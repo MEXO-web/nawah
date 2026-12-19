@@ -1,48 +1,68 @@
 #include "Mesh.h"
+
 #include <cstddef>
 
 namespace nawah {
 
 Mesh::~Mesh() { Destroy(); }
 
-bool Mesh::Upload(const float* vertices, int vertexCount,
-                  const unsigned short* indices, int indexCount) {
+bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
     Destroy();
 
     glGenVertexArrays(1, &vao_);
     glBindVertexArray(vao_);
 
-    glGenBuffers(1, &vbo_);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo_);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * vertexCount, vertices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, vertices.PositionBuffer());
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(float) * 3, static_cast<void*>(0));
 
-    glGenBuffers(1, &ibo_);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo_);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(unsigned short) * indexCount, indices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, vertices.NormalBuffer());
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(float) * 3, static_cast<void*>(0));
 
-    const GLsizei stride = 6 * sizeof(float);
-    glEnableVertexAttribArray(0);                       // aPos
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
-    glEnableVertexAttribArray(1);                       // aColor
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
+    if (vertices.HasUv() && vertices.UvBuffer() != 0) {
+        glBindBuffer(GL_ARRAY_BUFFER, vertices.UvBuffer());
+        glEnableVertexAttribArray(2);
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 2, static_cast<void*>(0));
+    } else {
+        // A constant attribute keeps the shader valid for models without UVs.
+        glDisableVertexAttribArray(2);
+        glVertexAttrib2f(2, 0.0f, 0.0f);
+    }
+
+    if (indices != nullptr && indices->data != nullptr) {
+        glGenBuffers(1, &ibo_);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo_);
+        const int elementSize = (indices->componentType == GL_UNSIGNED_INT) ? 4
+                              : (indices->componentType == GL_UNSIGNED_SHORT ? 2 : 1);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                     static_cast<GLsizeiptr>(elementSize) * indices->count,
+                     indices->data, GL_STATIC_DRAW);
+        count_ = indices->count;
+        indexed_ = true;
+        indexType_ = static_cast<GLenum>(indices->componentType);
+    } else {
+        count_ = vertices.Count();
+        indexed_ = false;
+    }
 
     glBindVertexArray(0);
-
-    indexCount_ = indexCount;
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
     return true;
 }
 
 void Mesh::Destroy() {
     if (ibo_ != 0) { glDeleteBuffers(1, &ibo_); ibo_ = 0; }
-    if (vbo_ != 0) { glDeleteBuffers(1, &vbo_); vbo_ = 0; }
     if (vao_ != 0) { glDeleteVertexArrays(1, &vao_); vao_ = 0; }
-    indexCount_ = 0;
+    count_ = 0;
+    indexed_ = false;
 }
 
 void Mesh::Draw() const {
-    if (vao_ == 0) return;
+    if (vao_ == 0 || count_ == 0) return;
     glBindVertexArray(vao_);
-    glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_SHORT, nullptr);
+    if (indexed_) glDrawElements(GL_TRIANGLES, count_, indexType_, nullptr);
+    else glDrawArrays(GL_TRIANGLES, 0, count_);
     glBindVertexArray(0);
 }
 

@@ -2,24 +2,52 @@
 
 namespace nawah {
 
-Scene::Scene()
-    : angleX_(0.0f), angleY_(0.0f),
-      speedX_(0.45f),    // radians per second
-      speedY_(0.70f) {}
+Scene::Scene() {}
 
-void Scene::Update(double deltaSeconds) {
-    const float dt = static_cast<float>(deltaSeconds);
-    angleX_ += speedX_ * dt;
-    angleY_ += speedY_ * dt;
+void Scene::Apply(const SceneDescription& description) {
+    name_ = description.name;
+    light_ = description.light;
+    sky_ = description.sky;
+    camera_.SetFovDegrees(description.cameraFovDegrees);
 
-    // Keep the angles small so precision never drifts over a long session.
-    const float twoPi = 6.2831853f;
-    if (angleX_ > twoPi) angleX_ -= twoPi;
-    if (angleY_ > twoPi) angleY_ -= twoPi;
+    if (description.hasCamera) {
+        camera_.SetPosition(description.cameraPosition);
+        camera_.LookAt(description.cameraTarget);
+        startPosition_ = description.cameraPosition;
+        startTarget_ = description.cameraTarget;
+        hasStart_ = true;
+    }
 }
 
-Mat4 Scene::CubeMatrix() const {
-    return Mat4::RotationY(angleY_) * Mat4::RotationX(angleX_);
+void Scene::FrameBounds(const Vec3& boundsMin, const Vec3& boundsMax) {
+    const Vec3 center = (boundsMin + boundsMax) * 0.5f;
+    const Vec3 size = boundsMax - boundsMin;
+    const float radius = 0.5f * std::sqrt(size.x * size.x + size.y * size.y + size.z * size.z);
+
+    // Back off far enough that the whole box fits the vertical field of view,
+    // then lift the camera so a flat city is not seen edge-on.
+    const float distance = radius / std::tan(camera_.FovY() * 0.5f) * 1.15f;
+    const Vec3 position = center + Vec3(distance * 0.45f, distance * 0.55f, distance * 0.75f);
+
+    camera_.SetPosition(position);
+    camera_.LookAt(center);
+    camera_.SetClipPlanes(0.5f, distance * 8.0f + radius * 4.0f);
+
+    startPosition_ = position;
+    startTarget_ = center;
+    hasStart_ = true;
+}
+
+void Scene::Update(double deltaSeconds, const Input& input) {
+    const float dt = static_cast<float>(deltaSeconds);
+
+    if (input.recenter && hasStart_) {
+        camera_.SetPosition(startPosition_);
+        camera_.LookAt(startTarget_);
+    }
+
+    camera_.ApplyLook(input.lookDeltaX, input.lookDeltaY);
+    camera_.Move(input.moveForward, input.moveRight, input.moveUp, dt, input.sprint);
 }
 
 } // namespace nawah
