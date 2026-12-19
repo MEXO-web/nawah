@@ -1,0 +1,981 @@
+{
+  "library": "Nawah CC0 Asset Library",
+  "generated_at": "2026-12-20",
+  "item_count": 29,
+  "file_count": 67,
+  "total_size_bytes": 101791667,
+  "total_size_mib": 97.08,
+  "size_scope": "Sum of all listed asset files, including model palette dependencies; metadata files are excluded.",
+  "items": [
+    {
+      "name": "Modern Evening Street",
+      "asset_id": "modern_evening_street",
+      "kind": "hdri",
+      "format": "Radiance HDR (.hdr), equirectangular 2K",
+      "size_bytes": 6418864,
+      "source_url": "https://polyhaven.com/a/modern_evening_street",
+      "author": "Grzegorz Wronkowski",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all its assets are licensed as CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "HDRIs/modern_evening_street_2k.hdr",
+          "format": "Radiance HDR (.hdr), equirectangular 2K",
+          "size_bytes": 6418864,
+          "sha256": "bf137341121135c18be55d1aa905e938946b40b97b5877b5b388de56ba282e3e"
+        }
+      ],
+      "license_version": "CC0 1.0 Universal"
+    },
+    {
+      "name": "Urban Street 01",
+      "asset_id": "urban_street_01",
+      "kind": "hdri",
+      "format": "Radiance HDR (.hdr), equirectangular 2K",
+      "size_bytes": 7286632,
+      "source_url": "https://polyhaven.com/a/urban_street_01",
+      "author": "Andreas Mischok",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all its assets are licensed as CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "HDRIs/urban_street_01_2k.hdr",
+          "format": "Radiance HDR (.hdr), equirectangular 2K",
+          "size_bytes": 7286632,
+          "sha256": "f01830a4271be37a00af96f464c5346145b571ba2426866206650bb859e5e998"
+        }
+      ],
+      "license_version": "CC0 1.0 Universal"
+    },
+    {
+      "name": "Urban Street 02",
+      "asset_id": "urban_street_02",
+      "kind": "hdri",
+      "format": "Radiance HDR (.hdr), equirectangular 2K",
+      "size_bytes": 6905905,
+      "source_url": "https://polyhaven.com/a/urban_street_02",
+      "author": "Andreas Mischok",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all its assets are licensed as CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "HDRIs/urban_street_02_2k.hdr",
+          "format": "Radiance HDR (.hdr), equirectangular 2K",
+          "size_bytes": 6905905,
+          "sha256": "cc3a48a0e2819786a133ccee33a81dfcf9692f6a7dbc3abeaebea43077892838"
+        }
+      ],
+      "license_version": "CC0 1.0 Universal"
+    },
+    {
+      "name": "Construction Barrier",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 7052,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/construction-barrier.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 7052,
+          "sha256": "906f73a6d62d8de58a4c5a19e76ff95b460c42b37e5fa37478b8612f06793f26"
+        }
+      ],
+      "subkind": "prop",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Dumpster",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 24400,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/dumpster.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 24400,
+          "sha256": "d87d4a812567d0e8b91c545387d758aa18f7652eb8fc0aed2513a83abb988dd6"
+        }
+      ],
+      "subkind": "prop",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Light Curved",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9492,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/light-curved.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9492,
+          "sha256": "154dcce9d58ec2cd165e26c91a89c97bdd2838cf06d255099b3570df84f82ec6"
+        }
+      ],
+      "subkind": "prop",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Traffic Light",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 20344,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/traffic-light.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 20344,
+          "sha256": "6c9ee253b7370e1043168493b2e662b349484a0cdd02100cff04d9d8d1bd9abb"
+        }
+      ],
+      "subkind": "prop",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Crossing",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8700,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-crossing.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8700,
+          "sha256": "eb8575335f77da513add4a5277a7b60cad4886c07966f024b15cf55e5966cde3"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Crossroad",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10084,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-crossroad.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10084,
+          "sha256": "2dc52a28cf89ec88025a047c0f6fff4c643f16b0f50f0e9a1140f16230c28b12"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Curve",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 23912,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-curve.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 23912,
+          "sha256": "d076717bfe3493dfd5a4b4207a7825e4aff1876273f0d58f5e16e8e8670906f7"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Sign Stop",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10720,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-sign-stop.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10720,
+          "sha256": "0991181f37171daf8d2501e436a688e46ea2bcebb5e27aa451640fcbaab107ef"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Sign Street",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 15948,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-sign-street.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 15948,
+          "sha256": "570ab030366f549575f0b111fca3965aa8d103043bd3a002f40fad2a3f8175c1"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Road Straight",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5248,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/road-straight.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5248,
+          "sha256": "f8f744fb6fc96dedd5ad1f763b550166f2624a3757bf36b4b39969d2e7cacac5"
+        }
+      ],
+      "subkind": "road",
+      "dependencies": [
+        "Models/City/CityKitRoads/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Ambulance",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 233612,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/ambulance.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 233612,
+          "sha256": "9e429e2b6202c0d78d0c38b2adbaae6b77716bb2a0f6fbb2811556e1fb31edba"
+        }
+      ],
+      "subkind": "vehicle",
+      "dependencies": [
+        "Models/Vehicles/CarKit/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Delivery",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 240264,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/delivery.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 240264,
+          "sha256": "426a3e3a2c242c05c889b1445ba02ef95b2c8b7cd6f597e1275ef736a826014b"
+        }
+      ],
+      "subkind": "vehicle",
+      "dependencies": [
+        "Models/Vehicles/CarKit/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Garbage Truck",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 268224,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/garbage-truck.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 268224,
+          "sha256": "6f2943e0ba4c6d86eb69a9243224259d6e0f169f474228439cda0579d49d3509"
+        }
+      ],
+      "subkind": "vehicle",
+      "dependencies": [
+        "Models/Vehicles/CarKit/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Sedan",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 172216,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/sedan.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 172216,
+          "sha256": "b532ea7d2c59f7f6b22b138cf1955218a2c1898f1cea932af4d3fd563c3959b7"
+        }
+      ],
+      "subkind": "vehicle",
+      "dependencies": [
+        "Models/Vehicles/CarKit/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Taxi",
+      "kind": "model",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 175608,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/taxi.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 175608,
+          "sha256": "3803539718ffd3b84b515dbce8ed6b489f1ff5be58edb1903d2c5db5c584bdc7"
+        }
+      ],
+      "subkind": "vehicle",
+      "dependencies": [
+        "Models/Vehicles/CarKit/Textures/colormap.png"
+      ]
+    },
+    {
+      "name": "Asphalt 022",
+      "asset_id": "Asphalt022",
+      "kind": "texture",
+      "subkind": "Asphalt",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 11075133,
+      "source_url": "https://ambientcg.com/a/Asphalt022",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Asphalt/Asphalt022/Asphalt022_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 820240,
+          "sha256": "8524a2959f9068a06137ec279102794c128f6b0ad56e6773f6d119583c712f76"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt022/Asphalt022_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1841299,
+          "sha256": "d96da5143516739bd10c619d4f6d2164b8dc7d06a5ef48e487a8cfc207c2537f"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt022/Asphalt022_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1884563,
+          "sha256": "db39ada53dcb5a297fa5c572d0ba30cec993c619d1bfdd87365017e289b94c73"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt022/Asphalt022_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5863103,
+          "sha256": "3462ccc29ab4c204120ddd0fe22bb630295dd069fca3959bae717a6b57815e66"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt022/Asphalt022_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 665928,
+          "sha256": "c32b607d8b778b223098567d72d047142a90c778647ae8aa3cf8e011e6efcce2"
+        }
+      ]
+    },
+    {
+      "name": "Asphalt 025 C",
+      "asset_id": "Asphalt025C",
+      "kind": "texture",
+      "subkind": "Asphalt",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 10537610,
+      "source_url": "https://ambientcg.com/a/Asphalt025C",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Asphalt/Asphalt025C/Asphalt025C_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 628607,
+          "sha256": "17b19b2368bd0ea7b98a0fc93f793ede294e6540916ee4975a0013285a06361a"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt025C/Asphalt025C_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1604331,
+          "sha256": "d9539a6765b1194e06abbf77d450190382d2a05ec28780af30dc305229ccbe59"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt025C/Asphalt025C_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1874411,
+          "sha256": "af60de5a4f9da9a2e29c94bc8dee26da8ef314ba706f62870fab574af491ec5a"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt025C/Asphalt025C_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5860585,
+          "sha256": "92af76aa929c7825fb10309bcb51061e441d69010c2e54c08b7126b79fcc9d0b"
+        },
+        {
+          "path": "Textures/Asphalt/Asphalt025C/Asphalt025C_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 569676,
+          "sha256": "455317fa5b8749da0690acf58dfc039619b882f51c56e1a645f24ead07dadc75"
+        }
+      ],
+      "notes": "Official ambientCG API tags: asphalt, dark, rain, wet."
+    },
+    {
+      "name": "Bricks 101",
+      "asset_id": "Bricks101",
+      "kind": "texture",
+      "subkind": "Brick",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 9668337,
+      "source_url": "https://ambientcg.com/a/Bricks101",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Brick/Bricks101/Bricks101_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 529564,
+          "sha256": "a31c6c127b6d96af00b2b509ec95a840de2dcfd2f3569376a166e0dc2860d5e9"
+        },
+        {
+          "path": "Textures/Brick/Bricks101/Bricks101_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1544409,
+          "sha256": "d649c691eb3c4678af9ee58760689bb217209a4ee30b12a625c6d9656c0e8960"
+        },
+        {
+          "path": "Textures/Brick/Bricks101/Bricks101_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1663173,
+          "sha256": "8d87e4fe620208d0b8e6dad83fbac1ca4d774252e43f50d3041894e9b2bdb098"
+        },
+        {
+          "path": "Textures/Brick/Bricks101/Bricks101_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5278609,
+          "sha256": "eb06a660531b153f35a74ef13c6fabdd8e02a8ab7b26dc24943506a84388add5"
+        },
+        {
+          "path": "Textures/Brick/Bricks101/Bricks101_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 652582,
+          "sha256": "5352e4b72d189da7563034e779428a89a5994f29d726aadaf937f0d720b0bc97"
+        }
+      ]
+    },
+    {
+      "name": "Concrete 040",
+      "asset_id": "Concrete040",
+      "kind": "texture",
+      "subkind": "Concrete",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 11092523,
+      "source_url": "https://ambientcg.com/a/Concrete040",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Concrete/Concrete040/Concrete040_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 646389,
+          "sha256": "32939e6ca349cd3967fa188ab055454da350e02b4ff17e481d9b0b8509174629"
+        },
+        {
+          "path": "Textures/Concrete/Concrete040/Concrete040_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 2220621,
+          "sha256": "939922df3ab419f4f992f941b877978930171f8fd21be199683ed42e419e8a39"
+        },
+        {
+          "path": "Textures/Concrete/Concrete040/Concrete040_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1873241,
+          "sha256": "ee0c8a581918cea607dcc4f62c1c0f8b3bbb368eb9670273b0e67b913147ccf0"
+        },
+        {
+          "path": "Textures/Concrete/Concrete040/Concrete040_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5717125,
+          "sha256": "8b47cf6628f3cbdf2d8f71294d9641f60f4eab0072c36de9108eb71098140dc6"
+        },
+        {
+          "path": "Textures/Concrete/Concrete040/Concrete040_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 635147,
+          "sha256": "717667a14b414767962a0f00ecfa85f2284d8dd90e68d300e8ff81a067e304fe"
+        }
+      ]
+    },
+    {
+      "name": "Facade 025 A",
+      "asset_id": "Facade025A",
+      "kind": "texture",
+      "subkind": "Glass",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 3384324,
+      "source_url": "https://ambientcg.com/a/Facade025A",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 229949,
+          "sha256": "dc9fc8fbc8685285f401df909f22ee06ba586a52c75a8202b9245f15a95fdb0a"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 830005,
+          "sha256": "5d043409763f54cf7b16985abaa1b80e8cb87434bb57e64e158f2368b9c3110e"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 453797,
+          "sha256": "57ebf939b4d0375e9a7369d49d0d224227ca83488b51baed4ccc3181788b5db7"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_Emission.png",
+          "format": "PNG",
+          "map": "Emission",
+          "size_bytes": 1246,
+          "sha256": "085f458c2dcc2589a4fe4616ad0bc4a16cb1e07802c5874a3f8a577cbecf4671"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_Metalness.png",
+          "format": "PNG",
+          "map": "Metalness",
+          "size_bytes": 30944,
+          "sha256": "6ffbb66ce2e16a73ddd28bbc42140665cf528f4a55777e9cd80065f00f9c7d50"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 1563857,
+          "sha256": "db44fa2ff740acf4b1deabaf3e8806185cca0c35e864adbc0266f08c29b0589b"
+        },
+        {
+          "path": "Textures/Glass/Facade025A/Facade025A_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 274526,
+          "sha256": "3857ea3727b697b06e0158bed636bbd8858bbf6910e5b6010b8fd8d92884cda9"
+        }
+      ],
+      "notes": "Glazed office facade with glass/window tags; not a standalone transparent-glass shader."
+    },
+    {
+      "name": "Sheet Metal 002",
+      "asset_id": "SheetMetal002",
+      "kind": "texture",
+      "subkind": "Metal",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 3488203,
+      "source_url": "https://ambientcg.com/a/SheetMetal002",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 529075,
+          "sha256": "95ae88bf793ca0ac831f45e07f6064049053932d2676b3389dcac0234d83b69d"
+        },
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 499869,
+          "sha256": "9fa0ddd60d9e992ee6134139997cc24106b3a5855b12c4c33b167cf25ef6ff09"
+        },
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_Metalness.png",
+          "format": "PNG",
+          "map": "Metalness",
+          "size_bytes": 798,
+          "sha256": "2a581f1f13b11fdbafd0b3f030d8d16e119e7e402bce89c9c1fbfd5a851ac391"
+        },
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 1901096,
+          "sha256": "f7de8725a22d126db20b41d0da27e93a85c6555e38ab56bd9e207e62ba4869cb"
+        },
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_Opacity.png",
+          "format": "PNG",
+          "map": "Opacity",
+          "size_bytes": 21219,
+          "sha256": "2e49d323c5b4e8fbe72ac0d53fe95f2cc0f57e4e120ff5a28f01c8e8131bde5d"
+        },
+        {
+          "path": "Textures/Metal/SheetMetal002/SheetMetal002_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 536146,
+          "sha256": "33aaff2abbcaa5893b0a3179373404efa4a3e111ba89267a29db1449a46ba946"
+        }
+      ]
+    },
+    {
+      "name": "Plaster 001",
+      "asset_id": "Plaster001",
+      "kind": "texture",
+      "subkind": "Plaster",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 9323711,
+      "source_url": "https://ambientcg.com/a/Plaster001",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Plaster/Plaster001/Plaster001_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1308061,
+          "sha256": "ecf4f5e9a877f942f67292cb43ebdc960a321aea97baf28ab41a2f6d61585612"
+        },
+        {
+          "path": "Textures/Plaster/Plaster001/Plaster001_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1806043,
+          "sha256": "62de7183f2ccd14bc50e566e70542f1248562601095113bbd41d5d2a6862d824"
+        },
+        {
+          "path": "Textures/Plaster/Plaster001/Plaster001_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5854150,
+          "sha256": "e48b8f1744819de3acd6e9696da7c71d83c62a3e721050f4112bdfa88eae3ab8"
+        },
+        {
+          "path": "Textures/Plaster/Plaster001/Plaster001_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 355457,
+          "sha256": "ade29ec97652165aa49ba24cd2f90cb27750c91d498298ebcd6e0ebad366c665"
+        }
+      ]
+    },
+    {
+      "name": "Foam 003",
+      "asset_id": "Foam003",
+      "kind": "texture",
+      "subkind": "Water",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 10622968,
+      "source_url": "https://ambientcg.com/a/Foam003",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Water/Foam003/Foam003_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1824422,
+          "sha256": "5ad2f9005b1798b39c31ec76f7dcf6c6c639dd4865b319866eb856a08e237153"
+        },
+        {
+          "path": "Textures/Water/Foam003/Foam003_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1866501,
+          "sha256": "b3992bfeeccbd605d3031565890860d1ef751940b218e9c48976c2c4c33886aa"
+        },
+        {
+          "path": "Textures/Water/Foam003/Foam003_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5688576,
+          "sha256": "f3e060a2c274b32b0ce110f88a8bf3d1fdadb04cd2150b602458c77895aea1d6"
+        },
+        {
+          "path": "Textures/Water/Foam003/Foam003_1K-PNG_Opacity.png",
+          "format": "PNG",
+          "map": "Opacity",
+          "size_bytes": 645651,
+          "sha256": "576ec0722b301863e6798092f7044b3a1a8fa3b65fb5844623719e8ceff585c9"
+        },
+        {
+          "path": "Textures/Water/Foam003/Foam003_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 597818,
+          "sha256": "447b040df2d94fffe795b5b5d3a1112a49cb6cf57c942b0ca0284aca9e904935"
+        }
+      ],
+      "notes": "Foam detail PBR maps intended as input/detail for a future water-surface shader."
+    },
+    {
+      "name": "Ground 083",
+      "asset_id": "Ground083",
+      "kind": "texture",
+      "subkind": "Water",
+      "format": "1K PBR texture map set (PNG)",
+      "size_bytes": 10737834,
+      "source_url": "https://ambientcg.com/a/Ground083",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "files": [
+        {
+          "path": "Textures/Water/Ground083/Ground083_1K-PNG_AmbientOcclusion.png",
+          "format": "PNG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 656995,
+          "sha256": "cc58012e0635acd146286db3f477dcb4bb650f0fdd626cbf0fe9c870958acf93"
+        },
+        {
+          "path": "Textures/Water/Ground083/Ground083_1K-PNG_Color.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 1902994,
+          "sha256": "135b40128b6aae48bec73b0c732a9a9b8efb92afa6508b179ffc512854ba3ea4"
+        },
+        {
+          "path": "Textures/Water/Ground083/Ground083_1K-PNG_Displacement.png",
+          "format": "PNG",
+          "map": "Displacement",
+          "size_bytes": 1703188,
+          "sha256": "b34e295523e92a240dfecea459ff04d5daced3884d7ecaa8e99b4c5f8ec555b3"
+        },
+        {
+          "path": "Textures/Water/Ground083/Ground083_1K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 5740835,
+          "sha256": "c0eaefc3017d91772ff8336561a5f9770ce3d692f2f5a9508e4373c809027208"
+        },
+        {
+          "path": "Textures/Water/Ground083/Ground083_1K-PNG_Roughness.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 733822,
+          "sha256": "277a1ea0d78cf7eeba06435a9934c08f1f55049cca9f37e6d71574f5a2b9e376"
+        }
+      ],
+      "notes": "Wet mud/soil ground texture; not a water-plane material."
+    },
+    {
+      "name": "Car Kit Color Map",
+      "kind": "texture",
+      "format": "PNG",
+      "size_bytes": 12371,
+      "source_url": "https://kenney.nl/assets/car-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/car-kit",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "Car Kit (3.1)",
+      "files": [
+        {
+          "path": "Models/Vehicles/CarKit/Textures/colormap.png",
+          "format": "PNG",
+          "size_bytes": 12371,
+          "sha256": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5"
+        }
+      ],
+      "subkind": "shared model palette"
+    },
+    {
+      "name": "City Kit Roads Color Map",
+      "kind": "texture",
+      "format": "PNG",
+      "size_bytes": 11428,
+      "source_url": "https://kenney.nl/assets/city-kit-roads",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/city-kit-roads",
+      "license_notice": "License: (Creative Commons Zero, CC0)",
+      "source_pack_version": "City Kit Roads (2.2)",
+      "files": [
+        {
+          "path": "Models/City/CityKitRoads/Textures/colormap.png",
+          "format": "PNG",
+          "size_bytes": 11428,
+          "sha256": "a48e2962661ae44368ffddf3054f80ed8491d082b757dcc3011184cd9a98b185"
+        }
+      ],
+      "subkind": "shared model palette"
+    }
+  ]
+}
