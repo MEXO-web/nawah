@@ -19,6 +19,7 @@ struct SceneDescription {
     Vec3 cameraPosition = Vec3(0.0f, 40.0f, 80.0f);
     Vec3 cameraTarget = Vec3(0.0f, 0.0f, 0.0f);
     float cameraFovDegrees = 55.0f;
+    int maxTextureSize = 0;    // 0 keeps the file's own texture size
     bool hasCamera = false;      // false: frame the model's bounds instead
 
     DirectionalLight light;

@@ -47,6 +47,8 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             out->hasCamera = true;
         } else if (key == "camera.fov") {
             ok = static_cast<bool>(line >> out->cameraFovDegrees);
+        } else if (key == "texture.maxSize") {
+            ok = static_cast<bool>(line >> out->maxTextureSize);
         } else if (key == "light.direction") {
             ok = ReadVec3(line, &out->light.direction);
         } else if (key == "light.color") {

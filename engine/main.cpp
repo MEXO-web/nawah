@@ -105,12 +105,16 @@ int RunEngine(nawah::Platform& platform) {
     }
 
     nawah::Model model;
-    if (!model.Upload(gltf, &error)) {
+    if (!model.Upload(gltf, description.maxTextureSize, &error)) {
         SetError("upload", error);
         renderer.Shutdown();
         platform.Shutdown();
         return 1;
     }
+
+    // The GPU has its own copy of every buffer now; the file bytes are dead
+    // weight from here on, and at 8192 that is 315 MB.
+    gltf.ReleaseSource();
 
     nawah::CameraPath cameraPath;
     if (!description.pathPath.empty()) {

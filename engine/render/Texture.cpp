@@ -1,6 +1,7 @@
 #include "Texture.h"
 
 #include <cstdio>
+#include <vector>
 
 // Public domain, single header, and it decodes both JPEG and PNG, which is what
 // glTF exporters embed. Vendored rather than linked: see third_party/README.md.
@@ -11,9 +12,33 @@
 
 namespace nawah {
 
+namespace {
+
+// Halve an RGBA image by averaging 2x2 blocks. Averaging rather than dropping
+// pixels keeps the mip chain from shimmering on a rooftop edge.
+void HalveRgba(const unsigned char* source, int width, int height, std::vector<unsigned char>* out) {
+    const int halfWidth = width / 2;
+    const int halfHeight = height / 2;
+    out->assign(static_cast<size_t>(halfWidth) * static_cast<size_t>(halfHeight) * 4, 0);
+    for (int y = 0; y < halfHeight; ++y) {
+        for (int x = 0; x < halfWidth; ++x) {
+            for (int channel = 0; channel < 4; ++channel) {
+                const int a = source[(static_cast<size_t>(y) * 2 * width + x * 2) * 4 + channel];
+                const int b = source[(static_cast<size_t>(y) * 2 * width + x * 2 + 1) * 4 + channel];
+                const int c = source[((static_cast<size_t>(y) * 2 + 1) * width + x * 2) * 4 + channel];
+                const int d = source[((static_cast<size_t>(y) * 2 + 1) * width + x * 2 + 1) * 4 + channel];
+                (*out)[(static_cast<size_t>(y) * halfWidth + x) * 4 + channel] =
+                    static_cast<unsigned char>((a + b + c + d) / 4);
+            }
+        }
+    }
+}
+
+} // namespace
+
 Texture::~Texture() { Destroy(); }
 
-bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, std::string* error) {
+bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, int maxSize, std::string* error) {
     int width = 0, height = 0, channels = 0;
     // Four channels always: the driver wants a byte-aligned row, and the alpha
     // channel costs nothing on a phone's tile memory.
@@ -23,11 +48,32 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
         return false;
     }
 
+    const unsigned char* upload = pixels;
+    int uploadWidth = width;
+    int uploadHeight = height;
+
+    // Downsample through two alternating buffers, so a 8192 image is never
+    // decoded, halved and kept all at once.
+    std::vector<unsigned char> bufferA;
+    std::vector<unsigned char> bufferB;
+    bool usingA = true;
+    if (maxSize > 0) {
+        while (uploadWidth > maxSize && uploadHeight > maxSize &&
+               (uploadWidth % 2) == 0 && (uploadHeight % 2) == 0) {
+            std::vector<unsigned char>& destination = usingA ? bufferA : bufferB;
+            HalveRgba(upload, uploadWidth, uploadHeight, &destination);
+            uploadWidth /= 2;
+            uploadHeight /= 2;
+            upload = destination.data();
+            usingA = !usingA;
+        }
+    }
+
     Destroy();
     glGenTextures(1, &id_);
     glBindTexture(GL_TEXTURE_2D, id_);
-    glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, width, height, 0,
-                 GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, uploadWidth, uploadHeight, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, upload);
     glGenerateMipmap(GL_TEXTURE_2D);
 
     // City textures are seen at a grazing angle from above; mipmapping without
@@ -39,9 +85,11 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
     glBindTexture(GL_TEXTURE_2D, 0);
 
     stbi_image_free(pixels);
+    bufferA.clear(); bufferA.shrink_to_fit();
+    bufferB.clear(); bufferB.shrink_to_fit();
 
-    width_ = width;
-    height_ = height;
+    width_ = uploadWidth;
+    height_ = uploadHeight;
     return true;
 }
 

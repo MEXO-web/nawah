@@ -4,7 +4,7 @@
 
 namespace nawah {
 
-bool Model::Upload(const GltfModel& source, std::string* error) {
+bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* error) {
     // Vertex buffers, one per shared vertex array.
     vertexBuffers_.resize(source.VertexSets().size());
     for (size_t i = 0; i < source.VertexSets().size(); ++i) {
@@ -38,7 +38,7 @@ bool Model::Upload(const GltfModel& source, std::string* error) {
     for (size_t i = 0; i < source.Images().size(); ++i) {
         const Image& image = source.Images()[i];
         if (image.data == nullptr || image.size == 0) continue;
-        if (!textures_[i].UploadFromMemory(image.data, image.size, true, error)) {
+        if (!textures_[i].UploadFromMemory(image.data, image.size, true, maxTextureSize, error)) {
             if (error) *error = "texture " + std::to_string(i) + ": " + *error;
             return false;
         }

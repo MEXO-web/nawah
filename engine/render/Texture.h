@@ -16,7 +16,12 @@ public:
 
     // `srgb` marks colour data: the GPU then hands the shader linear values, so
     // lighting maths is done in the space it is defined in.
-    bool UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, std::string* error);
+    //
+    // `maxSize` caps the dimension actually uploaded. A city at 8192 is six
+    // 8192x8192 images, which is 1.6 GB of RGBA before mipmaps: more than this
+    // machine has. Halving them on the way in makes the same scene renderable,
+    // and at 720p the difference is not visible. Zero keeps the file's size.
+    bool UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, int maxSize, std::string* error);
     void Destroy();
 
     void Bind(int unit) const;

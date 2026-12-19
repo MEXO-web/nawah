@@ -20,7 +20,7 @@ struct DrawCall {
 // up, so the numbers it produces are what the Hub reports.
 class Model {
 public:
-    bool Upload(const GltfModel& source, std::string* error);
+    bool Upload(const GltfModel& source, int maxTextureSize, std::string* error);
     void Destroy();
 
     const std::vector<DrawCall>& DrawCalls() const { return drawCalls_; }

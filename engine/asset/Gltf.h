@@ -93,6 +93,14 @@ public:
     const std::string& Generator() const { return generator_; }
     const std::string& SourceName() const { return sourceName_; }
 
+    // Drops the file bytes once the GPU has its own copy. A city at 8192 is
+    // 315 MB that nothing needs after upload.
+    void ReleaseSource() {
+        bytes_.clear();
+        bytes_.shrink_to_fit();
+        packed_.clear();
+    }
+
 private:
     bool Fail(const std::string& message, std::string* error);
 
