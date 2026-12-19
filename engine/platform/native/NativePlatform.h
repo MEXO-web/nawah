@@ -31,6 +31,7 @@ public:
     int Width() const override { return width_; }
     int Height() const override { return height_; }
     double TimeSeconds() const override;
+    bool HasScriptedTime() const override { return true; }
     bool LoadFile(const char* path, std::vector<unsigned char>* out) override;
     const Input& GetInput() const override { return input_; }
 
@@ -46,6 +47,8 @@ private:
     int height_;
     int frame_;
     int frameCount_;
+    int fps_;
+    int startFrame_;
     bool animate_;
     std::string outputPrefix_;
     Input input_;

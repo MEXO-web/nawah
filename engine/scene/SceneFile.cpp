@@ -36,6 +36,9 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
         } else if (key == "model") {
             line >> out->modelPath;
             ok = !out->modelPath.empty();
+        } else if (key == "path") {
+            line >> out->pathPath;
+            ok = !out->pathPath.empty();
         } else if (key == "camera.position") {
             ok = ReadVec3(line, &out->cameraPosition);
             out->hasCamera = true;

@@ -11,6 +11,7 @@
 #include "render/Renderer.h"
 #include "scene/Scene.h"
 #include "scene/SceneFile.h"
+#include "scene/CameraPath.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <GLES3/gl3.h>
@@ -111,6 +112,17 @@ int RunEngine(nawah::Platform& platform) {
         return 1;
     }
 
+    nawah::CameraPath cameraPath;
+    if (!description.pathPath.empty()) {
+        if (!cameraPath.Load(platform, description.pathPath, &error)) {
+            SetError("camera path", error);
+            renderer.Shutdown();
+            platform.Shutdown();
+            return 1;
+        }
+        std::fprintf(stderr, "nawah: camera path '%s', %.1f s\n", description.pathPath.c_str(), cameraPath.Duration());
+    }
+
     nawah::Scene scene;
     scene.Apply(description);
     if (!description.hasCamera) scene.FrameBounds(model.BoundsMin(), model.BoundsMax());
@@ -123,11 +135,13 @@ int RunEngine(nawah::Platform& platform) {
     std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d triangles\n",
                  scene.Name().c_str(), g_loadMilliseconds, model.TriangleCount());
 
+    const double loopStart = NowSeconds(platform);
     double previous = NowSeconds(platform);
     double fpsWindowStart = previous;
     int fpsFrames = 0;
 
     while (platform.PumpEvents()) {
+#if defined(__EMSCRIPTEN__)
         if (g_paused) {
             // Paused: keep yielding to the browser so the page stays responsive,
             // but do not touch the GPU. The last frame stays on screen.
@@ -135,6 +149,7 @@ int RunEngine(nawah::Platform& platform) {
             previous = NowSeconds(platform);
             continue;
         }
+#endif
 
         const double now = NowSeconds(platform);
         double dt = now - previous;
@@ -145,7 +160,14 @@ int RunEngine(nawah::Platform& platform) {
         if (dt > 0.1) dt = 0.1;
         if (dt < 0.0) dt = 0.0;
 
-        scene.Update(dt, platform.GetInput());
+        if (cameraPath.Empty()) {
+            scene.Update(dt, platform.GetInput());
+        } else {
+            // A path owns the camera: the move is a function of time, not of the
+            // frame rate, so the same seconds give the same picture anywhere.
+            const double pathTime = platform.HasScriptedTime() ? now : (now - loopStart);
+            cameraPath.Sample(static_cast<float>(pathTime), &scene.GetCamera());
+        }
 
         const int width = platform.Width();
         const int height = platform.Height();

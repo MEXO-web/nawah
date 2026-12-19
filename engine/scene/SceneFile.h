@@ -14,6 +14,7 @@ class Platform;
 struct SceneDescription {
     std::string name = "Untitled";
     std::string modelPath;
+    std::string pathPath;      // optional camera path, played by time
 
     Vec3 cameraPosition = Vec3(0.0f, 40.0f, 80.0f);
     Vec3 cameraTarget = Vec3(0.0f, 0.0f, 0.0f);

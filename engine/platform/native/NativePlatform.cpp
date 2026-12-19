@@ -30,6 +30,8 @@ bool NativePlatform::Init() {
     width_ = EnvInt("NAWAH_WIDTH", 1280);
     height_ = EnvInt("NAWAH_HEIGHT", 720);
     frameCount_ = EnvInt("NAWAH_FRAMES", 3);
+    fps_ = EnvInt("NAWAH_FPS", 30);
+    startFrame_ = EnvInt("NAWAH_START", 0);
     animate_ = EnvInt("NAWAH_STATIC", 0) == 0;
     const char* out = std::getenv("NAWAH_OUT");
     outputPrefix_ = (out != nullptr && *out != '\0') ? out : "frame";
@@ -138,7 +140,7 @@ void NativePlatform::SwapBuffers() {
 
 double NativePlatform::TimeSeconds() const {
     // A fixed step, not the wall clock: two runs must produce identical frames.
-    return static_cast<double>(frame_) / 60.0;
+    return static_cast<double>(frame_ + startFrame_) / static_cast<double>(fps_);
 }
 
 bool NativePlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
@@ -165,7 +167,7 @@ bool NativePlatform::WriteFrame() {
     glReadPixels(0, 0, width_, height_, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 
     char path[512];
-    std::snprintf(path, sizeof(path), "%s-%03d.ppm", outputPrefix_.c_str(), frame_);
+    std::snprintf(path, sizeof(path), "%s-%04d.ppm", outputPrefix_.c_str(), frame_ + startFrame_);
     std::FILE* file = std::fopen(path, "wb");
     if (file == nullptr) {
         std::fprintf(stderr, "native: could not write '%s'\n", path);

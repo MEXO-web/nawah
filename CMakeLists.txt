@@ -24,6 +24,7 @@ set(NAWAH_CORE
     engine/render/Renderer.cpp
     engine/scene/Scene.cpp
     engine/scene/SceneFile.cpp
+    engine/scene/CameraPath.cpp
 )
 
 if(EMSCRIPTEN)

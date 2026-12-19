@@ -9,6 +9,9 @@ camera.position 1200 380 1500
 camera.target 0 60 0
 camera.fov 55
 
+# The camera move the offscreen renderer plays back into a video.
+path scenes/dallas-path.txt
+
 light.direction -0.42 -0.70 -0.58
 light.color 1.0 0.95 0.86
 light.intensity 3.6

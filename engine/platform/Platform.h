@@ -46,6 +46,11 @@ public:
         return false;
     }
 
+    // True when TimeSeconds is a scripted clock rather than the wall clock. A
+    // camera path then plays from absolute time, so a frame sequence can start
+    // anywhere in the move.
+    virtual bool HasScriptedTime() const { return false; }
+
     // The input collected since the last frame.
     virtual const Input& GetInput() const {
         static const Input kIdle;

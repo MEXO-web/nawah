@@ -1,0 +1,10 @@
+# A 20 second move: wide over the city, a push into downtown, then down to the
+# street and along it. time  camera x y z  target x y z  fov
+0.0    1900 620 2400    0 60 0        50
+4.0    1450 470 1750    0 80 0        50
+8.0     900 330 1150    0 90 -60      52
+11.0    520 210  700    0 80 -120     54
+14.0    240  90  380    0 45 -200     56
+16.5     90  26  180    0 20 -260     58
+18.5     40  12   40    0 14 -320     60
+20.0     20  10  -80    0 12 -420     60
