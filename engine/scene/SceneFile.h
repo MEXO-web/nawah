@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 
 #include "../math/Math.h"
 #include "../render/Renderer.h"
@@ -13,9 +14,11 @@ class Platform;
 // by hand while the editor does not exist yet.
 struct SceneDescription {
     std::string name = "Untitled";
-    std::string modelPath;
+    // A scene can hold as many models as it likes; each one is a separate file.
+    std::vector<std::string> modelPaths;
     std::string pathPath;
     std::string environmentPath;   // optional HDRI for image-based lighting
+    std::string scriptPath;        // optional Lua script, called once per frame
     float environmentIntensity = 1.0f;      // optional camera path, played by time
 
     Vec3 cameraPosition = Vec3(0.0f, 40.0f, 80.0f);

@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,7 @@
 #include "scene/SceneFile.h"
 #include "scene/CameraPath.h"
 #include "render/Environment.h"
+#include "script/Script.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <GLES3/gl3.h>
@@ -23,6 +25,11 @@
 #endif
 
 namespace {
+
+// Lets the glTF reader pull a texture that sits next to the model file.
+bool LoadExternalFile(void* user, const char* path, std::vector<unsigned char>* out) {
+    return static_cast<nawah::Platform*>(user)->LoadFile(path, out);
+}
 
 // The Hub page asks the engine what it is doing. These pointers are set once the
 // engine is up; until then the page sees "not ready".
@@ -87,35 +94,64 @@ int RunEngine(nawah::Platform& platform) {
         return 1;
     }
 
-    std::vector<unsigned char> fileBytes;
-    if (!platform.LoadFile(description.modelPath.c_str(), &fileBytes)) {
-        SetError("model", "could not load '" + description.modelPath + "'");
+    // Every model the scene names is loaded on its own. One bad file is a
+    // warning and a skipped model, not a dead engine: the library this engine
+    // reads from is filled with files from everywhere.
+    std::vector<std::unique_ptr<nawah::Model>> ownedModels;
+    std::vector<nawah::Model*> models;
+    nawah::Vec3 boundsMin(0.0f, 0.0f, 0.0f);
+    nawah::Vec3 boundsMax(0.0f, 0.0f, 0.0f);
+    bool haveBounds = false;
+    int skipped = 0;
+
+    for (const std::string& modelPath : description.modelPaths) {
+        std::vector<unsigned char> fileBytes;
+        if (!platform.LoadFile(modelPath.c_str(), &fileBytes)) {
+            std::fprintf(stderr, "engine: skipping '%s': could not be read\n", modelPath.c_str());
+            ++skipped;
+            continue;
+        }
+
+        // Files the model refers to are resolved next to it.
+        std::string basePath = modelPath;
+        const size_t slash = basePath.find_last_of('/');
+        basePath = slash == std::string::npos ? std::string() : basePath.substr(0, slash + 1);
+
+        nawah::GltfModel gltf;
+        if (!gltf.Load(std::move(fileBytes), basePath, LoadExternalFile, &platform, &error)) {
+            std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
+            ++skipped;
+            continue;
+        }
+
+        std::unique_ptr<nawah::Model> model(new nawah::Model());
+        if (!model->Upload(gltf, description.maxTextureSize, &error)) {
+            std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
+            ++skipped;
+            continue;
+        }
+        gltf.ReleaseSource();
+
+        if (!haveBounds) {
+            boundsMin = model->BoundsMin();
+            boundsMax = model->BoundsMax();
+            haveBounds = true;
+        } else {
+            boundsMin = nawah::Min(boundsMin, model->BoundsMin());
+            boundsMax = nawah::Max(boundsMax, model->BoundsMax());
+        }
+        models.push_back(model.get());
+        ownedModels.push_back(std::move(model));
+    }
+
+    if (models.empty()) {
+        SetError("models", "none of the scene's models could be loaded");
         renderer.Shutdown();
         platform.Shutdown();
         return 1;
     }
-    std::fprintf(stderr, "nawah: read %s (%.1f MB)\n", description.modelPath.c_str(),
-                 static_cast<double>(fileBytes.size()) / (1024.0 * 1024.0));
-
-    nawah::GltfModel gltf;
-    if (!gltf.Load(std::move(fileBytes), &error)) {
-        SetError("glTF", error);
-        renderer.Shutdown();
-        platform.Shutdown();
-        return 1;
-    }
-
-    nawah::Model model;
-    if (!model.Upload(gltf, description.maxTextureSize, &error)) {
-        SetError("upload", error);
-        renderer.Shutdown();
-        platform.Shutdown();
-        return 1;
-    }
-
-    // The GPU has its own copy of every buffer now; the file bytes are dead
-    // weight from here on, and at 8192 that is 315 MB.
-    gltf.ReleaseSource();
+    std::fprintf(stderr, "nawah: %d model(s) loaded, %d skipped\n",
+                 static_cast<int>(models.size()), skipped);
 
     if (!description.environmentPath.empty()) {
         nawah::Environment environment;
@@ -146,17 +182,37 @@ int RunEngine(nawah::Platform& platform) {
 
     nawah::Scene scene;
     scene.Apply(description);
-    if (!description.hasCamera) scene.FrameBounds(model.BoundsMin(), model.BoundsMax());
+    if (!description.hasCamera) scene.FrameBounds(boundsMin, boundsMax);
 
     g_renderer = &renderer;
     g_scene = &scene;
-    g_model = &model;
+    g_model = models.front();
     g_loadMilliseconds = (NowSeconds(platform) - loadStart) * 1000.0;
     g_ready = true;
     std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d triangles\n",
-                 scene.Name().c_str(), g_loadMilliseconds, model.TriangleCount());
+                 scene.Name().c_str(), g_loadMilliseconds, models.front()->TriangleCount());
 
     const double loopStart = NowSeconds(platform);
+    // A scene can carry a Lua script. It runs after the scene has updated and
+    // before the frame is drawn, so it sees this frame's input and can move the
+    // camera or anything else the engine exposes.
+    nawah::ScriptHost script;
+    if (!description.scriptPath.empty()) {
+        nawah::ScriptHost::Context scriptContext;
+        scriptContext.scene = &scene;
+        scriptContext.model = models.front();
+        scriptContext.renderer = &renderer;
+        scriptContext.input = &platform.GetInput();
+        script.SetContext(scriptContext);
+        if (!script.Load(platform, description.scriptPath, &error)) {
+            // A broken script is a warning, not a crash: the scene still renders.
+            std::fprintf(stderr, "engine: script not loaded: %s\n", error.c_str());
+        } else {
+            std::fprintf(stderr, "nawah: script '%s' loaded\n", description.scriptPath.c_str());
+            script.Start();
+        }
+    }
+
     double previous = NowSeconds(platform);
     double fpsWindowStart = previous;
     int fpsFrames = 0;
@@ -194,9 +250,11 @@ int RunEngine(nawah::Platform& platform) {
         const int height = platform.Height();
         scene.GetCamera().SetAspect(height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f);
 
+        if (script.Active()) script.Update(dt);
+
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
-        renderer.DrawModel(model, scene.GetCamera(), scene.GetLight(), scene.GetSky(), model.BoundsMin(), model.BoundsMax());
+        renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);
         renderer.EndFrame();
 #if defined(__EMSCRIPTEN__)
         if (g_captureRequested && g_captureBuffer != nullptr) {
@@ -216,7 +274,8 @@ int RunEngine(nawah::Platform& platform) {
     }
 
     g_ready = false;
-    model.Destroy();
+    script.Shutdown();
+    ownedModels.clear();
     renderer.Shutdown();
     platform.Shutdown();
     return 0;

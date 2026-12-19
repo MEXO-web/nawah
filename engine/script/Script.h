@@ -1,0 +1,64 @@
+#pragma once
+#include <string>
+
+struct lua_State;
+
+namespace nawah {
+
+class Platform;
+class Scene;
+class Model;
+class Renderer;
+struct Input;
+
+// A Lua 5.4 layer over the engine.
+//
+// The point of it is not to script effects, it is to make the engine an engine:
+// a scene can carry a .lua file, that file gets onStart() once and onUpdate(dt)
+// every frame, and from it the scene, the camera and the input are reachable.
+// Everything else a scripting layer might want (assets, physics, entities) hangs
+// off the same host when those exist.
+//
+// A script that throws does not take the engine down: the error is printed once,
+// the script is disabled, and the frame loop keeps running. That matters more
+// with a library of models from all over the internet than it does for one tidy
+// scene.
+class ScriptHost {
+public:
+    struct Context {
+        Scene* scene = nullptr;
+        const Model* model = nullptr;
+        const Renderer* renderer = nullptr;
+        const Input* input = nullptr;
+        double time = 0.0;
+        double delta = 0.0;
+    };
+
+    ScriptHost() : state_(nullptr), active_(false), failed_(false) {}
+    ~ScriptHost();
+
+    bool Load(Platform& platform, const std::string& path, std::string* error);
+    void Start();
+    void Update(double deltaSeconds);
+    void Shutdown();
+
+    bool Active() const { return active_; }
+    const std::string& Path() const { return path_; }
+    const std::string& LastError() const { return lastError_; }
+
+    // Set once by the engine, before Load.
+    void SetContext(const Context& context) { context_ = context; }
+
+private:
+    bool ReportError(const char* stage);
+    void PushContext();
+
+    lua_State* state_;
+    Context context_;
+    bool active_;
+    bool failed_;
+    std::string path_;
+    std::string lastError_;
+};
+
+} // namespace nawah

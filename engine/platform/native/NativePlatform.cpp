@@ -24,7 +24,7 @@ int EnvInt(const char* name, int fallback) {
 
 NativePlatform::NativePlatform()
     : display_(nullptr), context_(nullptr), framebuffer_(0), colorBuffer_(0), depthBuffer_(0),
-      width_(0), height_(0), frame_(0), frameCount_(3), animate_(true) {}
+      width_(0), height_(0), frame_(0), rendered_(0), frameCount_(3), animate_(true) {}
 
 bool NativePlatform::Init() {
     width_ = EnvInt("NAWAH_WIDTH", 1280);
@@ -32,6 +32,7 @@ bool NativePlatform::Init() {
     frameCount_ = EnvInt("NAWAH_FRAMES", 3);
     fps_ = EnvInt("NAWAH_FPS", 30);
     startFrame_ = EnvInt("NAWAH_START", 0);
+    step_ = EnvInt("NAWAH_STEP", 1);
     animate_ = EnvInt("NAWAH_STATIC", 0) == 0;
     const char* out = std::getenv("NAWAH_OUT");
     outputPrefix_ = (out != nullptr && *out != '\0') ? out : "frame";
@@ -119,7 +120,7 @@ void NativePlatform::Shutdown() {
 }
 
 bool NativePlatform::PumpEvents() {
-    if (frame_ >= frameCount_) return false;
+    if (rendered_ >= frameCount_) return false;
 
     input_ = Input();
     if (animate_ && frame_ > 0) {
@@ -135,7 +136,10 @@ bool NativePlatform::PumpEvents() {
 
 void NativePlatform::SwapBuffers() {
     WriteFrame();
-    ++frame_;
+    // A step larger than one renders a still every N frames of the move, which is
+    // how a path is checked before committing to a whole sequence.
+    frame_ += step_;
+    ++rendered_;
 }
 
 double NativePlatform::TimeSeconds() const {

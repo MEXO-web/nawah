@@ -46,9 +46,11 @@ private:
     int width_;
     int height_;
     int frame_;
+    int rendered_;
     int frameCount_;
     int fps_;
     int startFrame_;
+    int step_;
     bool animate_;
     std::string outputPrefix_;
     Input input_;

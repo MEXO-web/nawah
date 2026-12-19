@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(nawah CXX)
+project(nawah C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,6 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
+
+# Lua 5.4, vendored: the scripting layer is part of the engine, not a dependency
+# to find on the machine. Plain ISO C, no LUA_USE_* defines, so the same sources
+# build for the desktop, for Android and for WebAssembly.
+file(GLOB NAWAH_LUA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua/*.c)
+add_library(nawah_lua STATIC ${NAWAH_LUA_SOURCES})
+target_include_directories(nawah_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua)
 
 # Sources shared by every platform. The renderer, the scene and the loop are the
 # same everywhere; only the platform file changes.
@@ -26,6 +33,7 @@ set(NAWAH_CORE
     engine/scene/Scene.cpp
     engine/scene/SceneFile.cpp
     engine/scene/CameraPath.cpp
+    engine/script/Script.cpp
     engine/third_party/stb_image_impl.cpp
 )
 
@@ -34,6 +42,7 @@ if(EMSCRIPTEN)
     # Web build: WebGL2 is the browser's OpenGL ES 3, so the core is untouched.
     add_executable(nawah_web ${NAWAH_CORE} engine/platform/web/WebPlatform.cpp)
     target_include_directories(nawah_web PRIVATE engine)
+    target_link_libraries(nawah_web PRIVATE nawah_lua)
     set_target_properties(nawah_web PROPERTIES SUFFIX ".html" OUTPUT_NAME "index")
 
     target_link_options(nawah_web PRIVATE
@@ -67,6 +76,7 @@ elseif(ANDROID)
     find_library(gles-lib GLESv3)
 
     target_link_libraries(main
+        nawah_lua
         ${log-lib}
         ${android-lib}
         ${egl-lib}
@@ -85,6 +95,7 @@ else()
     # back to disk. This is how the C++ is checked without a browser or a phone.
     add_executable(nawah_native ${NAWAH_CORE} engine/platform/native/NativePlatform.cpp)
     target_include_directories(nawah_native PRIVATE engine engine/third_party/khronos)
+    target_link_libraries(nawah_native PRIVATE nawah_lua)
     target_compile_definitions(nawah_native PRIVATE NAWAH_NATIVE)
 
     # Mesa on a bare machine ships versioned libraries without the -dev symlinks.

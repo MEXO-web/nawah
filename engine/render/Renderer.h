@@ -5,6 +5,8 @@
 #include "Camera.h"
 #include "Environment.h"
 
+#include <vector>
+
 namespace nawah {
 
 // One sun. `direction` points from the world towards the light, which is the
@@ -45,8 +47,8 @@ public:
 
     // The shadow pass and the camera pass together: they share the light matrix
     // and neither is worth much alone.
-    void DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky,
-                   const Vec3& boundsMin, const Vec3& boundsMax);
+    void DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+                    const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax);
     void EndFrame();
 
     const Stats& GetStats() const { return stats_; }
@@ -59,7 +61,7 @@ public:
 
 private:
     bool InitShadowMap(int size);
-    void RenderShadowMap(const Model& model, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
+    void RenderShadowMap(const std::vector<Model*>& models, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
 
     Shader meshShader_;
     Shader skyShader_;

@@ -64,6 +64,11 @@ bool GltfModel::Fail(const std::string& message, std::string* error) {
 }
 
 bool GltfModel::Load(std::vector<unsigned char> bytes, std::string* error) {
+    return Load(std::move(bytes), std::string(), nullptr, nullptr, error);
+}
+
+bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePath,
+                     ExternalFileLoader loader, void* user, std::string* error) {
     bytes_ = std::move(bytes);
 
     if (bytes_.size() < 12) return Fail("file is smaller than a GLB header", error);
@@ -202,7 +207,24 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, std::string* error) {
             out.mimeType = image.MemberString("mimeType", "");
             out.name = image.MemberString("name", "");
             if (image.Find("uri") != nullptr) {
-                return Fail("image " + std::to_string(i) + " lives in an external file; embed it in the .glb", error);
+                // A relative uri is a texture that sits beside the .glb, which is
+                // how most exporters write them. Ask the loader for it.
+                const std::string uri = image.Find("uri")->String();
+                if (uri.rfind("data:", 0) == 0) {
+                    return Fail("image " + std::to_string(i) + " is a data uri, which is not supported", error);
+                }
+                if (loader == nullptr) {
+                    return Fail("image " + std::to_string(i) + " lives in '" + uri + "' beside the model and no file loader was given", error);
+                }
+                const std::string full = basePath + uri;
+                std::vector<unsigned char> file;
+                if (!loader(user, full.c_str(), &file)) {
+                    return Fail("image " + std::to_string(i) + " refers to '" + full + "', which could not be read", error);
+                }
+                externalFiles_.push_back(std::move(file));
+                out.data = externalFiles_.back().data();
+                out.size = externalFiles_.back().size();
+                continue;
             }
             const int viewIndex = image.MemberInt("bufferView", -1);
             if (viewIndex < 0 || static_cast<size_t>(viewIndex) >= views.size()) {

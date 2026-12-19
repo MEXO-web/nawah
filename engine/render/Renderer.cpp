@@ -328,7 +328,7 @@ void Renderer::BeginFrame(int width, int height) {
     stats_.triangles = 0;
 }
 
-void Renderer::RenderShadowMap(const Model& model, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
+void Renderer::RenderShadowMap(const std::vector<Model*>& models, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
     const Vec3 center = (boundsMin + boundsMax) * 0.5f;
     const Vec3 extent = (boundsMax - boundsMin) * 0.5f;
     const float radius = Length(extent);
@@ -361,9 +361,12 @@ void Renderer::RenderShadowMap(const Model& model, const DirectionalLight& light
     shadowShader_.Use();
     shadowShader_.SetMat4("uLightViewProjection", lightViewProjection_);
 
-    for (const DrawCall& call : model.DrawCalls()) {
-        shadowShader_.SetMat4("uModel", call.world);
-        model.MeshAt(call.mesh).Draw();
+    for (const Model* model : models) {
+        if (model == nullptr) continue;
+        for (const DrawCall& call : model->DrawCalls()) {
+            shadowShader_.SetMat4("uModel", call.world);
+            model->MeshAt(call.mesh).Draw();
+        }
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
@@ -394,11 +397,15 @@ void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLi
     glEnable(GL_CULL_FACE);
 }
 
-void Renderer::DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky,
-                         const Vec3& boundsMin, const Vec3& boundsMax) {
-    if (model.DrawCalls().empty()) return;
+void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+                          const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
+    bool anyGeometry = false;
+    for (const Model* model : models) {
+        if (model != nullptr && !model->DrawCalls().empty()) { anyGeometry = true; break; }
+    }
+    if (!anyGeometry) return;
 
-    RenderShadowMap(model, light, boundsMin, boundsMax);
+    RenderShadowMap(models, light, boundsMin, boundsMax);
 
     meshShader_.Use();
     const Mat4 viewProjection = camera.ViewProjection();
@@ -423,6 +430,9 @@ void Renderer::DrawModel(const Model& model, const Camera& camera, const Directi
     if (environment_.Valid()) environment_.ApplyTo(meshShader_);
     glActiveTexture(GL_TEXTURE0);
 
+    for (const Model* modelPtr : models) {
+    if (modelPtr == nullptr) continue;
+    const Model& model = *modelPtr;
     for (const DrawCall& call : model.DrawCalls()) {
         const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())
                                  ? &model.Materials()[static_cast<size_t>(call.material)] : nullptr;
@@ -458,6 +468,7 @@ void Renderer::DrawModel(const Model& model, const Camera& camera, const Directi
 
         stats_.drawCalls += 1;
         stats_.triangles += static_cast<int>(mesh.Count() / 3);
+    }
     }
 }
 

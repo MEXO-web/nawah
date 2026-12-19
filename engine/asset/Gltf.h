@@ -71,12 +71,22 @@ struct MeshInfo {
     std::vector<int> primitives;
 };
 
+// Called for a file the model refers to but does not contain (an image with a
+// relative uri, which is how most exporters write textures that sit next to the
+// .glb). Returns false when the file cannot be read.
+using ExternalFileLoader = bool (*)(void* user, const char* path, std::vector<unsigned char>* out);
+
 class GltfModel {
 public:
     // Parses the file. The bytes are kept: every pointer handed out points into
     // them, so a loaded model owns its own memory and the caller can drop the
     // buffer it passed in.
     bool Load(std::vector<unsigned char> bytes, std::string* error);
+
+    // Same, but able to resolve files the .glb points at. `basePath` is the
+    // model's own directory, with a trailing slash.
+    bool Load(std::vector<unsigned char> bytes, const std::string& basePath,
+              ExternalFileLoader loader, void* user, std::string* error);
 
     const std::vector<VertexSet>& VertexSets() const { return vertexSets_; }
     const std::vector<IndexSet>& IndexSets() const { return indexSets_; }
@@ -115,6 +125,9 @@ private:
 
     // Buffers this class had to build itself (strided accessors, missing normals).
     std::vector<std::vector<unsigned char>> packed_;
+
+    // Files loaded from beside the model, kept alive for the same reason.
+    std::vector<std::vector<unsigned char>> externalFiles_;
 
     Vec3 boundsMin_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 boundsMax_ = Vec3(0.0f, 0.0f, 0.0f);

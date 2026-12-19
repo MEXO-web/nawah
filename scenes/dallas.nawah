@@ -14,15 +14,15 @@ path scenes/dallas-path.txt
 
 texture.maxSize 4096
 
-environment.intensity 0.55
+environment.intensity 0.40
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr
 
 # The sun sits where the HDRI's brightest point is, so shadows and sky agree.
 light.direction 0.58 -0.76 -0.29
 light.color 1.0 0.95 0.86
-light.intensity 3.6
+light.intensity 4.2
 
-sky.zenith 0.16 0.30 0.58
-sky.horizon 0.66 0.74 0.84
-sky.ground 0.20 0.19 0.16
-sky.fog 0.00005
+sky.zenith 0.06 0.16 0.42
+sky.horizon 0.36 0.48 0.62
+sky.ground 0.12 0.11 0.10
+sky.fog 0.000012

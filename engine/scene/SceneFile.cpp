@@ -34,10 +34,15 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             std::getline(line, out->name);
             while (!out->name.empty() && (out->name.front() == ' ' || out->name.front() == '\t')) out->name.erase(out->name.begin());
         } else if (key == "model") {
-            line >> out->modelPath;
-            ok = !out->modelPath.empty();
+            std::string path;
+            line >> path;
+            ok = !path.empty();
+            if (ok) out->modelPaths.push_back(path);
         } else if (key == "environment.intensity") {
             ok = static_cast<bool>(line >> out->environmentIntensity);
+        } else if (key == "script") {
+            line >> out->scriptPath;
+            ok = !out->scriptPath.empty();
         } else if (key == "environment") {
             line >> out->environmentPath;
             ok = !out->environmentPath.empty();
@@ -79,7 +84,7 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
         }
     }
 
-    if (out->modelPath.empty()) {
+    if (out->modelPaths.empty()) {
         if (error) *error = "the scene does not name a model";
         return false;
     }
