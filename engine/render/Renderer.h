@@ -3,6 +3,7 @@
 #include "Shader.h"
 #include "../math/Math.h"
 #include "Camera.h"
+#include "Environment.h"
 
 namespace nawah {
 
@@ -23,8 +24,8 @@ struct Sky {
     float fogDensity = 0.00016f;
 };
 
-// Owns the GPU side of a frame: the programs, the clear, the draw loop. It knows
-// nothing about input or time.
+// Owns the GPU side of a frame: the programs, the shadow map, the clear, the
+// draw loop. It knows nothing about input or time.
 class Renderer {
 public:
     struct Stats {
@@ -32,7 +33,8 @@ public:
         int triangles = 0;
     };
 
-    Renderer() : emptyVao_(0), ready_(false) {}
+    Renderer() : emptyVao_(0), shadowFramebuffer_(0), shadowTexture_(0), shadowSize_(0),
+                 shadowTexelWorld_(1.0f), ready_(false) {}
     ~Renderer();
 
     bool Init();
@@ -40,15 +42,36 @@ public:
 
     void BeginFrame(int width, int height);
     void DrawSky(const Camera& camera, const Sky& sky, const DirectionalLight& light);
-    void DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky);
+
+    // The shadow pass and the camera pass together: they share the light matrix
+    // and neither is worth much alone.
+    void DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky,
+                   const Vec3& boundsMin, const Vec3& boundsMax);
     void EndFrame();
 
     const Stats& GetStats() const { return stats_; }
 
+    // The sky as light. Without one the shader falls back to a hemisphere
+    // ambient; with one, ambient colour comes from the image.
+    void SetEnvironment(const Environment& environment) { environment_ = environment; }
+    void SetEnvironmentIntensity(float intensity) { environmentIntensity_ = intensity; }
+    int ShadowMapSize() const { return shadowSize_; }
+
 private:
+    bool InitShadowMap(int size);
+    void RenderShadowMap(const Model& model, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
+
     Shader meshShader_;
     Shader skyShader_;
+    Shader shadowShader_;
     GLuint emptyVao_;
+    GLuint shadowFramebuffer_;
+    GLuint shadowTexture_;
+    int shadowSize_;
+    Mat4 lightViewProjection_;
+    float shadowTexelWorld_;
+    Environment environment_;
+    float environmentIntensity_ = 1.0f;
     bool ready_;
     Stats stats_;
 };

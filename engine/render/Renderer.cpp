@@ -28,10 +28,10 @@ void main() {
 }
 )";
 
-// Metallic-roughness shading with one directional light and a hemisphere
-// ambient term. Not a full PBR pipeline yet: no shadows, no image-based
-// lighting, no normal maps. What is here is the part that decides whether a city
-// reads as solid, and it is all in one place so the next step can extend it.
+// Metallic-roughness shading with one directional light, a hemisphere ambient
+// term and a shadow map. Not a full PBR pipeline yet: no image-based lighting
+// and no normal maps. What is here decides whether a city reads as solid, and it
+// is all in one place so the next step can extend it.
 const char* kMeshFragmentShader = R"(#version 300 es
 precision highp float;
 
@@ -52,6 +52,15 @@ uniform bool uHasAlbedo;
 uniform vec4 uBaseColor;
 uniform float uRoughness;
 uniform float uMetallic;
+
+uniform vec3 uEnvSh[9];
+uniform bool uHasEnvironment;
+uniform float uEnvIntensity;
+
+uniform sampler2D uShadowMap;
+uniform mat4 uLightViewProjection;
+uniform float uShadowTexelWorld;
+uniform bool uShadowsOn;
 
 out vec4 fragColor;
 
@@ -74,9 +83,47 @@ vec3 FresnelSchlick(float cosTheta, vec3 F0) {
     return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
-// ACES, fitted. Without a tone curve the sun clips every roof to white.
 vec3 ToneMap(vec3 x) {
     return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// Three by three taps. A city is full of long straight edges, and one tap makes
+// them stair-step badly.
+float ShadowFactor(vec3 worldPos, vec3 N) {
+    // Move the lookup off the surface along the normal by a texel and a half:
+    // that removes acne without a depth bias large enough to detach the shadow
+    // from the wall that casts it.
+    vec3 offsetPos = worldPos + N * uShadowTexelWorld * 1.5;
+    vec4 lightSpace = uLightViewProjection * vec4(offsetPos, 1.0);
+    vec3 proj = lightSpace.xyz / lightSpace.w;
+    proj = proj * 0.5 + 0.5;
+    if (proj.z >= 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
+
+    vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+    float bias = 0.0015;
+    float lit = 0.0;
+    for (int x = -1; x <= 1; ++x) {
+        for (int y = -1; y <= 1; ++y) {
+            float depth = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel).r;
+            lit += (proj.z - bias > depth) ? 0.0 : 1.0;
+        }
+    }
+    return lit / 9.0;
+}
+
+// Diffuse irradiance from the environment's nine coefficients. The constants
+// fold in the cosine-lobe convolution, so this is E(N) and the diffuse term is
+// albedo * E / PI.
+vec3 IrradianceSH(vec3 n) {
+    return uEnvSh[0] * 0.886227
+         + uEnvSh[1] * (1.023328 * n.y)
+         + uEnvSh[2] * (1.023328 * n.z)
+         + uEnvSh[3] * (1.023328 * n.x)
+         + uEnvSh[4] * (0.858086 * n.x * n.y)
+         + uEnvSh[5] * (0.858086 * n.y * n.z)
+         + uEnvSh[6] * (0.247708 * (3.0 * n.z * n.z - 1.0))
+         + uEnvSh[7] * (0.858086 * n.x * n.z)
+         + uEnvSh[8] * (0.429043 * (n.x * n.x - n.y * n.y));
 }
 
 void main() {
@@ -104,12 +151,20 @@ void main() {
     vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 1e-4);
     vec3 diffuse = (vec3(1.0) - F) * (1.0 - uMetallic) * base.rgb / PI;
 
-    vec3 direct = (diffuse + specular) * uLightColor * NdotL;
+    float shadow = uShadowsOn ? ShadowFactor(vWorldPos, N) : 1.0;
+    vec3 direct = (diffuse + specular) * uLightColor * NdotL * shadow;
 
-    // Hemisphere ambient: sky above, bounce off the street below. It is a
-    // stand-in for image-based lighting until the real one lands.
-    float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * 0.40;
+    // Ambient. With an HDRI this is image-based diffuse light: the same
+    // coefficients everywhere, so a wall facing the bright part of the sky is
+    // lit differently from one facing away. Without one, a hemisphere.
+    // Shadowed ground still gets it, which keeps shadows blue rather than black.
+    vec3 ambient;
+    if (uHasEnvironment) {
+        ambient = base.rgb * max(IrradianceSH(N), vec3(0.0)) / PI * uEnvIntensity;
+    } else {
+        float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+        ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * 0.40;
+    }
 
     vec3 color = direct + ambient;
 
@@ -171,6 +226,22 @@ void main() {
 }
 )";
 
+// Depth only. Normals, colours and materials do not matter in the sun's pass,
+// only where the geometry is.
+const char* kShadowVertexShader = R"(#version 300 es
+in vec3 aPos;
+uniform mat4 uModel;
+uniform mat4 uLightViewProjection;
+void main() {
+    gl_Position = uLightViewProjection * uModel * vec4(aPos, 1.0);
+}
+)";
+
+const char* kShadowFragmentShader = R"(#version 300 es
+precision mediump float;
+void main() {}
+)";
+
 } // namespace
 
 Renderer::~Renderer() { Shutdown(); }
@@ -182,6 +253,14 @@ bool Renderer::Init() {
     }
     if (!skyShader_.Build(kSkyVertexShader, kSkyFragmentShader)) {
         std::fprintf(stderr, "renderer: sky shader build failed\n");
+        return false;
+    }
+    if (!shadowShader_.Build(kShadowVertexShader, kShadowFragmentShader)) {
+        std::fprintf(stderr, "renderer: shadow shader build failed\n");
+        return false;
+    }
+    if (!InitShadowMap(4096)) {
+        std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
     }
 
@@ -199,11 +278,45 @@ bool Renderer::Init() {
     return true;
 }
 
+bool Renderer::InitShadowMap(int size) {
+    shadowSize_ = size;
+
+    // Whatever the platform has bound is where the frame goes; this function
+    // must not leave it pointing somewhere else.
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+
+    glGenTextures(1, &shadowTexture_);
+    glBindTexture(GL_TEXTURE_2D, shadowTexture_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, size, size, 0,
+                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glGenFramebuffers(1, &shadowFramebuffer_);
+    glBindFramebuffer(GL_FRAMEBUFFER, shadowFramebuffer_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowTexture_, 0);
+    // A depth-only target still has to say so, or the driver waits for a colour
+    // attachment that will never come.
+    GLenum drawBuffers[] = { GL_NONE };
+    glDrawBuffers(1, drawBuffers);
+
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    glBindTexture(GL_TEXTURE_2D, 0);
+    return complete;
+}
+
 void Renderer::Shutdown() {
     if (!ready_) return;
     if (emptyVao_ != 0) { glDeleteVertexArrays(1, &emptyVao_); emptyVao_ = 0; }
+    if (shadowFramebuffer_ != 0) { glDeleteFramebuffers(1, &shadowFramebuffer_); shadowFramebuffer_ = 0; }
+    if (shadowTexture_ != 0) { glDeleteTextures(1, &shadowTexture_); shadowTexture_ = 0; }
     meshShader_.Destroy();
     skyShader_.Destroy();
+    shadowShader_.Destroy();
     ready_ = false;
 }
 
@@ -213,6 +326,48 @@ void Renderer::BeginFrame(int width, int height) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     stats_.drawCalls = 0;
     stats_.triangles = 0;
+}
+
+void Renderer::RenderShadowMap(const Model& model, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
+    const Vec3 center = (boundsMin + boundsMax) * 0.5f;
+    const Vec3 extent = (boundsMax - boundsMin) * 0.5f;
+    const float radius = Length(extent);
+
+    const Vec3 toLight = Normalize(-light.direction);      // from the world towards the sun
+    const Vec3 eye = center + toLight * (radius * 2.0f);
+
+    // An up vector that is never parallel to the light, or the look-at matrix
+    // collapses on a noon sun.
+    const Vec3 up = std::fabs(toLight.y) > 0.95f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(0.0f, 1.0f, 0.0f);
+
+    const Mat4 view = Mat4::LookAt(eye, center, up);
+    const Mat4 projection = Mat4::Orthographic(-radius, radius, -radius, radius, 0.1f, radius * 4.0f);
+    lightViewProjection_ = projection * view;
+    shadowTexelWorld_ = (2.0f * radius) / static_cast<float>(shadowSize_);
+
+    // Draw into the depth map, then put the caller's framebuffer back: on the
+    // offscreen platform the "default" framebuffer is not where the frame goes.
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    GLint previousViewport[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, previousViewport);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, shadowFramebuffer_);
+    glViewport(0, 0, shadowSize_, shadowSize_);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+
+    shadowShader_.Use();
+    shadowShader_.SetMat4("uLightViewProjection", lightViewProjection_);
+
+    for (const DrawCall& call : model.DrawCalls()) {
+        shadowShader_.SetMat4("uModel", call.world);
+        model.MeshAt(call.mesh).Draw();
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
 }
 
 void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLight& light) {
@@ -239,8 +394,11 @@ void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLi
     glEnable(GL_CULL_FACE);
 }
 
-void Renderer::DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky) {
+void Renderer::DrawModel(const Model& model, const Camera& camera, const DirectionalLight& light, const Sky& sky,
+                         const Vec3& boundsMin, const Vec3& boundsMax) {
     if (model.DrawCalls().empty()) return;
+
+    RenderShadowMap(model, light, boundsMin, boundsMax);
 
     meshShader_.Use();
     const Mat4 viewProjection = camera.ViewProjection();
@@ -253,6 +411,17 @@ void Renderer::DrawModel(const Model& model, const Camera& camera, const Directi
     meshShader_.SetVec3("uFogColor", sky.horizon);
     meshShader_.SetFloat("uFogDensity", sky.fogDensity);
     meshShader_.SetInt("uAlbedo", 0);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, shadowTexture_);
+    meshShader_.SetInt("uShadowMap", 1);
+    meshShader_.SetMat4("uLightViewProjection", lightViewProjection_);
+    meshShader_.SetFloat("uShadowTexelWorld", shadowTexelWorld_);
+    meshShader_.SetInt("uShadowsOn", 1);
+    meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
+    meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
+    if (environment_.Valid()) environment_.ApplyTo(meshShader_);
+    glActiveTexture(GL_TEXTURE0);
 
     for (const DrawCall& call : model.DrawCalls()) {
         const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())

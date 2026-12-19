@@ -36,6 +36,11 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
         } else if (key == "model") {
             line >> out->modelPath;
             ok = !out->modelPath.empty();
+        } else if (key == "environment.intensity") {
+            ok = static_cast<bool>(line >> out->environmentIntensity);
+        } else if (key == "environment") {
+            line >> out->environmentPath;
+            ok = !out->environmentPath.empty();
         } else if (key == "path") {
             line >> out->pathPath;
             ok = !out->pathPath.empty();

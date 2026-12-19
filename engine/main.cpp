@@ -12,6 +12,7 @@
 #include "scene/Scene.h"
 #include "scene/SceneFile.h"
 #include "scene/CameraPath.h"
+#include "render/Environment.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <GLES3/gl3.h>
@@ -116,6 +117,22 @@ int RunEngine(nawah::Platform& platform) {
     // weight from here on, and at 8192 that is 315 MB.
     gltf.ReleaseSource();
 
+    if (!description.environmentPath.empty()) {
+        nawah::Environment environment;
+        if (!environment.LoadFromHdr(platform, description.environmentPath, &error)) {
+            SetError("environment", error);
+            renderer.Shutdown();
+            platform.Shutdown();
+            return 1;
+        }
+        renderer.SetEnvironment(environment);
+        renderer.SetEnvironmentIntensity(description.environmentIntensity);
+        std::fprintf(stderr, "nawah: environment '%s', brightest %.1f at (%.2f %.2f %.2f)\n",
+                     description.environmentPath.c_str(), environment.BrightestLuminance(),
+                     environment.BrightestDirection().x, environment.BrightestDirection().y,
+                     environment.BrightestDirection().z);
+    }
+
     nawah::CameraPath cameraPath;
     if (!description.pathPath.empty()) {
         if (!cameraPath.Load(platform, description.pathPath, &error)) {
@@ -179,7 +196,7 @@ int RunEngine(nawah::Platform& platform) {
 
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
-        renderer.DrawModel(model, scene.GetCamera(), scene.GetLight(), scene.GetSky());
+        renderer.DrawModel(model, scene.GetCamera(), scene.GetLight(), scene.GetSky(), model.BoundsMin(), model.BoundsMax());
         renderer.EndFrame();
 #if defined(__EMSCRIPTEN__)
         if (g_captureRequested && g_captureBuffer != nullptr) {

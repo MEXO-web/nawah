@@ -3,11 +3,8 @@
 #include <cstdio>
 #include <vector>
 
-// Public domain, single header, and it decodes both JPEG and PNG, which is what
-// glTF exporters embed. Vendored rather than linked: see third_party/README.md.
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_JPEG
-#define STBI_ONLY_PNG
+// Public domain, single header, and it decodes JPEG, PNG and HDR. The
+// implementation lives in third_party/stb_image_impl.cpp.
 #include "../third_party/stb_image.h"
 
 namespace nawah {

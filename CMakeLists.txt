@@ -22,9 +22,11 @@ set(NAWAH_CORE
     engine/render/Model.cpp
     engine/render/Camera.cpp
     engine/render/Renderer.cpp
+    engine/render/Environment.cpp
     engine/scene/Scene.cpp
     engine/scene/SceneFile.cpp
     engine/scene/CameraPath.cpp
+    engine/third_party/stb_image_impl.cpp
 )
 
 if(EMSCRIPTEN)
