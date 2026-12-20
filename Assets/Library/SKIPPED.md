@@ -25,3 +25,11 @@ This file records sources reviewed but excluded from the redistributable library
 ## Realistic street-prop pass
 
 - Poly Haven Wet Floor Sign 01 and Standing Chalkboard 01 were previewed but not included: one is an indoor safety sign and the other is a shop chalkboard, not road signage. The scoped batch contains curbside furniture, barriers, bins, lamps, planters and crates instead.
+
+
+## American street surface pass
+
+- **Stone Pavers** ([asset page](https://polyhaven.com/a/stone_pavers)) and **Pavement 01** ([asset page](https://polyhaven.com/a/pavement_01)) were previewed from existing library entries. In the street-scale engine comparison they read as block/paver surfaces, so they were not used for the poured-concrete sidewalk and were not duplicated.
+- **Concrete Pavement 02** ([asset page](https://polyhaven.com/a/concrete_pavement_02)) and **Concrete Pavement 03** ([asset page](https://polyhaven.com/a/concrete_pavement_03)) showed rectilinear concrete-block patterns in the real-scale previews, not the continuous poured sidewalk surface wanted here.
+- **Clean Asphalt** ([asset page](https://polyhaven.com/a/clean_asphalt)), **Asphalt 01** ([asset page](https://polyhaven.com/a/asphalt_01)), and **Road Damaged Clean** ([asset page](https://polyhaven.com/a/road_damaged_clean)) were too flat in the preview; **Worn Asphalt** ([asset page](https://polyhaven.com/a/worn_asphalt)) was too warm and debris-heavy. Asphalt 02 was selected for the more natural aggregate and crack variation; its focused repeat-seam check is still pending at this commit.
+- **Beige Wall 001** ([asset page](https://polyhaven.com/a/beige_wall_001)) was too smooth, and **Worn Brick Wall** ([asset page](https://polyhaven.com/a/worn_brick_wall)) was too pale for the chosen frontage palette; its 4K normal file also approached the project's individual-file ceiling.

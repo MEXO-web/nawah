@@ -1,10 +1,10 @@
 {
   "library": "Nawah CC0 Asset Library",
   "generated_at": "2026-12-20",
-  "item_count": 1176,
-  "file_count": 1391,
-  "total_size_bytes": 1217424143,
-  "total_size_mib": 1161.03,
+  "item_count": 1184,
+  "file_count": 1432,
+  "total_size_bytes": 1877320943,
+  "total_size_mib": 1790.35,
   "size_scope": "Sum of unique listed asset files; shared dependency files are listed once and referenced by path. Metadata files are excluded.",
   "items": [
     {
@@ -32406,6 +32406,469 @@
         }
       ],
       "category": "props"
+    },
+    {
+      "name": "Red Brick",
+      "asset_id": "red_brick",
+      "kind": "texture",
+      "subkind": "Brick",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 62921787,
+      "source_url": "https://polyhaven.com/a/red_brick",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 1.40 × 1.40 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Brick/PolyHaven/red_brick/red_brick_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 11227698,
+          "sha256": "6c4631ed8f5e15984d23f7c499c99e38fee170984c6b3c538fe51b136e7e4b94"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/red_brick/red_brick_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 13380210,
+          "sha256": "85b7a5eadd14766126069a6ee0033873cbe96a4a09246e8d21226613028b739c"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/red_brick/red_brick_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3049455,
+          "sha256": "202cfff9f46ea7bea4437ef2da3ac0f218684f3acf698e322b932c049587b36d"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/red_brick/red_brick_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 33677890,
+          "sha256": "e1f93a2f4fbb9b497b98400dd869d741b2399b97bcd313325b4dde4143c981eb"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/red_brick/red_brick_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1586534,
+          "sha256": "eb84e52a2d07c7d7c195ccc4556668972fa540d381fcc828e8d485ddf5c52484"
+        }
+      ],
+      "tile_size_m": [
+        1.4,
+        1.4
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Dark Brick Wall",
+      "asset_id": "dark_brick_wall",
+      "kind": "texture",
+      "subkind": "Brick",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 127024956,
+      "source_url": "https://polyhaven.com/a/dark_brick_wall",
+      "author": "Dario Barresi (Processing); Dimitrios Savva (Photography)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 1.05 × 1.05 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Brick/PolyHaven/dark_brick_wall/dark_brick_wall_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 9464238,
+          "sha256": "1c90cab1d9ef783429d62def01ec83ee0b3dd3e6a974499e91fbf1b8b77a0328"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/dark_brick_wall/dark_brick_wall_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 14020053,
+          "sha256": "41b4a4d2ac937b3a69d893a0a64dee12fd00a78d288a533cc1d0497693fde19c"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/dark_brick_wall/dark_brick_wall_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 4443888,
+          "sha256": "ba67e23592982025f4fea20040f935951f9ec72b9aa625f60f80133a4c2604a3"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/dark_brick_wall/dark_brick_wall_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 93032177,
+          "sha256": "8596757088b10bd00c1afdd5338c0f604e55583333ef1803e963f19ae7a16799"
+        },
+        {
+          "path": "Textures/Brick/PolyHaven/dark_brick_wall/dark_brick_wall_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 6064600,
+          "sha256": "4524f859d77e2406dcc2cbb288bc44aeb0cc003168af1a185add0030ba60ac70"
+        }
+      ],
+      "tile_size_m": [
+        1.05,
+        1.05
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Blue Plaster Wall",
+      "asset_id": "blue_plaster_wall",
+      "kind": "texture",
+      "subkind": "Plaster",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 115563194,
+      "source_url": "https://polyhaven.com/a/blue_plaster_wall",
+      "author": "Dimitrios Savva (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 2.00 × 2.00 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Plaster/PolyHaven/blue_plaster_wall/blue_plaster_wall_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 10137436,
+          "sha256": "4b56f29e1de6d0c1f71e119f20d167dbe0e086299c6fd68c197c076a66182985"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/blue_plaster_wall/blue_plaster_wall_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 9286379,
+          "sha256": "96daa7dc59918de61c96edc42e142ca4a0f741921e46f68a9bd2f9a751c267a1"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/blue_plaster_wall/blue_plaster_wall_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3283326,
+          "sha256": "39cf5adab77c0ce570894134caab4db242e16312dd434aff1c8897dd5b2689f6"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/blue_plaster_wall/blue_plaster_wall_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 88491038,
+          "sha256": "ea34e84346615f3ee562adf4a308f285a49e4528fd2bc89d4e761fd70b7fca82"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/blue_plaster_wall/blue_plaster_wall_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 4365015,
+          "sha256": "9eff648c588d4f6ddb73fa132cda327ae8c546acb7f814e1ab8490dcbb3964d0"
+        }
+      ],
+      "tile_size_m": [
+        2.0,
+        2.0
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Painted Plaster Wall",
+      "asset_id": "painted_plaster_wall",
+      "kind": "texture",
+      "subkind": "Plaster",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 121822341,
+      "source_url": "https://polyhaven.com/a/painted_plaster_wall",
+      "author": "Amal Kumar (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 2.00 × 2.00 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Plaster/PolyHaven/painted_plaster_wall/painted_plaster_wall_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 8185251,
+          "sha256": "e798194e5c2ea5a278c994bfd33f94326ba25cb429ad2e6c91f7f68e9ed7c5b8"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/painted_plaster_wall/painted_plaster_wall_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 12556766,
+          "sha256": "0d175fb5bdcb8e8a1eedc87cd5ab41fbfd01de84ee7c4f8907017011181e3990"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/painted_plaster_wall/painted_plaster_wall_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 4750653,
+          "sha256": "93f99cdfbdb0b50c50ee4eab34ac8bf515d37caf6158e01b75d24285e1815e62"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/painted_plaster_wall/painted_plaster_wall_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 90277227,
+          "sha256": "b6ec909fcdeac34a0b7752f7ef1ba48e7a98dc62607a700324a40c6ab8c23234"
+        },
+        {
+          "path": "Textures/Plaster/PolyHaven/painted_plaster_wall/painted_plaster_wall_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 6052444,
+          "sha256": "69a4972ca8c26a752ceb7ef5e9289b83fbfab48ccb583d0f0d699ecd06120423"
+        }
+      ],
+      "tile_size_m": [
+        2.0,
+        2.0
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Concrete Wall 008",
+      "asset_id": "concrete_wall_008",
+      "kind": "texture",
+      "subkind": "Concrete",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 84853698,
+      "source_url": "https://polyhaven.com/a/concrete_wall_008",
+      "author": "Dario Barresi (Processing); Charlotte Baglioni (Photography)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 2.71 × 2.71 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_wall_008/concrete_wall_008_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 9115465,
+          "sha256": "55b87c360507342f4422d3d32e6de54cacb659fa5b47b850e5a01cde4c0dc9d5"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_wall_008/concrete_wall_008_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 11173378,
+          "sha256": "9452c58ce2256afe9e96f04952712a1c22c012b61dc048ad10a18e62f6c26c63"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_wall_008/concrete_wall_008_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 2326764,
+          "sha256": "1e2c31fcc2256708d48397e1da0d7b74ef69a30a4e2ae20b437e23291471e0ec"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_wall_008/concrete_wall_008_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 56404137,
+          "sha256": "8e11ba4e68cdaf4817f5ae2ba25de9bc47276be74c016588b9809c8088faafff"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_wall_008/concrete_wall_008_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 5833954,
+          "sha256": "a680afcc21e0cb3009cce032f17a3e851cb3b0c03601b2b8ab7924887d7ad376"
+        }
+      ],
+      "tile_size_m": [
+        2.71,
+        2.71
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Concrete Floor 01",
+      "asset_id": "concrete_floor_01",
+      "kind": "texture",
+      "subkind": "Concrete",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 52597244,
+      "source_url": "https://polyhaven.com/a/concrete_floor_01",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 2.00 × 2.00 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_floor_01/concrete_floor_01_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 8512657,
+          "sha256": "225b57cb9574f57f2f242e4fa31ea740a9dfaad5ea6dd9625a61921fa48d8831"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_floor_01/concrete_floor_01_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 10672216,
+          "sha256": "d9cfd95dc109e051ffce4c67f8dd7c800452615086539238a55c2a861281a538"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_floor_01/concrete_floor_01_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 2877358,
+          "sha256": "0db85a98f228cc5a7385838ce14f0c43be9718c554a15fc8364e6416d4b2ea6d"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_floor_01/concrete_floor_01_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 25135810,
+          "sha256": "e2b1878a66449d9b6e8ef204485ece8236ef62a5310fd8a663c57a8472b68f4a"
+        },
+        {
+          "path": "Textures/Concrete/PolyHaven/concrete_floor_01/concrete_floor_01_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 5399203,
+          "sha256": "61b2062663a31247c32b0115cc3d93e023dcf6340247ff5c0daaabcac1f57ec5"
+        }
+      ],
+      "tile_size_m": [
+        2.0,
+        2.0
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Asphalt 02",
+      "asset_id": "asphalt_02",
+      "kind": "texture",
+      "subkind": "Asphalt",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 66236573,
+      "source_url": "https://polyhaven.com/a/asphalt_02",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR source maps retained at full source resolution. Authored tile size: 3.00 × 3.00 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Asphalt/PolyHaven/asphalt_02/asphalt_02_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 8737135,
+          "sha256": "aed3afe9e5fb7c7689cb262fd13a7d6e19352cd903b6bdd3699ca04fea6cccae"
+        },
+        {
+          "path": "Textures/Asphalt/PolyHaven/asphalt_02/asphalt_02_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 11654128,
+          "sha256": "d1601354507b6c4a46aa741b9134f9f23f738596a2bdcd20792e50ca554018e0"
+        },
+        {
+          "path": "Textures/Asphalt/PolyHaven/asphalt_02/asphalt_02_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3285864,
+          "sha256": "c280f88b9c56bd6e96ba7c4070d0719bc656e9fba0ecc6618e6924853d0c85b9"
+        },
+        {
+          "path": "Textures/Asphalt/PolyHaven/asphalt_02/asphalt_02_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 34053111,
+          "sha256": "ab7e53a881eed0fb97fd8b7940fb5e3d5396e76623f823c054710b2701de63ae"
+        },
+        {
+          "path": "Textures/Asphalt/PolyHaven/asphalt_02/asphalt_02_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 8506335,
+          "sha256": "62e0461c25fe1cb411abf8ef3afaf080e16bf96ef7fd2acd180e9867ce95aabd"
+        }
+      ],
+      "tile_size_m": [
+        3.0,
+        3.0
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
+    },
+    {
+      "name": "Corrugated Iron 02",
+      "asset_id": "corrugated_iron_02",
+      "kind": "texture",
+      "subkind": "Metal",
+      "format": "2K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 28877007,
+      "source_url": "https://polyhaven.com/a/corrugated_iron_02",
+      "author": "Jenelle van Heerden (Processing); Sergej Majboroda (Photography)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "2K PBR source maps retained at full source resolution. Authored tile size: 2.70 × 2.70 m. Normal map is OpenGL (+Y). Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 1297335,
+          "sha256": "5ac729251c75d2560bab8c7e7f2921204d6fffd7671c57ae7b4a44003d469b56"
+        },
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2325335,
+          "sha256": "1bd2b9900e066d7e6cbacc5093aa4204db71c1bbe13b42a3d8ad23d04fa8075a"
+        },
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 821702,
+          "sha256": "9cb37271014c8f02dc8a06917b2f78ed3ee29a62ca4d571ab1914b19e6e59502"
+        },
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_metal_2k.jpg",
+          "format": "JPG",
+          "map": "Metalness",
+          "size_bytes": 542030,
+          "sha256": "01d675c00567aa12abf71019320436f6e5bfdfd9924a0e84ca1a16920f75f758"
+        },
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 20397959,
+          "sha256": "57966705714a10b718efc31368879c75fbf24ee3d3295106eada9094513f9cbc"
+        },
+        {
+          "path": "Textures/Metal/PolyHaven/corrugated_iron_02/corrugated_iron_02_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 3492646,
+          "sha256": "926d883052ad9f07e3110f3ce09157d9968872d1f7dafc7da70460f3158f4b4b"
+        }
+      ],
+      "tile_size_m": [
+        2.7,
+        2.7
+      ],
+      "tile_size_basis": "Poly Haven API authored dimensions, converted from millimetres and rounded to centimetres"
     }
   ]
 }
