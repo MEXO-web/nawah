@@ -165,7 +165,13 @@ bool Environment::LoadFromHdr(Platform& platform, const std::string& path, std::
 // roughness, it costs one pass at load time instead of a shader per mip, and a
 // mirror still samples level 0 exactly.
 void Environment::BuildCube(const float* pixels, int width, int height) {
-    cubeSize_ = 128;
+    // A mirror samples level 0 of this cube directly, so its resolution is the
+    // resolution of every reflection in the scene. At 128 a window mirrors a
+    // 128-pixel picture of the whole street: magnified across a pane at a
+    // grazing angle it turns into blocks and stripes that look like a rendering
+    // bug rather than a reflection. 512 is sixteen times the samples and still
+    // builds in well under a second at load.
+    cubeSize_ = 512;
     int mips = 0;
     for (int size = cubeSize_; size >= 1; size >>= 1) ++mips;
     cubeMips_ = mips;

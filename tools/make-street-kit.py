@@ -79,10 +79,16 @@ class Piece:
         positions = []
         normals = []
         uvs = []
-        # UVs are metres / tile size, so a texture tiles at a real size.
-        flat = [(c[0], c[2]) for c in corners]
-        us = [c[0] / TILE_METRES for c in flat]
-        vs = [c[1] / TILE_METRES for c in flat]
+        # UVs are metres / tile size, so a texture tiles at a real size. The two
+        # axes have to follow the face, not the ground: a vertical face used to
+        # get u = x, v = z, which is constant along the face's own height and
+        # collapsed a wall texture into stripes. Horizontal faces keep the plan
+        # mapping, vertical faces run v up the wall, and a face looking along x
+        # runs u along z.
+        axis = max(range(3), key=lambda i: abs(normal[i]))
+        u_axis, v_axis = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[axis]
+        us = [c[u_axis] / uv_scale for c in corners]
+        vs = [c[v_axis] / uv_scale for c in corners]
         for corner, u, v in zip(corners, us, vs):
             positions += list(corner)
             normals += list(normal)
@@ -95,11 +101,14 @@ class Piece:
         x0, y0, z0 = min_corner
         x1, y1, z1 = max_corner
         top = top_material if top_material is not None else material
-        self.quad([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], uv_scale, top)
-        self.quad([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], uv_scale, material)
-        self.quad([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], uv_scale, material)
-        self.quad([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], uv_scale, material)
-        self.quad([(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], uv_scale, material)
+        # Each face passes its own normal: quad() picks the UV axes from it, and
+        # without it every face would be mapped as if it were the top one.
+        self.quad([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], uv_scale, top, (0, 1, 0))
+        self.quad([(x0, y0, z0), (x0, y0, z1), (x1, y0, z1), (x1, y0, z0)], uv_scale, material, (0, -1, 0))
+        self.quad([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], uv_scale, material, (0, 0, 1))
+        self.quad([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], uv_scale, material, (0, 0, -1))
+        self.quad([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], uv_scale, material, (-1, 0, 0))
+        self.quad([(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], uv_scale, material, (1, 0, 0))
 
     def save(self, path):
         blob = b""
@@ -165,7 +174,9 @@ class Piece:
                 # A colour on a textured material is a paint coat: the factor
                 # multiplies the photographed map rather than replacing it.
                 if entry["colour"] is not None:
-                    pbr["baseColorFactor"] = list(entry["colour"]) + [1.0]
+                    # A paint coat: rgb only, alpha stays 1 so a tinted map is
+                    # not silently made translucent.
+                    pbr["baseColorFactor"] = list(entry["colour"][:3]) + [1.0]
                 pbr["baseColorTexture"] = {"index": texture_cursor}
                 texture_cursor += 1
                 material["normalTexture"] = {"index": texture_cursor, "scale": 1.0}
@@ -174,7 +185,11 @@ class Piece:
                     material["occlusionTexture"] = {"index": texture_cursor, "strength": 1.0}
                     texture_cursor += 1
             elif entry["colour"] is not None:
-                pbr["baseColorFactor"] = list(entry["colour"]) + [entry.get("alpha", 1.0)]
+                # glTF wants exactly four components here. Appending alpha to a
+                # four-component colour made a five-component factor, which the
+                # loader reads as alpha 1.0 - so every translucent pane came out
+                # opaque and nothing behind it was ever drawn.
+                pbr["baseColorFactor"] = list(entry["colour"][:3]) + [entry.get("alpha", 1.0)]
             # Glass is drawn see-through: the pane keeps its reflection and the
             # room behind it is what a window shows, not a black rectangle.
             if entry.get("alpha", 1.0) < 1.0:
@@ -406,13 +421,13 @@ def american_lamp():
     return piece.save(os.path.join(OUT_DIR, "lamp-american.glb"))
 
 
-def party_wall():
+def party_wall(height=12.0, name="party-wall.glb"):
     """A plain brick party wall: the end of a terrace, so a cut end of a scan or
     a row of buildings reads as a wall instead of a shell."""
     piece = Piece()
     brick = piece.material("brick", "brick", roughness=0.85)
-    piece.box((-0.18, 0.0, -4.0), (0.18, 12.0, 4.0), brick, uv_scale=1.0)
-    return piece.save(os.path.join(OUT_DIR, "party-wall.glb"))
+    piece.box((-0.18, 0.0, -4.0), (0.18, height, 4.0), brick, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
 def scene():
@@ -466,6 +481,7 @@ if __name__ == "__main__":
                   edge_markings,
                   lambda: edge_markings(11.0, "markings-edge-11.glb"),
                   lambda: edge_markings(14.0, "markings-edge-14.glb"),
-                  zebra, stop_bar, drain, american_lamp, party_wall):
+                  zebra, stop_bar, drain, american_lamp, party_wall,
+                  lambda: party_wall(4.2, "party-wall-4.glb")):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

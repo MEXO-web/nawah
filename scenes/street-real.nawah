@@ -214,7 +214,7 @@ model scenes/facade/b05-stone.glb at 7.9 0.15 109.6 rot -90
 # The joint between the last building of the row and the corner store: a party
 # wall filling the gap, so Balboa's south face is built against its neighbour
 # instead of standing exposed with the scan's cut edge showing.
-model scenes/street/party-wall.glb at 13.5 0.15 113.45 rot 90
+model scenes/street/party-wall-4.glb at 13.5 0.15 113.45 rot 90
 
 
 # Density: props on a cadence down both pavements. Everything here is a

@@ -68,7 +68,10 @@ class Acc:
         zs = [c[2] for c in corners]
         span = [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
         flat = span.index(min(span))
-        u_axis, v_axis = [i for i in (0, 1, 2) if i != flat]
+        # UV axes follow the face: a wall maps its texture across the wall and up
+        # its height, a floor maps it across the plan. Taking the two remaining
+        # axes in ascending order turned every side wall's texture on its side.
+        u_axis, v_axis = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[flat]
         base = len(g["positions"]) // 3
         for c in corners:
             g["positions"] += list(c)
@@ -131,7 +134,7 @@ def building(name, family, bays, storeys, ground, acc_note=""):
     piece = Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    glass = piece.material("glass", None, colour=[0.075, 0.090, 0.105, 1.0], roughness=0.06, alpha=0.45)
+    glass = piece.material("glass", None, colour=[0.055, 0.065, 0.075, 1.0], roughness=0.05, alpha=0.45)
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
