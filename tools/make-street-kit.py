@@ -33,6 +33,7 @@ SETS = {
     "asphalt": ("Asphalt/Asphalt022", "Asphalt022", True),
     "concrete": ("Concrete/Concrete040", "Concrete040", True),
     "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
+    "stone": ("Stone/PavingStones131", "PavingStones131", True),
 }
 
 ROAD_WIDTH = 7.0
@@ -200,11 +201,15 @@ def road_straight():
 
 def kerb_pavement():
     piece = Piece()
-    concrete = piece.material("concrete", "concrete", roughness=0.85)
-    top = piece.material("pavement-top", "concrete", roughness=0.9)
+    # The kerb face is cast concrete and the pavement surface is paving stones,
+    # two different photographed sets, so the top does not read as the same
+    # beige slab as the edge. Both tile at a metre, the real size of a paving
+    # stone and of a shuttering board.
+    concrete = piece.material("concrete", "concrete", roughness=0.9)
+    top = piece.material("pavement-top", "concrete", roughness=0.82)
     z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
     # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
-    piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top)
+    piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top, uv_scale=1.0)
     return piece.save(os.path.join(OUT_DIR, "kerb-pavement-20.glb"))
 
 
