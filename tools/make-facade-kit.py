@@ -156,7 +156,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # that the bare interior geometry behind it read as scratches on the glass,
     # which is the brightest thing in a street-level frame. 0.80 keeps the
     # reflection and puts the room behind it where it belongs.
-    glass = piece.material("glass", None, colour=[0.085, 0.095, 0.105, 1.0], roughness=0.06, alpha=0.80)
+    glass = piece.material("glass", None, colour=[0.42, 0.45, 0.50, 1.0], roughness=0.05, alpha=0.85)
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
