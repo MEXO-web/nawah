@@ -51,16 +51,23 @@ namespace {
 // Halve an RGBA image by averaging 2x2 blocks. Averaging rather than dropping
 // pixels keeps the mip chain from shimmering on a rooftop edge.
 void HalveRgba(const unsigned char* source, int width, int height, std::vector<unsigned char>* out) {
-    const int halfWidth = width / 2;
-    const int halfHeight = height / 2;
+    // A side of one pixel cannot be halved, so it stays one pixel and repeats the
+    // row or column it has. That is what lets a 4096x1 strip keep coming down
+    // while its long side is still over the cap.
+    const int halfWidth = width > 1 ? width / 2 : 1;
+    const int halfHeight = height > 1 ? height / 2 : 1;
     out->assign(static_cast<size_t>(halfWidth) * static_cast<size_t>(halfHeight) * 4, 0);
     for (int y = 0; y < halfHeight; ++y) {
+        const int y0 = (y * 2) < height ? (y * 2) : (height - 1);
+        const int y1 = (y * 2 + 1) < height ? (y * 2 + 1) : (height - 1);
         for (int x = 0; x < halfWidth; ++x) {
+            const int x0 = (x * 2) < width ? (x * 2) : (width - 1);
+            const int x1 = (x * 2 + 1) < width ? (x * 2 + 1) : (width - 1);
             for (int channel = 0; channel < 4; ++channel) {
-                const int a = source[(static_cast<size_t>(y) * 2 * width + x * 2) * 4 + channel];
-                const int b = source[(static_cast<size_t>(y) * 2 * width + x * 2 + 1) * 4 + channel];
-                const int c = source[((static_cast<size_t>(y) * 2 + 1) * width + x * 2) * 4 + channel];
-                const int d = source[((static_cast<size_t>(y) * 2 + 1) * width + x * 2 + 1) * 4 + channel];
+                const int a = source[(static_cast<size_t>(y0) * width + x0) * 4 + channel];
+                const int b = source[(static_cast<size_t>(y0) * width + x1) * 4 + channel];
+                const int c = source[(static_cast<size_t>(y1) * width + x0) * 4 + channel];
+                const int d = source[(static_cast<size_t>(y1) * width + x1) * 4 + channel];
                 (*out)[(static_cast<size_t>(y) * halfWidth + x) * 4 + channel] =
                     static_cast<unsigned char>((a + b + c + d) / 4);
             }
@@ -96,11 +103,13 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
     // texture limit is an upload the driver refuses and a material with no map.
     if (maxSize > 0) {
         while ((uploadWidth > maxSize || uploadHeight > maxSize) &&
-               uploadWidth >= 2 && uploadHeight >= 2) {
+               (uploadWidth > 1 || uploadHeight > 1)) {
             std::vector<unsigned char>& destination = usingA ? bufferA : bufferB;
             HalveRgba(upload, uploadWidth, uploadHeight, &destination);
-            uploadWidth /= 2;
-            uploadHeight /= 2;
+            // A side of one pixel stays one pixel: HalveRgba repeats its only row
+            // or column rather than producing an empty image.
+            uploadWidth = uploadWidth > 1 ? uploadWidth / 2 : 1;
+            uploadHeight = uploadHeight > 1 ? uploadHeight / 2 : 1;
             upload = destination.data();
             usingA = !usingA;
         }
