@@ -44,7 +44,7 @@ POLYHAVEN = "polyhaven"
 
 ROAD_WIDTH = 5.5   # half width: 11 m kerb to kerb, a two-way street with parking
 PIECE_LENGTH = 20.0
-PAVEMENT_WIDTH = 2.0
+PAVEMENT_WIDTH = 4.0
 KERB_HEIGHT = 0.15
 LANE_WIDTH = 2.6
 TILE_METRES = 4.0          # one texture tile every 4 m
@@ -217,15 +217,37 @@ def road_straight():
 
 
 def kerb_pavement():
+    """Kerb stone, pavement, and the joints that stop it reading as a grey band.
+
+    The kerb is its own stone with its own material, set five millimetres proud
+    of the pavement behind it, so its top edge catches the light and its face
+    reads as a vertical plane rather than as the side of a slab. The pavement is
+    scored with transverse joints every 1.5 m plus one longitudinal joint, which
+    is what a poured concrete sidewalk actually has.
+    """
     piece = Piece()
     # An American sidewalk is poured concrete, not paving stones: the same
     # photographed concrete set as the kerb face, cooled and greyed with a paint
     # coat so it does not come out warm, tiled at a metre like a slab.
     concrete = piece.material("concrete", "concrete", roughness=0.9)
     top = piece.material("pavement-top", "concrete", colour=[0.58, 0.59, 0.60, 1.0], roughness=0.88)
+    kerb = piece.material("kerb-stone", "concrete", colour=[0.66, 0.66, 0.64, 1.0], roughness=0.62)
+    joint = piece.material("pavement-joint", None, colour=[0.20, 0.20, 0.20, 1.0], roughness=0.95)
     z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
-    # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
-    piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top, uv_scale=1.0)
+    kerb_width = 0.16
+    # Origin at the road edge: the kerb face is the step at x = 0.
+    piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
+              top_material=top, uv_scale=1.0)
+    piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
+    y = KERB_HEIGHT + 0.006
+    half = 0.015
+    z = z0
+    while z <= z1 - 0.75:
+        piece.quad([(kerb_width, y, z - half), (PAVEMENT_WIDTH, y, z - half),
+                    (PAVEMENT_WIDTH, y, z + half), (kerb_width, y, z + half)], TILE_METRES, joint)
+        z += 1.5
+    piece.quad([(1.20, y, z0), (1.20 + half * 2.0, y, z0),
+                (1.20 + half * 2.0, y, z1), (1.20, y, z1)], TILE_METRES, joint)
     return piece.save(os.path.join(OUT_DIR, "kerb-pavement-20.glb"))
 
 
