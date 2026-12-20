@@ -1,10 +1,10 @@
 {
   "library": "Nawah CC0 Asset Library",
   "generated_at": "2026-12-20",
-  "item_count": 1131,
-  "file_count": 1278,
-  "total_size_bytes": 1035825742,
-  "total_size_mib": 987.84,
+  "item_count": 1159,
+  "file_count": 1351,
+  "total_size_bytes": 1154559325,
+  "total_size_mib": 1101.07,
   "size_scope": "Sum of unique listed asset files; shared dependency files are listed once and referenced by path. Metadata files are excluded.",
   "items": [
     {
@@ -30180,6 +30180,1446 @@
         }
       ],
       "category": "roads"
+    },
+    {
+      "name": "Concrete Road Barrier 02",
+      "asset_id": "concrete_road_barrier_02",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 545810,
+      "source_url": "https://polyhaven.com/a/concrete_road_barrier_02",
+      "author": "Amal Kumar (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 42578,
+      "lods_available": true,
+      "bounds_m": {
+        "min_xyz": [
+          -0.776177,
+          -0.002794,
+          -0.254049
+        ],
+        "max_xyz": [
+          0.789232,
+          1.109159,
+          0.188093
+        ],
+        "size_xyz": [
+          1.565409,
+          1.111953,
+          0.442142
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          1566.9698119163513,
+          442.20101833343506,
+          1111.9812715332955
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/concrete_road_barrier_02/concrete_road_barrier_02.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 542900,
+          "sha256": "254ee05467733e224e127dc76e019e5b5211c0da4248fa3fc75117ec005d7c90"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/concrete_road_barrier_02/concrete_road_barrier_02_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 2910,
+          "sha256": "29cc9f5580f4d6413f88ce304bab27253bb6bb5eb5ab94f2026364390e254f11"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/concrete_road_barrier_02/concrete_road_barrier_02.bin",
+        "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Fire Hydrant",
+      "asset_id": "fire_hydrant",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 1949698,
+      "source_url": "https://polyhaven.com/a/fire_hydrant",
+      "author": "Gonçalo Felício (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 86316,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.441769,
+          -8.9e-05,
+          -0.126537
+        ],
+        "max_xyz": [
+          0.432855,
+          0.799367,
+          0.191207
+        ],
+        "size_xyz": [
+          0.874624,
+          0.799456,
+          0.317744
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          874.623566865921,
+          317.74356961250305,
+          799.4560238003032
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/fire_hydrant.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 1928772,
+          "sha256": "a3c7ed023bc4aff190902764326e7f83ae1a108f6bac2a1b637c38a8e03eb516"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/fire_hydrant_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 20926,
+          "sha256": "f0155cab93de9dd289a75d7fe3624008c344d69b99d1e18ed3212ad682556c42"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/fire_hydrant/fire_hydrant.bin",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Metal Trash Can",
+      "asset_id": "metal_trash_can",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 393769,
+      "source_url": "https://polyhaven.com/a/metal_trash_can",
+      "author": "GurJas Studios (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 13960,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.952688,
+          6.2e-05,
+          -0.278145
+        ],
+        "max_xyz": [
+          0.825322,
+          0.906231,
+          0.278145
+        ],
+        "size_xyz": [
+          1.77801,
+          0.90617,
+          0.55629
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          1846.9352722167969,
+          556.2898814678192,
+          906.1697272554738
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/metal_trash_can.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 378288,
+          "sha256": "a9b9f526b655bef865933335f2cfc8c8f0bd1a35fda05b290a93e3061f2b6c8a"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/metal_trash_can_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 15481,
+          "sha256": "6d1ebfbbd1fc4bfa59f5c9ab9138981200e67d9dcf30a405045f6e415153b633"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/metal_trash_can/metal_trash_can.bin",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Modular Street Seating",
+      "asset_id": "modular_street_seating",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 1006853,
+      "source_url": "https://polyhaven.com/a/modular_street_seating",
+      "author": "Stuart Attenborrow (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 25156,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -2.36,
+          -0.0,
+          -0.370394
+        ],
+        "max_xyz": [
+          1.98,
+          0.95,
+          0.399976
+        ],
+        "size_xyz": [
+          4.34,
+          0.95,
+          0.77037
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          4339.9999141693115,
+          770.3700959682465,
+          950.000050743509
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/modular_street_seating.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 977224,
+          "sha256": "968558aa808b6cf74783b375d32a346a4de2ce9c118c0f17fba24c6999f03547"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/modular_street_seating_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 29629,
+          "sha256": "c6caa0fc062bed799c3a84fdd9ce6b7a8209b1bfcb3ed777a03e9c12c0b29082"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/modular_street_seating/modular_street_seating.bin",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Planter Box 01",
+      "asset_id": "planter_box_01",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 253367,
+      "source_url": "https://polyhaven.com/a/planter_box_01",
+      "author": "James Ray Cock (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 8094,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.456716,
+          2.8e-05,
+          -0.207135
+        ],
+        "max_xyz": [
+          0.455896,
+          0.424996,
+          0.206533
+        ],
+        "size_xyz": [
+          0.912611,
+          0.424968,
+          0.413668
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          912.6113951206207,
+          413.6679768562317,
+          424.96823612600565
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/planter_box_01/planter_box_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 250580,
+          "sha256": "cc97bc9ee05a90c78e27ca575a83eba86955e863dea8a12826f6ff02c2c11db3"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/planter_box_01/planter_box_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 2787,
+          "sha256": "949c6988e3a69f002f714c2055ecdd80c4103daff745cda3242ca0e43db06e76"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/planter_box_01/planter_box_01.bin",
+        "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Plastic Crate 03",
+      "asset_id": "plastic_crate_03",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 900425,
+      "source_url": "https://polyhaven.com/a/plastic_crate_03",
+      "author": "Pacific Penguin (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 21740,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.240551,
+          -0.0,
+          -0.132487
+        ],
+        "max_xyz": [
+          0.24055,
+          0.265925,
+          0.132485
+        ],
+        "size_xyz": [
+          0.481101,
+          0.265926,
+          0.264972
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          481.1011254787445,
+          264.971524477005,
+          265.92550610776743
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/plastic_crate_03/plastic_crate_03.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 897608,
+          "sha256": "bbe5394d543ab57819e926bd23158e8c00706b929273508d79e3b3230001b33e"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/plastic_crate_03/plastic_crate_03_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 2817,
+          "sha256": "01483523d24a527aa7147d185b7ef13b62bb6f53bd3b6d12c1bff2503050d99d"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/plastic_crate_03/plastic_crate_03.bin",
+        "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Potted Plant 01",
+      "asset_id": "potted_plant_01",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 5353157,
+      "source_url": "https://polyhaven.com/a/potted_plant_01",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 96030,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.338368,
+          -0.013707,
+          -0.363679
+        ],
+        "max_xyz": [
+          0.249019,
+          1.336457,
+          0.269886
+        ],
+        "size_xyz": [
+          0.587387,
+          1.350164,
+          0.633565
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          588.9185070991516,
+          636.6117596626282,
+          1350.7787585258484
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/potted_plant_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 5345188,
+          "sha256": "a8dd1f7ce75f50dc25bbedc20809da02ee4193815c155b883a329925fa5548f7"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/potted_plant_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 7969,
+          "sha256": "41357028b8a7861c596cadc51c8793448c18c42e8d84d834ebe7993b5b30c924"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/potted_plant_01/potted_plant_01.bin",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_rough_2k.jpg",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_rough_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Shrub 02",
+      "asset_id": "shrub_02",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 766775,
+      "source_url": "https://polyhaven.com/a/shrub_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 52317,
+      "lods_available": true,
+      "bounds_m": {
+        "min_xyz": [
+          -2.092169,
+          -0.025187,
+          -1.13002
+        ],
+        "max_xyz": [
+          3.961709,
+          1.67736,
+          1.155042
+        ],
+        "size_xyz": [
+          6.053878,
+          1.702547,
+          2.285062
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          5340.904712677002,
+          2060.703456401825,
+          2070.5229938030243
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": false
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/shrub_02/shrub_02.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 758692,
+          "sha256": "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/shrub_02/shrub_02_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 8083,
+          "sha256": "9ce5762223498bfbaf33d03ef6cf4fdaeeb449cf4745d551e012e7d622a5367e"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/shrub_02/shrub_02.bin",
+        "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). The published Poly Haven API dimensions field does not match the downloaded glTF bounds; use the measured glTF bounds for placement.",
+      "category": "props"
+    },
+    {
+      "name": "Street Lamp 01",
+      "asset_id": "street_lamp_01",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 755327,
+      "source_url": "https://polyhaven.com/a/street_lamp_01",
+      "author": "Josh Dean (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 30610,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.352168,
+          0.0,
+          -0.193247
+        ],
+        "max_xyz": [
+          0.352168,
+          3.870555,
+          0.193247
+        ],
+        "size_xyz": [
+          0.704336,
+          3.870555,
+          0.386493
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          704.3362259864807,
+          386.49316132068634,
+          3870.5554008483887
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_01/street_lamp_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 748908,
+          "sha256": "c283db9b6d95835d9e8fc1692829acadcb21a0623b2daaa7231cec1440488401"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_01/street_lamp_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 6419,
+          "sha256": "d4f1c69cc433a5ee4b51035d6df3a0f1aaa2584ca6305bd2c02c93505e707f3e"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/street_lamp_01/street_lamp_01.bin",
+        "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Street Lamp 02",
+      "asset_id": "street_lamp_02",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 536521,
+      "source_url": "https://polyhaven.com/a/street_lamp_02",
+      "author": "Josh Dean (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 20338,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.193247,
+          -0.394924,
+          -0.0
+        ],
+        "max_xyz": [
+          0.193247,
+          1.280118,
+          0.806789
+        ],
+        "size_xyz": [
+          0.386493,
+          1.675042,
+          0.806789
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          386.49316132068634,
+          806.7893021069672,
+          1675.0419437885284
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_02/street_lamp_02.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 530092,
+          "sha256": "e544c04855dcf728ff2724f691f6784690b8ba3ac323a9a332e56b271ffe1d7c"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_02/street_lamp_02_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 6429,
+          "sha256": "a1a3aa9706f7f4557067dc1108346881dc59aafc2ca230080a4e0f02ea816f41"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/street_lamp_02/street_lamp_02.bin",
+        "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_nor_gl_2k.jpg"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Wooden Crate 01",
+      "asset_id": "wooden_crate_01",
+      "kind": "model",
+      "subkind": "Street Props",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 195020,
+      "source_url": "https://polyhaven.com/a/wooden_crate_01",
+      "author": "James Ray Cock (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 6576,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.412636,
+          -0.007933,
+          -0.19614
+        ],
+        "max_xyz": [
+          0.412636,
+          0.341685,
+          0.212814
+        ],
+        "size_xyz": [
+          0.825273,
+          0.349618,
+          0.408954
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          825.2729177474976,
+          408.9537411928177,
+          349.6182831004262
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/wooden_crate_01/wooden_crate_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 189408,
+          "sha256": "85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/wooden_crate_01/wooden_crate_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 5612,
+          "sha256": "747c26810ddcca99454ccd27fa0079b3718edda34c75d2a792b2c9bd28772a20"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg",
+        "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg",
+        "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg",
+        "Models/PolyHaven/StreetProps/wooden_crate_01/wooden_crate_01.bin"
+      ],
+      "notes": "Realistic street-prop model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up).",
+      "category": "props"
+    },
+    {
+      "name": "Concrete Road Barrier 02 Base",
+      "asset_id": "concrete_road_barrier_02_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 9286701,
+      "source_url": "https://polyhaven.com/a/concrete_road_barrier_02",
+      "author": "Amal Kumar (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2791052,
+          "sha256": "4d479e15c0ad5e02df48b999b691e17aabf4ebd55b599e571163a2b3b834379e"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2974035,
+          "sha256": "ca2e3ea67558887b80d113d6b5414f12a37967d4a868600ab23b118acaff11ba"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/concrete_road_barrier_02/textures/concrete_road_barrier_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 3521614,
+          "sha256": "57a9d9448612f0e904964e7c9e01681adb2c3565cf3e47ed60cc152ab7df3b2b"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Fire Hydrant Aged",
+      "asset_id": "fire_hydrant_aged_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 6557523,
+      "source_url": "https://polyhaven.com/a/fire_hydrant",
+      "author": "Gonçalo Felício (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2268350,
+          "sha256": "edcc286284098e20d6f29215f05efb11658a71d7ed5664c8680a747c3721f329"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2191944,
+          "sha256": "02cc548f6c88a7c0c2062cb201ba542fa33e9f836c602bac69405e848ff232c3"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_aged_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2097229,
+          "sha256": "b27858fb50356fd5bd1b76350a1ea689b5e570c5f04a641bab7b25d16ce695cf"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Fire Hydrant Base",
+      "asset_id": "fire_hydrant_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 6182350,
+      "source_url": "https://polyhaven.com/a/fire_hydrant",
+      "author": "Gonçalo Felício (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2322663,
+          "sha256": "9422e07195a865958594ba65d9446f284a5032b07cfc4fe766486d3a69f934d3"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2012585,
+          "sha256": "d7d3181b80ccf18e60614b21104e39218e8483d2c999c7d96867deba2f13bb38"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/fire_hydrant/textures/fire_hydrant_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1847102,
+          "sha256": "2edf5b7ac369f5657db079bf6913e1b971136e8218bd1c7ace12a3d77263896d"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Metal Trash Can Base",
+      "asset_id": "metal_trash_can_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 7865397,
+      "source_url": "https://polyhaven.com/a/metal_trash_can",
+      "author": "GurJas Studios (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2756651,
+          "sha256": "168c3143575152a64c4d5b205a53e0748d76eeb6ea8376e14914b41c9f6fd6a2"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2073937,
+          "sha256": "2f2cec31a3d8cd2117eb0358e253e53f78181310975441b9e6e45b580d0079e7"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 3034809,
+          "sha256": "7bb12839b501bdb605be02a8ba86c3f283197ec35bbcb5be5a85e8cdfdb7f953"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Metal Trash Can Rust",
+      "asset_id": "metal_trash_can_rust_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 9216680,
+      "source_url": "https://polyhaven.com/a/metal_trash_can",
+      "author": "GurJas Studios (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2270609,
+          "sha256": "410d2508ed6ef2525f2126979f5a55f0f3d273bcb4ab5231f1a624c47f300488"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2716140,
+          "sha256": "b927a4eeb7be65eb8f0bb1fd8d4ae19647bf7a86759c09c0de43cdc8256a45d6"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/metal_trash_can/textures/metal_trash_can_rust_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 4229931,
+          "sha256": "48c901b6acd1fa161fc9d0de0f4b6945629315133819f2d5ad5957a67686722c"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Modular Street Seating Armrests",
+      "asset_id": "modular_street_seating_armrests_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5813167,
+      "source_url": "https://polyhaven.com/a/modular_street_seating",
+      "author": "Stuart Attenborrow (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2348093,
+          "sha256": "0353d72a88894fde9d981364fb9cc22a5f37fecf7c0553f16cdc9195cc49acc6"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2299594,
+          "sha256": "108e03dceeec52949a6b1c3dd0275d526360e5b7e228f1a874c51ba6ec44c627"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_armrests_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1165480,
+          "sha256": "195c3891efcb73dd6df05841db0d16568dd23583a7d729aa9f3b7d73b4fbe905"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Modular Street Seating Connectors",
+      "asset_id": "modular_street_seating_connectors_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 4687961,
+      "source_url": "https://polyhaven.com/a/modular_street_seating",
+      "author": "Stuart Attenborrow (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2108273,
+          "sha256": "d13e865491c9be16a49c4945dbceaebe8af6d1fd9e5292160093ea2176d568b9"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 758472,
+          "sha256": "643d9bfd835cdfd074371ebb3b9e094ed00040e8c96aacce68588ac4b76cf7ac"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_connectors_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1821216,
+          "sha256": "13a8c1d9804c8ec9107444cea7df2698b951f0750f7af5401774438f34243ec4"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Modular Street Seating Supports",
+      "asset_id": "modular_street_seating_supports_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 6910972,
+      "source_url": "https://polyhaven.com/a/modular_street_seating",
+      "author": "Stuart Attenborrow (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2624832,
+          "sha256": "1141eba656fc493c378a54332cfd827fea8425c3680d168bdc808a346e6f8e16"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2552643,
+          "sha256": "005542d67891932d799b48dc010a1c96886e68366aa146d1dfcf7b0415ee0642"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_supports_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1733497,
+          "sha256": "9e8e772bb7482f3ff6aaf20092500a15176ec185d99ceb09e3c2a3f44aaad3ae"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Modular Street Seating Timber",
+      "asset_id": "modular_street_seating_timber_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 8006690,
+      "source_url": "https://polyhaven.com/a/modular_street_seating",
+      "author": "Stuart Attenborrow (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 3013735,
+          "sha256": "ffe4fa8e6be4309cd26053ee9723dc66288f62ba62d78bc95aa17734d2deea45"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2400500,
+          "sha256": "4571cee6a7c43caf39135bc84af124396b945935080bfc88ecee6c8456f201be"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/modular_street_seating/textures/modular_street_seating_timber_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2592455,
+          "sha256": "a14540e6c86144cc36cf02d34721fa135efc1865b6cc798992b736700c2d7b53"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Planter Box 01 Base",
+      "asset_id": "planter_box_01_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 7737146,
+      "source_url": "https://polyhaven.com/a/planter_box_01",
+      "author": "James Ray Cock (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2612579,
+          "sha256": "58763cec7101451530347be30113574c64f5044b695da9e6bacb6318150bba00"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2351123,
+          "sha256": "2b3e15dc8759344a6ab8757e0ef72bc3dbad4c6273d090b006c0caa00f0400d9"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/planter_box_01/textures/planter_box_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2773444,
+          "sha256": "b70b7c4a7c125239819e987becda1659db4a20207d3120746817a2ca897184bf"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Plastic Crate 03 Base",
+      "asset_id": "plastic_crate_03_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 8256115,
+      "source_url": "https://polyhaven.com/a/plastic_crate_03",
+      "author": "Pacific Penguin (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 3255328,
+          "sha256": "81c3fef7fc2b917f68cd9506493886a702059fe13b1c9e3998f8d7d13f2a2f1c"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2571456,
+          "sha256": "6db3bf1b3263a93deeabb9f88a5575a5220ccb88b31a7bd32d443a82a4e03528"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/plastic_crate_03/textures/plastic_crate_03_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2429331,
+          "sha256": "fb934b4c463c089c79df4b5dc09513f81ea7233b33921a58811bb2c99158d2cd"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Potted Plant 01 Leaves",
+      "asset_id": "potted_plant_01_leaves_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 1512683,
+      "source_url": "https://polyhaven.com/a/potted_plant_01",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 400273,
+          "sha256": "6ff5a44117b77a0ad570a333aea71f04ee735ed9cab9668936f8775da1614c6b"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 764246,
+          "sha256": "8cde55f644e9092bcaa7976b005c6df1b452714f1e1c57ede8abb8b7c8bb4a1a"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_leaves_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 348164,
+          "sha256": "77c990375720dcdfd801592c9f0546bc5a2ec99a825879945225080ba291d694"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Potted Plant 01 Pot",
+      "asset_id": "potted_plant_01_pot_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 2183864,
+      "source_url": "https://polyhaven.com/a/potted_plant_01",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 745276,
+          "sha256": "5c85fa6020e1b5a84ea1e6da84261e4fb6f0a94bf48cd6d56fa603de234336fa"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 827724,
+          "sha256": "22792283d310a057553e7428739be073720a492c2a288440ab690124462de1e3"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/potted_plant_01/textures/potted_plant_01_pot_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 610864,
+          "sha256": "95154a5693f70802d36691cc284e378e173c56d416506c187725c08a96260503"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Shrub 02 Base",
+      "asset_id": "shrub_02_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 4026839,
+      "source_url": "https://polyhaven.com/a/shrub_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1039322,
+          "sha256": "52c769baab5a4d33e8967cea904bf57e34f45767ac8de302103d13f726dd0415"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1319985,
+          "sha256": "ac1f0a16eef67a6e4884f3a5e913d7562f310c7a7a73d1f6039fbcd120445ca5"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/shrub_02/textures/shrub_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1667532,
+          "sha256": "015833e2454cb3140730e1b89c12981de26023144df678eb2c88763d572e6250"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Street Lamp 01 Base",
+      "asset_id": "street_lamp_01_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5153911,
+      "source_url": "https://polyhaven.com/a/street_lamp_01",
+      "author": "Josh Dean (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2332682,
+          "sha256": "dadbbf2c75473587e6023d3555f81ea4fcb899976405c61aada539c6078e24e2"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 993834,
+          "sha256": "c50a25bb68902c9e5909160924f615b4c58f31600e175c6aa976cc7b623ce41c"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_01/textures/street_lamp_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1827395,
+          "sha256": "b63b40563939f3f1b2bb2bd45525f184c9d71d124020414d2f6dd0e8671e7611"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Street Lamp 02 Base",
+      "asset_id": "street_lamp_02_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 4587912,
+      "source_url": "https://polyhaven.com/a/street_lamp_02",
+      "author": "Josh Dean (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2198645,
+          "sha256": "973fb199377471cc14d8e2182aa22f163af5b98d3ca2913bddc4b1a0e5580d0f"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 963167,
+          "sha256": "dd54e9137ad8a0849421b8f42e523e787513905394e05bbc93db7c814dfdce42"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/street_lamp_02/textures/street_lamp_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1426100,
+          "sha256": "f38bc083bfa26c93b0395fcfc62fb8963f057a24c710199a1893c34fd7426f03"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Wooden Crate 01 Base",
+      "asset_id": "wooden_crate_01_base_maps",
+      "kind": "texture",
+      "subkind": "Street Props",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 8090950,
+      "source_url": "https://polyhaven.com/a/wooden_crate_01",
+      "author": "James Ray Cock (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2808807,
+          "sha256": "00568882a62e4870a3ca9bbaad72606381bf3da857f0cb7a71b004edde39653c"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2728494,
+          "sha256": "0ba1a7745837c7b5495b6a90051ddb92b25224476526ebd19418286afc3d429b"
+        },
+        {
+          "path": "Models/PolyHaven/StreetProps/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2553649,
+          "sha256": "d163fac0801aa15a6153a8b19de898442b849f82bd720ce1418e300fee9f2c75"
+        }
+      ],
+      "category": "props"
     }
   ]
 }

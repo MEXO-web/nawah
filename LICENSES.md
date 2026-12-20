@@ -1,6 +1,6 @@
 # Asset Licenses
 
-The library currently contains 1,131 curated entries and 1,278 unique payload files (1,035,825,742 bytes, about 987.84 MiB). License counts: CC0 1,131; CC-BY 0. The manifest records each item's source, author, license evidence, map/model files, size, and SHA-256. Shared dependencies are listed once and referenced by path.
+The library currently contains 1,159 curated entries and 1,351 unique payload files (1,154,559,325 bytes, about 1101.07 MiB). License counts: CC0 1,159; CC-BY 0. The manifest records each item's source, author, license evidence, map/model files, size, and SHA-256. Shared dependencies are listed once and referenced by path.
 
 All included assets are under CC0 1.0 Universal. Exact per-item sources and evidence are in [`Assets/Library/manifest.json`](Assets/Library/manifest.json). No CC-BY assets are included.
 
@@ -23,6 +23,10 @@ Source license: https://polyhaven.com/license
 - Tree Small 02, Island Tree 02, and Pachira Aquatica 01, with separately listed leaf/branch/bark material map sets
 - Grass Medium 01 model and its PBR maps
 
+- Metal Trash Can, Fire Hydrant, Modular Street Seating, and Concrete Road Barrier 02 (2K glTF models with separately listed material maps)
+- Street Lamp 01 and Street Lamp 02 (2K glTF models with separately listed material maps)
+- Planter Box 01, Potted Plant 01, and Shrub 02 (2K glTF models with separately listed material maps)
+- Wooden Crate 01 and Plastic Crate 03 (2K glTF models with separately listed material maps)
 ### ambientCG
 
 The official license documentation states that downloadable assets are under CC0 1.0 Universal and may be included as raw files in a game. Where an individual artist was not identified on the source page, the manifest records ambientCG as the publisher rather than inventing an author.

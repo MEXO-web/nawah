@@ -21,3 +21,7 @@ This file records sources reviewed but excluded from the redistributable library
 - **Poly Haven Jacaranda Tree** ([asset page](https://polyhaven.com/a/jacaranda_tree)) was not selected because it is a blossom tree rather than an ordinary green roadside tree.
 - **Water ripple normals:** the current Poly Haven texture search and ambientCG Material API search did not return a dedicated tiling water-ripple normal set. Foam maps and wet soil are different surfaces, so none were relabeled as water. The current main branch now generates a tiling normal map from directional waves in the engine water shader. Source queries: https://api.polyhaven.com/search?q=water&t=textures and https://ambientCG.com/api/v2/full_json?q=water&type=Material&limit=100&sort=Popular.
 - The current main branch already contains generated kerb/pavement geometry in `scenes/street/kerb-pavement-20.glb`; this batch adds realistic stone/pavement material sets and does not duplicate the geometry.
+
+## Realistic street-prop pass
+
+- Poly Haven Wet Floor Sign 01 and Standing Chalkboard 01 were previewed but not included: one is an indoor safety sign and the other is a shop chalkboard, not road signage. The scoped batch contains curbside furniture, barriers, bins, lamps, planters and crates instead.
