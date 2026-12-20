@@ -95,21 +95,36 @@ private:
         return ParseNumber(out);
     }
 
+    // JSON's number grammar, not C's: no leading plus, no leading zero, no
+    // trailing dot, no empty exponent. A file that gets one of these wrong is
+    // malformed, and reading it as a number hides that.
     bool ParseNumber(Value* out) {
         const size_t start = pos_;
-        if (pos_ < length_ && (data_[pos_] == '-' || data_[pos_] == '+')) ++pos_;
-        bool any = false;
-        while (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') { ++pos_; any = true; }
-        if (pos_ < length_ && data_[pos_] == '.') {
+        if (pos_ < length_ && data_[pos_] == '-') ++pos_;
+        if (pos_ >= length_ || data_[pos_] < '0' || data_[pos_] > '9') return Fail("expected a number");
+        if (data_[pos_] == '0') {
             ++pos_;
-            while (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') { ++pos_; any = true; }
-        }
-        if (any && pos_ < length_ && (data_[pos_] == 'e' || data_[pos_] == 'E')) {
-            ++pos_;
-            if (pos_ < length_ && (data_[pos_] == '-' || data_[pos_] == '+')) ++pos_;
+            if (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') {
+                return Fail("a number cannot have a leading zero");
+            }
+        } else {
             while (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') ++pos_;
         }
-        if (!any) return Fail("expected a number");
+        if (pos_ < length_ && data_[pos_] == '.') {
+            ++pos_;
+            if (pos_ >= length_ || data_[pos_] < '0' || data_[pos_] > '9') {
+                return Fail("a number cannot end in a dot");
+            }
+            while (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') ++pos_;
+        }
+        if (pos_ < length_ && (data_[pos_] == 'e' || data_[pos_] == 'E')) {
+            ++pos_;
+            if (pos_ < length_ && (data_[pos_] == '-' || data_[pos_] == '+')) ++pos_;
+            if (pos_ >= length_ || data_[pos_] < '0' || data_[pos_] > '9') {
+                return Fail("an exponent needs digits");
+            }
+            while (pos_ < length_ && data_[pos_] >= '0' && data_[pos_] <= '9') ++pos_;
+        }
         const std::string text(data_ + start, pos_ - start);
         out->type_ = Type::Number;
         out->number_ = std::strtod(text.c_str(), nullptr);
@@ -157,6 +172,9 @@ private:
         while (pos_ < length_) {
             const char c = data_[pos_++];
             if (c == '"') return true;
+            if (static_cast<unsigned char>(c) < 0x20) {
+                return Fail("a control character inside a string has to be escaped");
+            }
             if (c != '\\') { out->push_back(c); continue; }
             if (pos_ >= length_) break;
             const char esc = data_[pos_++];
@@ -172,12 +190,22 @@ private:
                 case 'u': {
                     unsigned int cp = 0;
                     if (!ParseHex4(&cp)) return Fail("bad \\u escape");
-                    if (cp >= 0xD800 && cp <= 0xDBFF && pos_ + 6 <= length_ &&
-                        data_[pos_] == '\\' && data_[pos_ + 1] == 'u') {
+                    // A surrogate is half a character. Alone it encodes a code
+                    // point no string can hold, so a high one must be followed by
+                    // a low one, and a low one on its own is an error.
+                    if (cp >= 0xD800 && cp <= 0xDBFF) {
+                        if (!(pos_ + 6 <= length_ && data_[pos_] == '\\' && data_[pos_ + 1] == 'u')) {
+                            return Fail("a high surrogate must be followed by a low one");
+                        }
                         pos_ += 2;
                         unsigned int low = 0;
                         if (!ParseHex4(&low)) return Fail("bad surrogate pair");
+                        if (low < 0xDC00 || low > 0xDFFF) {
+                            return Fail("a high surrogate must be followed by a low one");
+                        }
                         cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                        return Fail("a low surrogate appeared on its own");
                     }
                     AppendUtf8(out, cp);
                     break;

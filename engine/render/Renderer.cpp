@@ -619,6 +619,15 @@ void Renderer::Shutdown() {
     if (emptyVao_ != 0) { glDeleteVertexArrays(1, &emptyVao_); emptyVao_ = 0; }
     if (shadowFramebuffer_ != 0) { glDeleteFramebuffers(1, &shadowFramebuffer_); shadowFramebuffer_ = 0; }
     if (shadowTexture_ != 0) { glDeleteTextures(1, &shadowTexture_); shadowTexture_ = 0; }
+    // The occlusion buffer and the reflection probe own GL objects too, and they
+    // were the two that Shutdown forgot.
+    if (aoFramebuffer_ != 0) { glDeleteFramebuffers(1, &aoFramebuffer_); aoFramebuffer_ = 0; }
+    if (aoTexture_ != 0) { glDeleteTextures(1, &aoTexture_); aoTexture_ = 0; }
+    if (probeFramebuffer_ != 0) { glDeleteFramebuffers(1, &probeFramebuffer_); probeFramebuffer_ = 0; }
+    if (probeTexture_ != 0) { glDeleteTextures(1, &probeTexture_); probeTexture_ = 0; }
+    if (probeColor_ != 0) { glDeleteRenderbuffers(1, &probeColor_); probeColor_ = 0; }
+    if (probeDepth_ != 0) { glDeleteRenderbuffers(1, &probeDepth_); probeDepth_ = 0; }
+    aoKeyValid_ = false;
     meshShader_.Destroy();
     skyShader_.Destroy();
     shadowShader_.Destroy();
@@ -1312,6 +1321,17 @@ void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin
                      GL_RGBA, GL_FLOAT, pixels.data());
     }
     inProbe_ = false;
+
+    // The probe pass runs with GL_LESS so each face's own depth test is a plain
+    // "nearer wins". The rest of the engine draws with GL_LEQUAL, because the road
+    // markings sit exactly on the road and a strict test throws them away. Leaving
+    // the probe's setting behind changed the main pass for the rest of the
+    // session, and the only visible symptom was markings flickering.
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
 
     glBindTexture(GL_TEXTURE_CUBE_MAP, probeTexture_);
     glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
