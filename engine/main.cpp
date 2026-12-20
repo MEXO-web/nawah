@@ -193,14 +193,34 @@ float FloorUnder(const nawah::Vec3& feet, float reach) {
     WalkerBody(feet, &low, &high);
     low.y -= reach;
     float top = -1.0e30f;
+    int boxesSeen = 0;
     for (const SceneNode& node : g_nodes) {
         if (node.placement.mode == "ghost") continue;
+        ++boxesSeen;
         nawah::Vec3 nlow, nhigh;
-        if (!NodeWorldBox(node, &nlow, &nhigh)) continue;
+        const bool haveBox = NodeWorldBox(node, &nlow, &nhigh);
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   node '%s' model %p box %d -> %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
+                         node.name.c_str(), static_cast<const void*>(node.model), haveBox ? 1 : 0,
+                         static_cast<double>(nlow.x), static_cast<double>(nlow.y), static_cast<double>(nlow.z),
+                         static_cast<double>(nhigh.x), static_cast<double>(nhigh.y), static_cast<double>(nhigh.z));
+        }
+        if (!haveBox) continue;
         if (!(high.x <= nlow.x || low.x >= nhigh.x || high.z <= nlow.z || low.z >= nhigh.z)) continue;
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   cand '%s' nlow.y %.3f nhigh.y %.3f feet.y %.3f reach %.3f xz-overlap %d\n",
+                         node.name.c_str(), static_cast<double>(nlow.y), static_cast<double>(nhigh.y),
+                         static_cast<double>(feet.y), static_cast<double>(reach),
+                         (!(high.x <= nlow.x || low.x >= nhigh.x || high.z <= nlow.z || low.z >= nhigh.z)) ? 1 : 0);
+        }
         if (nhigh.y > feet.y + 0.001f) continue;      // above the feet: a ceiling, not a floor
         if (nhigh.y < feet.y - reach) continue;       // out of reach
         top = std::max(top, nhigh.y);
+    }
+    if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.3f && feet.y > -0.3f) {
+        std::fprintf(stderr, "nawah: FloorUnder feet %.3f reach %.3f -> %.3f (%d node(s), %d with box)\n",
+                     static_cast<double>(feet.y), static_cast<double>(reach), static_cast<double>(top),
+                     static_cast<int>(g_nodes.size()), boxesSeen);
     }
     return top;
 }
@@ -250,6 +270,11 @@ void WalkerStep(float dt) {
     falling.y += dy;
     if (dy <= 0.0f) {
         const float top = FloorUnder(next, -dy + 0.05f);
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && next.y < 0.15f && next.y > -0.2f) {
+            std::fprintf(stderr, "nawah: landing test feet %.3f dy %.3f top %.3f -> %s\n",
+                         static_cast<double>(next.y), static_cast<double>(dy), static_cast<double>(top),
+                         (top > -1.0e29f && falling.y <= top) ? "LAND" : "no");
+        }
         if (top > -1.0e29f && falling.y <= top) {
             falling.y = top;
             g_walker.vy = 0.0f;
