@@ -136,7 +136,7 @@ while (Date.now() < deadline) {
       ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahLastError()) : '';
     const ready = Module._NawahReady() === 1;
     const ptr = Module.__checkPtr || (Module.__checkPtr = Module._NawahStatsBuffer());
-    const count = Module._NawahStats(ptr, 9);
+    const count = Module._NawahStats(ptr, 12);
     const s = [];
     for (let i = 0; i < count; i++) s.push(Module.HEAPF64[(ptr >> 3) + i]);
     return { phase: ready ? 'ready' : 'loading', error: err, stats: s,
@@ -167,7 +167,7 @@ const opened = await evaluate(`(() => {
 await sleep(700);
 const before = await evaluate(`(() => {
   const ptr = Module.__checkPtr;
-  Module._NawahStats(ptr, 9);
+  Module._NawahStats(ptr, 12);
   return [Module.HEAPF64[(ptr >> 3) + 6], Module.HEAPF64[(ptr >> 3) + 7], Module.HEAPF64[(ptr >> 3) + 8]];
 })()`);
 const shotBefore = await screenshot('before');
@@ -180,7 +180,7 @@ await sleep(300);
 
 const after = await evaluate(`(() => {
   const ptr = Module.__checkPtr;
-  Module._NawahStats(ptr, 9);
+  Module._NawahStats(ptr, 12);
   return [Module.HEAPF64[(ptr >> 3) + 6], Module.HEAPF64[(ptr >> 3) + 7], Module.HEAPF64[(ptr >> 3) + 8]];
 })()`);
 const shotAfter = await screenshot('after');
@@ -197,7 +197,7 @@ const shotTurned = await screenshot('turned');
 
 const finalStats = await evaluate(`(() => {
   const ptr = Module.__checkPtr;
-  Module._NawahStats(ptr, 9);
+  Module._NawahStats(ptr, 12);
   return { fps: Module.HEAPF64[ptr >> 3], loadMs: Module.HEAPF64[(ptr >> 3) + 1],
            triangles: Module.HEAPF64[(ptr >> 3) + 2], draws: Module.HEAPF64[(ptr >> 3) + 3],
            vertices: Module.HEAPF64[(ptr >> 3) + 4], textures: Module.HEAPF64[(ptr >> 3) + 5] };

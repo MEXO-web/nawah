@@ -167,14 +167,23 @@ bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
         emscripten_fetch_close(fetch);
     };
 
-    emscripten_fetch(&attr, path);
+    // The first fetch of a page's life can be issued before the runtime has
+    // settled, and comes back as an error for a file the server served. One
+    // retry, then it is a real failure and worth saying so.
+    for (int attempt = 0; attempt < 2 && !context.ok; ++attempt) {
+        if (attempt > 0) {
+            context.done = false;
+            emscripten_sleep(50);
+        }
+        emscripten_fetch(&attr, path);
 
-    // The fetch completes on a later turn of the browser's event loop, and the
-    // engine's own loop is the only thing that can yield to it.
-    while (!context.done) emscripten_sleep(8);
+        // The fetch completes on a later turn of the browser's event loop, and
+        // the engine's own loop is the only thing that can yield to it.
+        while (!context.done) emscripten_sleep(8);
+    }
 
     if (!context.ok) {
-        std::fprintf(stderr, "nawah: could not load '%s' over HTTP\n", path);
+        std::fprintf(stderr, "nawah: could not load '%s' over HTTP (tried twice)\n", path);
         return false;
     }
     *out = std::move(context.bytes);

@@ -265,7 +265,7 @@
     if (!window.Module || typeof Module._NawahReady !== 'function') return;
 
     if (!statsPtr) statsPtr = Module._NawahStatsBuffer();
-    var count = Module._NawahStats(statsPtr, 9);
+    var count = Module._NawahStats(statsPtr, 12);
     var s = [];
     if (count > 0 && Module.HEAPF64) {
       for (var i = 0; i < count; i++) s.push(Module.HEAPF64[(statsPtr >> 3) + i]);
@@ -301,7 +301,7 @@
     var name = (typeof Module._NawahSceneName === 'function')
       ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '';
 
-    if (s.length >= 9) {
+    if (s.length >= 12) {
       var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
       document.getElementById('thumbTris').textContent = fmt(tris);
       document.getElementById('sceneMeta').innerHTML = 'Loaded in <b>' + Math.round(loadMs) + ' ms</b> // <b>' + fmt(draws) + '</b> draw calls';
@@ -313,6 +313,12 @@
       document.getElementById('hudTris').textContent = fmt(tris);
       document.getElementById('hudDraws').textContent = fmt(draws);
       document.getElementById('hudCam').textContent = s[6].toFixed(0) + ', ' + s[7].toFixed(0) + ', ' + s[8].toFixed(0);
+      // Read from the engine, not typed here: the camera card is where the camera
+      // is and the sun card is where the sun is pointing, both live.
+      document.getElementById('sideCamera').textContent =
+        s[6].toFixed(1) + ', ' + s[7].toFixed(1) + ', ' + s[8].toFixed(1);
+      document.getElementById('sideLight').textContent =
+        s[9].toFixed(2) + ', ' + s[10].toFixed(2) + ', ' + s[11].toFixed(2);
       document.getElementById('statusTris').textContent = fmt(tris) + ' tris';
       if (name) {
         document.getElementById('sceneName').textContent = name.toUpperCase();
@@ -438,7 +444,10 @@
     ? 'one finger looks · two fingers drive · tap HUB to leave'
     : 'WASD move · drag to look · shift to sprint · R to recenter';
 
-  document.getElementById('sideCamera').textContent = touchDevice ? 'free fly // touch' : 'free fly // WASD';
+  // Until the engine reports, these say so rather than describing a camera that
+  // has not started.
+  document.getElementById('sideCamera').textContent = '--';
+  document.getElementById('sideLight').textContent = '--';
 })();
 </script>
 {{{ SCRIPT }}}

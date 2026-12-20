@@ -10,6 +10,7 @@
 #include "render/Camera.h"
 #include "render/Model.h"
 #include "render/Renderer.h"
+#include "render/Texture.h"
 #include "scene/Scene.h"
 #include "scene/SceneFile.h"
 #include "scene/CameraPath.h"
@@ -37,6 +38,15 @@ struct MissingFile {
 };
 std::vector<MissingFile> g_missing;
 std::string g_missingReport;
+
+// What the page reads its numbers from: every model that loaded, not just the
+// last one through the loop.
+std::vector<nawah::Model*>* g_loadedModels = nullptr;
+
+// The renderer's counters are reset at the start of a frame, so a reader that
+// arrives mid-frame sees half a frame. The page reads this snapshot instead,
+// taken when the frame was finished.
+nawah::Renderer::Stats g_lastFrameStats;
 
 // The page can name a scene with ?scene=; the browser has no environment.
 std::string g_sceneOverride;
@@ -259,6 +269,7 @@ int RunEngine(nawah::Platform& platform) {
         platform.Shutdown();
         return 1;
     }
+    g_loadedModels = &models;
     std::fprintf(stderr, "nawah: %d model(s) loaded, %d skipped\n",
                  static_cast<int>(models.size()), skipped);
 
@@ -348,8 +359,13 @@ int RunEngine(nawah::Platform& platform) {
     g_model = models.front();
     g_loadMilliseconds = (NowSeconds(platform) - loadStart) * 1000.0;
     g_ready = true;
-    std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d triangles\n",
-                 scene.Name().c_str(), g_loadMilliseconds, models.front()->TriangleCount());
+    {
+        int sceneTriangles = 0;
+        for (const nawah::Model* model : models) sceneTriangles += model->TriangleCount();
+        std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d model(s), %d triangles\n",
+                     scene.Name().c_str(), g_loadMilliseconds, static_cast<int>(models.size()),
+                     sceneTriangles);
+    }
     // One line for the texture cache: how many textures the scene asked for
     // against how many were actually uploaded. If those two numbers are equal,
     // nothing is being shared and every shared map is on the GPU once per model.
@@ -422,6 +438,7 @@ int RunEngine(nawah::Platform& platform) {
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);
         renderer.EndFrame();
+        g_lastFrameStats = renderer.GetStats();
 #if defined(__EMSCRIPTEN__)
         if (g_captureRequested && g_captureBuffer != nullptr) {
             g_captureRequested = false;
@@ -515,22 +532,44 @@ EMSCRIPTEN_KEEPALIVE double* NawahStatsBuffer() {
 }
 
 // fps, load ms, triangles, draw calls, vertices, textures, camera x, y, z
+// 12 numbers: frame rate, load time, triangles, draw calls, vertices, textures,
+// camera position, sun direction. Everything here is read from the engine's own
+// state on the frame the page asks; nothing is a constant.
 EMSCRIPTEN_KEEPALIVE int NawahStats(double* out, int capacity) {
-    const int count = 9;
+    const int count = 12;
     if (out == nullptr || capacity < count) return 0;
     out[0] = g_framesPerSecond;
     out[1] = g_loadMilliseconds;
-    out[2] = g_model != nullptr ? static_cast<double>(g_model->TriangleCount()) : 0.0;
-    out[3] = g_renderer != nullptr ? static_cast<double>(g_renderer->GetStats().drawCalls) : 0.0;
-    out[4] = g_model != nullptr ? static_cast<double>(g_model->VertexCount()) : 0.0;
-    out[5] = g_model != nullptr ? static_cast<double>(g_model->TextureCount()) : 0.0;
+
+    int vertices = 0;
+    int textures = 0;
+    if (g_loadedModels != nullptr) {
+        for (const nawah::Model* model : *g_loadedModels) {
+            if (model == nullptr) continue;
+            vertices += model->VertexCount();
+            textures += model->TextureCount();
+        }
+    }
+    out[2] = static_cast<double>(g_lastFrameStats.triangles);
+    out[3] = static_cast<double>(g_lastFrameStats.drawCalls);
+    out[4] = static_cast<double>(vertices);
+    // Distinct textures on the GPU, not the sum of what each model asks for: a
+    // facade and its neighbour share the same brick, and counting it twice is how
+    // a panel ends up reporting more textures than the scene has.
+    (void)textures;
+    out[5] = static_cast<double>(nawah::TextureCache::Count());
+
     if (g_scene != nullptr) {
         const nawah::Vec3 position = g_scene->GetCamera().Position();
         out[6] = position.x;
         out[7] = position.y;
         out[8] = position.z;
+        const nawah::Vec3 direction = g_scene->GetLight().direction;
+        out[9] = direction.x;
+        out[10] = direction.y;
+        out[11] = direction.z;
     } else {
-        out[6] = out[7] = out[8] = 0.0;
+        for (int i = 6; i < 12; ++i) out[i] = 0.0;
     }
     return count;
 }
