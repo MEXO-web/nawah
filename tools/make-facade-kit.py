@@ -238,8 +238,13 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     room = DEPTH - 1.0
     acc.quad(interior, [(-half, 0.02, -room), (half, 0.02, -room), (half, 0.02, 0.0), (-half, 0.02, 0.0)], (0, 1, 0), 2.0)
     acc.quad(interior, [(-half, 0.0, -room), (half, 0.0, -room), (half, height, -room), (-half, height, -room)], (0, 0, 1), 2.0)
-    acc.quad(interior, [(-half, 0.0, -room), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -room)], (1, 0, 0), 2.0)
-    acc.quad(interior, [(half, 0.0, 0.0), (half, 0.0, -room), (half, height, -room), (half, height, 0.0)], (-1, 0, 0), 2.0)
+    # Inset from the block's own side walls. They used to sit at exactly the
+    # same x, coplanar over seven metres of depth, and the two surfaces fought
+    # for the depth buffer: seen through the glass at a grazing angle that is
+    # the row of bright vertical scratches on every shopfront pane.
+    room_in = half - 0.03
+    acc.quad(interior, [(-room_in, 0.0, -room), (-room_in, 0.0, 0.0), (-room_in, height, 0.0), (-room_in, height, -room)], (1, 0, 0), 2.0)
+    acc.quad(interior, [(room_in, 0.0, 0.0), (room_in, 0.0, -room), (room_in, height, -room), (room_in, height, 0.0)], (-1, 0, 0), 2.0)
     if ground == "shop":
         acc.box(interior, (-half * 0.55, 0.0, -2.6), (half * 0.55, 1.05, -1.9), 1.0)
         acc.box(interior, (-half * 0.85, 0.0, -4.7), (half * 0.85, 2.10, -4.2), 1.0)
