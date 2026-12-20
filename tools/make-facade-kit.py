@@ -26,19 +26,27 @@ streetkit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(streetkit)
 Piece = streetkit.Piece
 
+# The wall sets, and the tile each is mapped at. The tile is measured from the
+# texture rather than taken from a table: a brick map carries a known number of
+# courses, so the tile that puts a course at 7.5 cm is courses x 0.075 m. That
+# is 10.0 courses for red_brick, which is 0.75 m, and 11.9 for dark_brick_wall,
+# 0.89 m. The stone family was mapped with stone_pavers, a paving map, which is
+# what put 35 cm slabs on a wall and made it read as a retaining wall; it now
+# uses a wall map at the size the library authored it at.
 streetkit.SETS.update({
-    "brick": ("Brick/Bricks101", "Bricks101", True),
-    "plaster": ("Plaster/Plaster001", "Plaster001", False),   # this set ships no AO map
-    "stone": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
+    "brick": ("Brick/PolyHaven/red_brick", "red_brick", True),
+    "plaster": ("Plaster/PolyHaven/painted_plaster_wall", "painted_plaster_wall", True),
+    "stone": ("Concrete/PolyHaven/concrete_wall_008", "concrete_wall_008", True),
 })
 SETS = streetkit.SETS
 
 # Per family: bay width, storey height and texture tile. Varying the bay width
 # by family is what stops two neighbours sharing a window rhythm.
 FAMILY = {
-    "brick":   {"bay": 3.00, "storey": 3.20, "tile": 0.9, "win": 0.42},
-    "plaster": {"bay": 2.70, "storey": 3.05, "tile": 1.8, "win": 0.44},
-    "stone":   {"bay": 3.30, "storey": 3.40, "tile": 1.4, "win": 0.40},
+    # tile is metres per texture repeat, measured from each map's own coursing.
+    "brick":   {"bay": 3.00, "storey": 3.20, "tile": 0.75, "win": 0.42},
+    "plaster": {"bay": 2.70, "storey": 3.05, "tile": 2.00, "win": 0.44},
+    "stone":   {"bay": 3.30, "storey": 3.40, "tile": 2.71, "win": 0.40},
 }
 
 WALL_T = 0.30

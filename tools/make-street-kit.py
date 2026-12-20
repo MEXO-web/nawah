@@ -35,6 +35,13 @@ SETS = {
     "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
     "pavers": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
     "brick": ("Brick/Bricks101", "Bricks101", True),
+    # The surface batch the library checked, at the sizes its own handoff gives.
+    "red-brick": ("Brick/PolyHaven/red_brick", "red_brick", True),
+    "dark-brick": ("Brick/PolyHaven/dark_brick_wall", "dark_brick_wall", True),
+    "concrete-wall": ("Concrete/PolyHaven/concrete_wall_008", "concrete_wall_008", True),
+    "painted-plaster": ("Plaster/PolyHaven/painted_plaster_wall", "painted_plaster_wall", True),
+    "blue-plaster": ("Plaster/PolyHaven/blue_plaster_wall", "blue_plaster_wall", True),
+    "pavement": ("Pavement/PolyHaven/pavement_01", "pavement_01", True),
 }
 
 # Which file-name convention a set uses. ambientCG writes stem_1K-PNG_Color.png,
@@ -130,7 +137,7 @@ class Piece:
             if entry["set"] is None:
                 continue
             folder, stem, has_ao = SETS[entry["set"]]
-            if folder.split("/")[0] == "Stone" and "PolyHaven" in folder:
+            if "PolyHaven" in folder:
                 files = [(stem + "_diff_4k.jpg", "base"), (stem + "_nor_gl_4k.png", "normal")]
                 if has_ao:
                     files.append((stem + "_ao_4k.jpg", "occlusion"))
@@ -260,8 +267,10 @@ def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     z0, z1 = -length * 0.5, length * 0.5
     kerb_width = 0.16
     # Origin at the road edge: the kerb face is the step at x = 0.
+    # The map tiles at 1.5 m, the same as the scored joints, so its own slab
+    # lines land under the joints instead of at a rhythm of their own.
     piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
-              top_material=top, uv_scale=1.0)
+              top_material=top, uv_scale=1.5)
     piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
     y = KERB_HEIGHT + 0.006
     half = 0.04
