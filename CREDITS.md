@@ -129,6 +129,31 @@ Wall lamp
   File: parts/wall_lamp.glb
 
 =====================================================================
+VEHICLES
+=====================================================================
+
+Toyota Camry 2020
+  Author: ItsDiyor
+  Source: https://sketchfab.com/3d-models/toyota-camry-2020-236a5a6e2fa6420fbdf641f4800cd544
+  Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  File: ../cars/glb/camry_2020.glb (176,591 triangles, 8 textures, max 2048)
+  Scaled 1:1; 4.90 m long x 2.14 m wide x 1.51 m high; wheels at y = 0.
+
+Jeep Grand Cherokee Trackhawk
+  Author: David_Holiday
+  Source: https://sketchfab.com/3d-models/jeep-grand-cherokee-trackhawk-f8024595e11c48119877c9c7cc554abc
+  Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  File: ../cars/glb/jeep_grand_cherokee.glb (363,057 triangles, 17 textures at 512)
+  Scale by 0.32 to reach 4.83 x 2.13 x 1.79 m; lift 0.87 m after scaling.
+
+2006 Chevy Silverado 1500 4WD
+  Author: johnnokomis
+  Source: https://sketchfab.com/3d-models/2006-chevy-silverado-1500-4wd-0a3aba00a9944b4e8774e49115dea47c
+  Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  File: ../cars/glb/silverado_2006.glb (411,279 triangles, 1 x 4096 texture, unlit)
+  Scale by 0.96 to reach 5.84 x 2.28 x 2.06 m; lift 0.85 m.
+
+=====================================================================
 SOURCED AND RECOMMENDED, NOT YET DOWNLOADED
 =====================================================================
 

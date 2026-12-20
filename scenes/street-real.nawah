@@ -104,6 +104,15 @@ model scenes/street/lamp-american.glb at -6.55 0.15 143 rot 90
 # not placed yet: it needs the building line cleared where it goes, because at
 # 16 m deep it lands behind the shop row otherwise.
 
+# Vehicles: the ordinary cars that make an empty street read as a street.
+# Each is measured against its own bounds, wheels on the asphalt in the parking
+# lane, parallel to the kerb and facing the direction of travel on its side.
+# BEGIN VEHICLES
+model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
+model scenes/vehicles/silverado_2006.glb at 4.15 0.82 16.5 rot 180 scale 0.96
+model scenes/vehicles/jeep_grand_cherokee.glb at -4.15 0.87 22 rot 0 scale 0.32
+# END VEHICLES
+
 # BEGIN SHOPS
 model scenes/shop/shop-a.glb at 9.15 0.15 10.50 rot -90
 model scenes/shop/shop-b.glb at 9.25 0.15 17.70 rot -90
