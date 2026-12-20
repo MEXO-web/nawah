@@ -250,6 +250,11 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             Material& out = materials_[i];
             out.name = m.MemberString("name", "");
             out.doubleSided = m.Find("doubleSided") != nullptr && m.Find("doubleSided")->Bool(false);
+            // Alpha mode decides how the surface is cut out: MASK discards
+            // fragments, BLEND mixes them, OPAQUE ignores alpha entirely.
+            const std::string alphaMode = m.MemberString("alphaMode", "OPAQUE");
+            out.alphaMode = alphaMode == "MASK" ? 1 : (alphaMode == "BLEND" ? 2 : 0);
+            out.alphaCutoff = static_cast<float>(m.MemberNumber("alphaCutoff", 0.5));
             if (const json::Value* pbr = m.Find("pbrMetallicRoughness")) {
                 if (const json::Value* f = pbr->Find("baseColorFactor")) {
                     out.baseColorFactor = Vec4(static_cast<float>((*f)[0].Number(1.0)),

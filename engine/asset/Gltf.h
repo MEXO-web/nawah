@@ -50,6 +50,9 @@ struct Material {
     int occlusionTexture = -1;             // R = ambient occlusion, -1 for none
     float occlusionStrength = 1.0f;
     float normalScale = 1.0f;              // how far the map is allowed to bend the normal
+    // glTF alphaMode: 0 = OPAQUE, 1 = MASK (alpha test), 2 = BLEND.
+    int alphaMode = 0;
+    float alphaCutoff = 0.5f;
     float metallicFactor = 1.0f;
     float roughnessFactor = 1.0f;
     bool doubleSided = false;

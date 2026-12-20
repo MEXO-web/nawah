@@ -58,6 +58,8 @@ uniform bool uHasNormalMap;
 uniform float uNormalScale;
 uniform sampler2D uMetalRough;
 uniform bool uHasMetalRough;
+uniform int uAlphaMode;
+uniform float uAlphaCutoff;
 uniform sampler2D uOcclusion;
 uniform bool uHasOcclusion;
 uniform float uOcclusionStrength;
@@ -146,7 +148,14 @@ vec3 IrradianceSH(vec3 n) {
 void main() {
     vec4 base = uBaseColor;
     if (uHasAlbedo) base *= texture(uAlbedo, vUv);
-    if (base.a < 0.35) discard;
+
+    // MASK is a hard cutout: leaf cards are either there or they are not, and a
+    // discarded fragment writes no depth, so foliage sorts itself. BLEND mixes
+    // in the main pass with depth writes off. OPAQUE ignores alpha.
+    if (uAlphaMode == 1) {
+        if (base.a < uAlphaCutoff) discard;
+        base.a = 1.0;
+    }
 
     vec3 N = normalize(vNormal);
     if (!gl_FrontFacing) N = -N;
@@ -302,16 +311,30 @@ void main() {
 // only where the geometry is.
 const char* kShadowVertexShader = R"(#version 300 es
 in vec3 aPos;
+in vec2 aUv;
 uniform mat4 uModel;
 uniform mat4 uLightViewProjection;
+out vec2 vUv;
 void main() {
+    vUv = aUv;
     gl_Position = uLightViewProjection * uModel * vec4(aPos, 1.0);
 }
 )";
 
 const char* kShadowFragmentShader = R"(#version 300 es
 precision mediump float;
-void main() {}
+in vec2 vUv;
+uniform sampler2D uAlbedo;
+uniform bool uHasAlbedo;
+uniform int uAlphaMode;
+uniform float uAlphaCutoff;
+void main() {
+    // A leaf card has to punch its holes into the shadow map too, or a tree
+    // casts a solid blob instead of dappled shade.
+    if (uAlphaMode == 1 && uHasAlbedo) {
+        if (texture(uAlbedo, vUv).a < uAlphaCutoff) discard;
+    }
+}
 )";
 
 } // namespace
@@ -436,6 +459,17 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Directio
     for (const Model* model : models) {
         if (model == nullptr) continue;
         for (const DrawCall& call : model->DrawCalls()) {
+            const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
+                                     ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;
+            const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
+            const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model->Textures().size() &&
+                                    model->Textures()[static_cast<size_t>(textureIndex)].Valid();
+            if (hasTexture) model->Textures()[static_cast<size_t>(textureIndex)].Bind(0);
+            shadowShader_.SetInt("uAlbedo", 0);
+            shadowShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+            shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
+            shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
+
             shadowShader_.SetMat4("uModel", model->Placement() * call.world);
             model->MeshAt(call.mesh).Draw();
         }
@@ -556,6 +590,14 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         meshShader_.SetInt("uOcclusion", 5);
         meshShader_.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
         meshShader_.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);
+        const int alphaMode = material != nullptr ? material->alphaMode : 0;
+        meshShader_.SetInt("uAlphaMode", alphaMode);
+        meshShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
+        if (alphaMode == 2) {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDepthMask(GL_FALSE);
+        }
         meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
         const Mat4 world = model.Placement() * call.world;
         meshShader_.SetMat4("uModel", world);
@@ -566,6 +608,10 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         if (doubleSided) glDisable(GL_CULL_FACE);
         mesh.Draw();
         if (doubleSided) glEnable(GL_CULL_FACE);
+        if (alphaMode == 2) {
+            glDisable(GL_BLEND);
+            glDepthMask(GL_TRUE);
+        }
 
         stats_.drawCalls += 1;
         stats_.triangles += static_cast<int>(mesh.Count() / 3);
