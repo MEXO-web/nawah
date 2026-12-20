@@ -50,7 +50,10 @@ LANE_WIDTH = 2.6
 TILE_METRES = 4.0          # one texture tile every 4 m
 MARK_WIDTH = 0.15
 MARK_ON = 3.0
-MARK_OFF = 6.0
+# The dash cycle has to divide the 20 m piece exactly, or the gap at every
+# join is a different size from the gaps inside the piece and the line reads as
+# irregular. 3 m of paint and 7 m of gap is a 10 m cycle, two per piece.
+MARK_OFF = 7.0
 
 
 class Piece:
@@ -268,6 +271,21 @@ def centre_markings():
     return piece.save(os.path.join(OUT_DIR, "markings-centre-20.glb"))
 
 
+def edge_markings():
+    """The solid line that separates the parking lane from the travel lane.
+
+    It runs the full length of the piece with no gap, because that is what the
+    line does on a real street: the dash cycle belongs to the centre line only.
+    """
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
+    half = MARK_WIDTH * 0.5
+    y = 0.006
+    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
+    piece.quad([(-half, y, z0), (half, y, z0), (half, y, z1), (-half, y, z1)], TILE_METRES, white)
+    return piece.save(os.path.join(OUT_DIR, "markings-edge-20.glb"))
+
+
 def zebra():
     piece = Piece()
     white = piece.material("marking-white", None, colour=(0.88, 0.88, 0.85), roughness=0.6)
@@ -367,6 +385,8 @@ def scene():
         z = index * PIECE_LENGTH + PIECE_LENGTH * 0.5
         lines.append("model scenes/street/road-straight-20.glb at 0 0 %g" % z)
         lines.append("model scenes/street/markings-centre-20.glb at 0 0 %g" % z)
+        lines.append("model scenes/street/markings-edge-20.glb at %g 0 %g" % (LANE_WIDTH, z))
+        lines.append("model scenes/street/markings-edge-20.glb at %g 0 %g" % (-LANE_WIDTH, z))
         lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g" % (ROAD_WIDTH * 0.5, z))
         lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g rot 180" % (-ROAD_WIDTH * 0.5, z))
     lines.append("")
@@ -394,6 +414,6 @@ def scene():
 
 
 if __name__ == "__main__":
-    for maker in (road_straight, kerb_pavement, junction, centre_markings, zebra, drain, american_lamp, party_wall):
+    for maker in (road_straight, kerb_pavement, junction, centre_markings, edge_markings, zebra, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

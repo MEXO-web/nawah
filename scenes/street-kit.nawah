@@ -5,10 +5,14 @@ name Street Kit
 
 model scenes/street/road-straight-20.glb at 0 0 10
 model scenes/street/markings-centre-20.glb at 0 0 10
+model scenes/street/markings-edge-20.glb at 2.6 0 10
+model scenes/street/markings-edge-20.glb at -2.6 0 10
 model scenes/street/kerb-pavement-20.glb at 2.75 0 10
 model scenes/street/kerb-pavement-20.glb at -2.75 0 10 rot 180
 model scenes/street/road-straight-20.glb at 0 0 30
 model scenes/street/markings-centre-20.glb at 0 0 30
+model scenes/street/markings-edge-20.glb at 2.6 0 30
+model scenes/street/markings-edge-20.glb at -2.6 0 30
 model scenes/street/kerb-pavement-20.glb at 2.75 0 30
 model scenes/street/kerb-pavement-20.glb at -2.75 0 30 rot 180
 
