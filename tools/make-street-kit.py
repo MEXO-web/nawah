@@ -71,11 +71,11 @@ class Piece:
         self.materials = []
         self._material_index = {}
 
-    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0, unlit=False):
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0, unlit=False, specular=1.0):
         if name in self._material_index:
             return self._material_index[name]
         entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name,
-                 "colour": colour, "alpha": alpha, "unlit": unlit}
+                 "colour": colour, "alpha": alpha, "unlit": unlit, "specular": specular}
         self.materials.append(entry)
         index = len(self.materials) - 1
         self._material_index[name] = index
@@ -206,6 +206,11 @@ class Piece:
             # amount of sky ambient in an enclosed room will ever say that.
             if entry.get("unlit"):
                 material["extensions"] = {"KHR_materials_unlit": {}}
+            # A surface that reflects less than its surroundings. Glass is the
+            # reason this exists: a flat pane at a grazing angle reflects the
+            # sky back as a bright wash and stops reading as a window.
+            if entry.get("specular", 1.0) != 1.0:
+                material["extras"] = {"specularScale": entry["specular"]}
             materials.append(material)
 
         document = {

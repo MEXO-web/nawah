@@ -63,6 +63,12 @@ struct Material {
     float metallicFactor = 1.0f;
     float roughnessFactor = 1.0f;
     bool doubleSided = false;
+    // How much of the environment this surface reflects. Glass needs it low: a
+    // large flat pane at a grazing angle reflects the whole sky back at you and
+    // reads as a panel painted on the wall rather than as a window. A metal
+    // fitting wants it high. Set from the material's extras in the glTF, so a
+    // kit can say it per material instead of one global knob.
+    float specularScale = 1.0f;
     // KHR_materials_unlit: the lighting is baked into the base colour map, so
     // the surface must be drawn as the photograph and not lit again.
     bool unlit = false;

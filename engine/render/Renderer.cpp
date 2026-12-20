@@ -110,6 +110,7 @@ float WearNoise(vec2 p) {
 uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
 uniform float uEnvIntensity;
+uniform float uSpecularScale;
 
 uniform samplerCube uEnvCube;
 uniform bool uHasEnvCube;
@@ -346,7 +347,7 @@ void main() {
         vec4 rr = roughness * c0 + c1;
         float a004 = min(rr.x * rr.x, exp2(-9.28 * NdotV)) * rr.x + rr.y;
         vec2 ab = vec2(-1.04, 1.04) * a004 + rr.zw;
-        ambient += prefiltered * (F0 * ab.x + ab.y) * uEnvIntensity;
+        ambient += prefiltered * (F0 * ab.x + ab.y) * uEnvIntensity * uSpecularScale;
     }
 
     // Ambient occlusion darkens only the ambient light: the sun already knows
@@ -784,6 +785,10 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
 
         meshShader_.SetVec4("uBaseColor", baseColor);
         meshShader_.SetFloat("uRoughness", roughness);
+        // How much of the environment this surface reflects, per material. It
+        // has to be set inside the draw loop: setting it once per frame leaves
+        // the uniform at whatever the last material asked for.
+        meshShader_.SetFloat("uSpecularScale", material != nullptr ? material->specularScale : 1.0f);
         meshShader_.SetFloat("uMetallic", metallic);
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
         const int metalRoughIndex = material != nullptr ? material->metallicRoughnessTexture : -1;

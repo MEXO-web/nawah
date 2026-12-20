@@ -49,11 +49,26 @@ FAMILY = {
     "stone":   {"bay": 3.30, "storey": 3.40, "tile": 2.71, "win": 0.40},
 }
 
+# Set NAWAH_FACADE_DEBUG=1 to build the kit with the glass materials in flat
+# identification colours. A frame built this way says which surface in the
+# picture belongs to which material, which is the only way to tell a pane that
+# is reflecting something from a pane that is a different material entirely.
+DEBUG = bool(os.environ.get("NAWAH_FACADE_DEBUG"))
+
 WALL_T = 0.30
 DEPTH = 8.0
 SILL_Y = 0.90
 WIN_H = 1.45
 REVEAL = 0.22
+
+
+def h(*parts):
+    """A stable 32-bit hash of a few integers, so a choice made per opening is
+    the same on every build and can be read off the code rather than a table."""
+    v = 2166136261
+    for p in parts:
+        v = ((v ^ (int(p) & 0xffffffff)) * 16777619) & 0xFFFFFFFF
+    return v
 
 
 class Acc:
@@ -139,7 +154,53 @@ def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_ti
     acc.box(trim, (x0, win_top - 0.05, -0.05), (x1, win_top, 0.02), 1.0)
 
 
-def building(name, family, bays, storeys, ground, acc_note="", width=None, storey_h=None, far=False):
+def window_room(acc, mats, x0, x1, sill, top, v):
+    """What stands behind one window.
+
+    A window is a way into a room, and the room has to have something in it at
+    a distance from the glass or the pane reads as a panel painted on the wall.
+    A row of identical bare rooms is as flat as a row of identical panels, so
+    which thing is there is chosen per opening from the building, storey and
+    bay. Each variant puts a surface at a different depth behind the glass -
+    just behind it, half a metre in, two metres in - and that difference in
+    depth is what the eye reads as a room.
+    """
+    blind, curtain, lit, dark = mats
+    z = -REVEAL
+    w = x1 - x0
+    hh = top - sill
+    k = v % 7
+    if k == 1:
+        # A roller blind pulled a third down, just behind the glass.
+        acc.quad(blind, [(x0, top - hh * 0.34, z - 0.07), (x1, top - hh * 0.34, z - 0.07),
+                         (x1, top, z - 0.07), (x0, top, z - 0.07)], (0, 0, 1), 1.0)
+    elif k == 2:
+        # A blind pulled nearly shut, the room behind it only a glow at the
+        # bottom. Two of these in a row of windows is what a lived-in upper
+        # floor looks like.
+        acc.quad(blind, [(x0, sill + hh * 0.10, z - 0.09), (x1, sill + hh * 0.10, z - 0.09),
+                         (x1, top, z - 0.09), (x0, top, z - 0.09)], (0, 0, 1), 1.0)
+    elif k == 3:
+        # Curtains at the sides, hanging half a metre into the room.
+        cw = w * 0.26
+        for cx0 in (x0, x1 - cw):
+            acc.quad(curtain, [(cx0, sill - 0.12, -0.62), (cx0 + cw, sill - 0.12, -0.62),
+                               (cx0 + cw, top, -0.62), (cx0, top, -0.62)], (0, 0, 1), 1.0)
+    elif k == 4:
+        # A lit room: a wall two metres in, brighter than the shadowed street.
+        acc.quad(lit, [(x0 - 0.08, sill, -2.25), (x1 + 0.08, sill, -2.25),
+                       (x1 + 0.08, top, -2.25), (x0 - 0.08, top, -2.25)], (0, 0, 1), 1.0)
+    elif k == 5:
+        # Something standing in the room, silhouetted against the back wall.
+        acc.box(dark, (x0 + w * 0.14, sill + 0.02, -1.60), (x0 + w * 0.86, sill + 0.98, -1.16), 1.0)
+    elif k == 6:
+        # A table under the window, with the top edge catching the light.
+        acc.box(dark, (x0 + w * 0.10, sill - 0.34, -0.90), (x1 - w * 0.10, sill - 0.28, -0.52), 1.0)
+    # k == 0 is the bare room: the storey slab above and below and the back
+    # wall are the room, which is what a vacant upper floor looks like.
+
+
+def building(name, family, bays, storeys, ground, acc_note="", width=None, storey_h=None, far=False, seed=0):
     """One building: solid block, its own ground floor, party walls, cornice and
     parapet. Width runs along local x, the front face sits on local z = 0 and
     faces +z; the street placement rotates it."""
@@ -171,9 +232,18 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         # street, in the most-examined part of the frame. An opaque pale pane
         # reads as daylight on glass at that distance, which is all the eye needs
         # from a shopfront it cannot walk up to, and it needs no room behind it.
-        glass = piece.material("glass", None, colour=[0.34, 0.37, 0.42, 1.0], roughness=0.30)
+        glass = piece.material("glass", None, colour=[0.34, 0.37, 0.42, 1.0], roughness=0.30, specular=0.35)
     else:
-        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.35, alpha=0.70)
+        # A pane's look is what it reflects and what shows through it. At
+        # roughness 0.35 the reflection was a blurred average of the sky, the
+        # same value across the whole pane, so every window was a flat panel -
+        # pale where the sky reflected and black where it did not. At 0.10 the
+        # probe is sampled sharply and the pane carries the row opposite it: a
+        # gradient, a silhouette, a lamp head. Alpha 0.45 lets the room through
+        # without letting the street see the back of the shop.
+        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.10, alpha=0.40, specular=0.30)
+        if DEBUG:
+            glass = piece.material("glass-debug", None, colour=[0.00, 0.80, 0.10, 1.0], roughness=0.95)
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
@@ -186,7 +256,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # falls on it by normal: the floor sees the whole sky and comes up bright,
     # the walls see half of it, the ceiling sees the ground and stays dim. That
     # shading is the room, and it costs nothing.
-    interior = piece.material("interior", None, colour=[0.30, 0.27, 0.23, 1.0], roughness=0.95, unlit=True)
+    interior = piece.material("interior", None, colour=[0.18, 0.16, 0.14, 1.0], roughness=0.95, unlit=True)
     # The fitting itself carries its own light, so there is something in the
     # room that is brighter than the room.
     lamp = piece.material("ceiling-lamp", None, colour=[1.00, 0.97, 0.90, 1.0], roughness=0.5, unlit=True)
@@ -205,6 +275,26 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # of the opening is drawn: the first half metre only, and dim, so it reads as
     # spill rather than a decal.
     glow = piece.material("shop-glow", None, colour=[0.255, 0.235, 0.205, 1.0], roughness=1.0, unlit=True)
+    # What is behind an upper window, one variant per opening.
+    blind = piece.material("blind", None, colour=[0.46, 0.44, 0.38, 1.0], roughness=1.0, unlit=True)
+    curtain = piece.material("curtain", None, colour=[0.16, 0.12, 0.10, 1.0], roughness=1.0, unlit=True)
+    lit_room = piece.material("room-lit", None, colour=[0.24, 0.21, 0.17, 1.0], roughness=1.0, unlit=True)
+    window_mats = (blind, curtain, lit_room, upper_room)
+    # A shopfront in the row across the junction, seen from forty metres: a lit
+    # window in a dark wall, not a room. Without it the far row's whole ground
+    # floor was a black band, because the only thing behind its glass was a room
+    # too far away to resolve.
+    shop_lit = piece.material("shop-lit", None, colour=[0.30, 0.27, 0.22, 1.0], roughness=1.0, unlit=True)
+    # A lobby behind a residential door is a dark box with one lit opening at
+    # the back of it. Both of its walls being pale was why the doorway read as a
+    # flat pale rectangle: the depth was there and had nothing to say.
+    lobby = piece.material("lobby", None, colour=[0.085, 0.075, 0.065, 1.0], roughness=1.0, unlit=True)
+    # What stands in a shop window. Values, not colours: a bright thing, a mid
+    # thing and a dark thing at three distances, so the opening has form at any
+    # angle of view.
+    display_a = piece.material("display-a", None, colour=[0.32, 0.26, 0.19, 1.0], roughness=1.0, unlit=True)
+    display_b = piece.material("display-b", None, colour=[0.16, 0.14, 0.12, 1.0], roughness=1.0, unlit=True)
+    display_lit = piece.material("display-lit", None, colour=[0.60, 0.56, 0.48, 1.0], roughness=1.0, unlit=True)
     stock_a = piece.material("stock-a", None, colour=[0.30, 0.20, 0.12, 1.0], roughness=0.85)
     stock_b = piece.material("stock-b", None, colour=[0.14, 0.17, 0.21, 1.0], roughness=0.85)
     # The counter and the shelving stay lit by the room's ambient, so they
@@ -223,31 +313,90 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # big single sheet and you are meant to see the room through it. At the
     # window glass's 0.95 alpha the lit room behind contributed five per cent
     # and the pane read as an opaque panel.
-    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.28)
+    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.10, alpha=0.20, specular=0.22)
+    if DEBUG:
+        shop_glass = piece.material("glass-shop-debug", None, colour=[0.85, 0.00, 0.85, 1.0], roughness=0.95, alpha=0.45)
     if ground == "shop":
-        # A shopfront: plinth, glazing, mullions, a door leaf and the fascia over
-        # it. One dark pane across the whole frontage reads as a hole in the
-        # building, which is what the far row looked like from down the street.
+        # A shopfront is not one sheet of glass across the whole frontage: it
+        # is a run of openings between piers, each with its own contents, and
+        # the entrance is one of them. One pane across fifteen metres reflected
+        # one sky at one angle and read as a flat panel - and it was the largest
+        # surface in the right of the frame. A run of openings, each with its
+        # own depth and its own contents behind it, cannot do that: no two of
+        # them hold the same thing.
         acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
-        px0, px1 = -half + 0.45, half - 0.45
-        front_lo, front_hi = 0.36, gh - 0.85
-        acc.quad(shop_glass, [(px0, front_lo, -0.34), (px1, front_lo, -0.34), (px1, front_hi, -0.34), (px0, front_hi, -0.34)], (0, 0, 1), 1.0)
-        acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px0, front_hi, -0.24), (px0, front_hi, 0.0), (1, 0, 0), trim_tile)
-        acc.quad(trim, (px1, front_lo, 0.0), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (-1, 0, 0), trim_tile)
-        acc.quad(trim, (px0, front_hi, 0.0), (px0, front_hi, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (0, -1, 0), trim_tile)
-        acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px1, front_lo, -0.24), (px1, front_lo, 0.0), (0, 1, 0), trim_tile)
-        # Mullions on a 1.6 m rhythm, and a transom across the head.
-        x = px0 + 1.6
-        while x < px1 - 0.3:
-            acc.box(trim, (x - 0.055, front_lo, -0.30), (x + 0.055, front_hi, -0.24), 1.0)
-            x += 1.6
-        acc.box(trim, (px0, front_hi - 0.55, -0.30), (px1, front_hi - 0.43, -0.24), 1.0)
-        # A door leaf, set back, at the right-hand end of the frontage.
-        dx0, dx1 = px1 - 1.15, px1 - 0.05
-        acc.box(trim, (dx0, 0.0, -0.38), (dx1, front_hi - 0.55, -0.30), 1.0)
-        acc.box(trim, (dx0 - 0.06, 0.0, -0.32), (dx0 + 0.02, front_hi - 0.50, -0.20), 1.0)
-        acc.box(trim, (dx1 - 0.02, 0.0, -0.32), (dx1 + 0.06, front_hi - 0.50, -0.20), 1.0)
         acc.box(trim, (-half, gh - 0.85, 0.0), (half, gh, 0.12), trim_tile)       # fascia band
+        pier = 0.34
+        lo, hi = 0.36, gh - 0.85
+        door_bay = bays // 2
+        for b in range(bays):
+            bx0 = -half + b * bay
+            bx1 = bx0 + bay
+            ox0, ox1 = bx0 + pier * 0.5, bx1 - pier * 0.5
+            # The pier, full height of the shopfront, and the end walls.
+            acc.quad(body, (bx0, lo, 0.0), (ox0, lo, 0.0), (ox0, hi, 0.0), (bx0, hi, 0.0), (0, 0, 1), tile)
+            acc.quad(body, (ox1, lo, 0.0), (bx1, lo, 0.0), (bx1, hi, 0.0), (ox1, hi, 0.0), (0, 0, 1), tile)
+            # The reveal round the opening, so the wall shows its thickness.
+            acc.quad(trim, (ox0, lo, 0.0), (ox0, lo, -0.34), (ox0, hi, -0.34), (ox0, hi, 0.0), (1, 0, 0), trim_tile)
+            acc.quad(trim, (ox1, lo, 0.0), (ox1, lo, -0.34), (ox1, hi, -0.34), (ox1, hi, 0.0), (-1, 0, 0), trim_tile)
+            acc.quad(trim, (ox0, hi, 0.0), (ox0, hi, -0.34), (ox1, hi, -0.34), (ox1, hi, 0.0), (0, -1, 0), trim_tile)
+            acc.quad(trim, (ox0, lo, 0.0), (ox0, lo, -0.34), (ox1, lo, -0.34), (ox1, lo, 0.0), (0, 1, 0), trim_tile)
+            if b == door_bay:
+                # The entrance: a glazed leaf set back in the opening, a step,
+                # and the transom over it. This is the one opening you can see
+                # straight through, so it is the one that shows the room.
+                acc.box(trim, (ox0, lo - 0.02, 0.0), (ox1, lo + 0.06, 0.46), trim_tile)
+                acc.box(trim, (ox0 + 0.05, lo, -0.30), (ox0 + 0.13, 2.60, -0.22), 1.0)
+                acc.box(trim, (ox1 - 0.13, lo, -0.30), (ox1 - 0.05, 2.60, -0.22), 1.0)
+                acc.box(trim, (ox0 + 0.05, 2.52, -0.30), (ox1 - 0.05, 2.60, -0.22), 1.0)
+                acc.quad(shop_glass, (ox0 + 0.13, lo, -0.26), (ox1 - 0.13, lo, -0.26),
+                         (ox1 - 0.13, 2.52, -0.26), (ox0 + 0.13, 2.52, -0.26), (0, 0, 1), 1.0)
+                acc.box(trim, ((ox0 + ox1) * 0.5 - 0.03, lo, -0.30), ((ox0 + ox1) * 0.5 + 0.03, 2.52, -0.22), 1.0)
+                acc.box(trim, (ox0 + 0.06, 1.05, -0.36), (ox0 + 0.14, 1.32, -0.18), 1.0)   # pull handle
+                acc.quad(shop_glass, (ox0 + 0.05, 2.60, -0.34), (ox1 - 0.05, 2.60, -0.34),
+                         (ox1 - 0.05, hi, -0.34), (ox0 + 0.05, hi, -0.34), (0, 0, 1), 1.0)
+            else:
+                acc.quad(shop_glass, (ox0, lo, -0.34), (ox1, lo, -0.34), (ox1, hi, -0.34), (ox0, hi, -0.34), (0, 0, 1), 1.0)
+                acc.box(trim, (ox0, hi - 0.62, -0.31), (ox1, hi - 0.50, -0.25), 1.0)      # transom bar
+            v = h(seed, b + 31)
+            if far:
+                # At forty metres a shopfront is not a room, it is a lit window
+                # in a dark wall. A lit panel per opening, with one in three
+                # shut, is all the eye needs at that range - and without it the
+                # far row's whole ground floor was one black band.
+                if v % 3 == 0:
+                    acc.quad(upper_room, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
+                else:
+                    acc.quad(shop_lit, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
+            elif b != door_bay:
+                # The light over the window: shops have their fittings on in
+                # daylight, and the bright band at the head of the opening with
+                # the dark floor under it is what a shop window looks like from
+                # across a street. Without it every opening is one value from
+                # top to bottom, which is the other half of reading as a panel.
+                acc.quad(lamp, (ox0 + 0.06, hi - 0.26, -0.62), (ox1 - 0.06, hi - 0.26, -0.62),
+                         (ox1 - 0.06, hi - 0.02, -0.62), (ox0 + 0.06, hi - 0.02, -0.62), (0, 0, 1), 1.0)
+                # What is in this window, and at what distance. Everything the
+                # room holds is three metres back, so each opening gets its own
+                # display a hand's width off the glass: a platform, three goods
+                # on it, and on some openings a shelf above at head height. The
+                # depths are what the eye reads, not the goods.
+                pod = 0.40 + 0.12 * (v % 3)
+                acc.box(display_b, (ox0 + 0.08, lo, -0.98), (ox1 - 0.08, lo + pod, -0.58), 1.0)
+                for j in range(3):
+                    gx = ox0 + 0.14 + j * (ox1 - ox0 - 0.28) / 3.0
+                    gw = (ox1 - ox0 - 0.36) / 3.0
+                    tone = display_a if (v + j) % 3 else display_lit
+                    acc.box(tone, (gx, lo + pod, -0.94), (gx + gw, lo + pod + 0.20 + 0.13 * ((v + j) % 3), -0.62), 1.0)
+                if v % 4 == 1:
+                    acc.box(trim, (ox0 + 0.06, 1.72, -1.24), (ox1 - 0.06, 1.78, -0.98), 1.0)
+                    for j in range(2):
+                        gx = ox0 + 0.18 + j * (ox1 - ox0) * 0.44
+                        acc.box(display_a if j else display_lit, (gx, 1.78, -1.20), (gx + (ox1 - ox0) * 0.26, 2.02, -1.00), 1.0)
+                if v % 5 == 2:
+                    # A shop with its blind half down: the top of the opening is
+                    # shut and the bottom shows the display.
+                    acc.quad(blind, (ox0, hi - 1.05, -0.40), (ox1, hi - 1.05, -0.40), (ox1, hi, -0.40), (ox0, hi, -0.40), (0, 0, 1), 1.0)
         acc.quad(body, (-half, gh - 0.85, 0.0), (-half + 0.45, gh - 0.85, 0.0), (-half + 0.45, gh, 0.0), (-half, gh, 0.0), (0, 0, 1), tile)
         acc.quad(body, (half - 0.45, gh - 0.85, 0.0), (half, gh - 0.85, 0.0), (half, gh, 0.0), (half - 0.45, gh, 0.0), (0, 0, 1), tile)
     else:
@@ -272,8 +421,28 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
                 acc.box(trim, (dx0 - 0.18, door_top, 0.0), (dx1 + 0.18, door_top + 0.16, 0.10), trim_tile)
                 acc.box(trim, (dx0 - 0.55, 0.0, 0.0), (dx1 + 0.55, 0.16, 0.55), trim_tile)
                 acc.box(trim, (dx0 - 0.40, 0.16, 0.0), (dx1 + 0.40, 0.30, 0.30), trim_tile)
+                # A doorway is a way into a building, not a pane set in the wall.
+                # Behind the leaf there was nothing but the room seven metres
+                # back, so the opening read as a flat pale rectangle with no
+                # depth whatever its colour. A lobby: side walls, a ceiling at
+                # the head, an inner wall with a lit opening in it, and a lamp.
+                vd = -2.60
+                acc.quad(lobby, [(dx0, 0.0, 0.0), (dx0, 0.0, vd), (dx0, door_top, vd), (dx0, door_top, 0.0)], (1, 0, 0), 2.0)
+                acc.quad(lobby, [(dx1, 0.0, vd), (dx1, 0.0, 0.0), (dx1, door_top, 0.0), (dx1, door_top, vd)], (-1, 0, 0), 2.0)
+                acc.quad(lobby, [(dx0, door_top, vd), (dx1, door_top, vd), (dx1, door_top, 0.0), (dx0, door_top, 0.0)], (0, 1, 0), 2.0)
+                acc.quad(lobby, [(dx0, 0.0, vd), (dx1, 0.0, vd), (dx1, door_top, vd), (dx0, door_top, vd)], (0, 0, 1), 2.0)
+                # The inner opening, lit, with the first tread of the stair in
+                # it: the eye follows the light and the depth, and the doorway
+                # stops being a rectangle.
+                iw = 1.00
+                acc.quad(lit_room, (cx - iw * 0.5, 0.0, vd + 0.03), (cx + iw * 0.5, 0.0, vd + 0.03),
+                         (cx + iw * 0.5, door_top - 0.30, vd + 0.03), (cx - iw * 0.5, door_top - 0.30, vd + 0.03), (0, 0, 1), 1.0)
+                acc.box(fitting, (cx - iw * 0.5, 0.0, vd + 0.04), (cx + iw * 0.5, 0.34, vd + 0.42), 1.0)
+                acc.box(fitting, (cx - iw * 0.5, 0.34, vd + 0.04), (cx + iw * 0.5, 0.62, vd + 0.26), 1.0)
+                acc.box(lamp, (cx - 0.22, door_top - 0.06, -1.30), (cx + 0.22, door_top - 0.02, -1.00), 1.0)
             else:
                 window_bay(acc, m, bx0, bx1, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile, bar=0.025)
+                window_room(acc, window_mats, x0, x1, SILL_Y, SILL_Y + WIN_H, h(seed, 0, b))
 
     # Upper storeys.
     for s in range(1, storeys):
@@ -286,6 +455,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
             cx = bx0 + bay * 0.5
             x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
             window_bay(acc, m, bx0, bx1, x0, x1, base, base + storey, sill, top, tile, trim_tile)
+            window_room(acc, window_mats, x0, x1, sill, top, h(seed, s, b))
 
     height = gh + (storeys - 1) * storey
 
@@ -332,6 +502,22 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         acc.quad(glow, [(-half + 0.2, -0.145, 0.02), (half - 0.2, -0.145, 0.02), (half - 0.2, -0.145, 0.55), (-half + 0.2, -0.145, 0.55)], (0, 1, 0), 1.0)
         # A ceiling strip light down the middle of the room.
         acc.box(lamp, (-half * 0.45, gh - 0.10, -2.4), (half * 0.45, gh - 0.04, -1.7), 1.0)
+        # The window display. Everything in the room was three and four metres
+        # back - counter, shelving, stock - so the metre behind the glass was
+        # empty and the pane read as a flat panel with a glow behind it. A
+        # platform a hand's width off the glass with goods on it at eye height
+        # puts a surface just behind the pane, and the counter and the back wall
+        # behind that: three depths, which is what reads as a shop.
+        for b in range(bays):
+            cx = -half + (b + 0.5) * bay
+            v = h(seed, b + 31)
+            pod = 0.42 + 0.10 * (v % 3)
+            acc.box(fitting, (cx - bay * 0.34, 0.36, -0.98), (cx + bay * 0.34, 0.36 + pod, -0.60), 1.0)
+            for j in range(3):
+                gx = cx - bay * 0.28 + j * bay * 0.28
+                top_y = 0.36 + pod
+                tone = stock_a if (v + j) % 2 == 0 else stock_b
+                acc.box(tone, (gx, top_y, -0.94), (gx + bay * 0.17, top_y + 0.16 + 0.11 * ((v + j) % 3), -0.64), 1.0)
 
     # Sides, back and roof, so the block is solid in the gaps and at the ends.
     acc.quad(body, (-half, 0.0, -DEPTH), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -DEPTH), (-1, 0, 0), tile)
@@ -381,7 +567,7 @@ def main():
     rows = []
     for i, (family, bays, storeys, ground) in enumerate(PLAN):
         name = "b%02d-%s.glb" % (i, family)
-        path, width, height = building(name, family, bays, storeys, ground)
+        path, width, height = building(name, family, bays, storeys, ground, seed=i + 1)
         rows.append((i, name, width, height, SETBACK[i]))
         print("wrote %-22s %5.1f m wide  %5.1f m tall  %-6s" % (name, width, height, ground))
 
@@ -390,7 +576,7 @@ def main():
     # of Balboa's pale end wall still shows above its roof, and cut to that exact
     # width rather than a bay multiple because it has to meet the corner store
     # flush.
-    path, width, height = building("b12-corner-brick.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70)
+    path, width, height = building("b12-corner-brick.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70, seed=21)
     print("wrote %-22s %5.1f m wide  %5.1f m tall  corner" % ("b12-corner-brick.glb", width, height))
 
     # Frontage placement, right side then left, so the scene file is generated
@@ -415,8 +601,8 @@ def main():
     # junction. Only the glass differs, so the two rows still read as one kit.
     for i, (family, bays, storeys, ground) in enumerate(PLAN):
         name = "b%02d-%s-far.glb" % (i, family)
-        building(name, family, bays, storeys, ground, far=True)
-    building("b12-corner-brick-far.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70, far=True)
+        building(name, family, bays, storeys, ground, far=True, seed=i + 41)
+    building("b12-corner-brick-far.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70, far=True, seed=61)
     print("wrote the far-row variants")
 
 
