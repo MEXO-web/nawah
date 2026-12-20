@@ -148,6 +148,11 @@ bool NodeWorldBox(const SceneNode& node, nawah::Vec3* low, nawah::Vec3* high) {
         l.y = std::min(l.y, world.y); h.y = std::max(h.y, world.y);
         l.z = std::min(l.z, world.z); h.z = std::max(h.z, world.z);
     }
+    // A plane model (a ground tile, a road slab) has no thickness, and a box with
+    // no thickness is a knife edge for every overlap test downstream. Give it a
+    // real slab so the degenerate case is never load-bearing: the top stays where
+    // the surface is and the solid part goes downwards.
+    if (h.y - l.y < 0.01f) l.y = h.y - 0.5f;
     *low = l;
     *high = h;
     return true;
@@ -194,6 +199,8 @@ float FloorUnder(const nawah::Vec3& feet, float reach) {
     low.y -= reach;
     float top = -1.0e30f;
     int boxesSeen = 0;
+    static int callNo = 0;
+    const int thisCall = ++callNo;
     for (const SceneNode& node : g_nodes) {
         if (node.placement.mode == "ghost") continue;
         ++boxesSeen;
@@ -206,20 +213,30 @@ float FloorUnder(const nawah::Vec3& feet, float reach) {
                          static_cast<double>(nhigh.x), static_cast<double>(nhigh.y), static_cast<double>(nhigh.z));
         }
         if (!haveBox) continue;
-        if (!(high.x <= nlow.x || low.x >= nhigh.x || high.z <= nlow.z || low.z >= nhigh.z)) continue;
         if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
-            std::fprintf(stderr, "nawah:   cand '%s' nlow.y %.3f nhigh.y %.3f feet.y %.3f reach %.3f xz-overlap %d\n",
-                         node.name.c_str(), static_cast<double>(nlow.y), static_cast<double>(nhigh.y),
+            std::fprintf(stderr, "nawah:   call %d xz '%s' walker x %.2f..%.2f z %.2f..%.2f  node x %.2f..%.2f z %.2f..%.2f\n",
+                         thisCall, node.name.c_str(), static_cast<double>(low.x), static_cast<double>(high.x),
+                         static_cast<double>(low.z), static_cast<double>(high.z),
+                         static_cast<double>(nlow.x), static_cast<double>(nhigh.x),
+                         static_cast<double>(nlow.z), static_cast<double>(nhigh.z));
+        }
+        const bool sepX = (high.x <= nlow.x) || (low.x >= nhigh.x);
+        const bool sepZ = (high.z <= nlow.z) || (low.z >= nhigh.z);
+        const bool xzOverlap = !sepX && !sepZ;
+        if (!xzOverlap) continue;
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   call %d cand '%s' nlow.y %.3f nhigh.y %.3f feet.y %.3f reach %.3f xz-overlap %d\n",
+                         thisCall, node.name.c_str(), static_cast<double>(nlow.y), static_cast<double>(nhigh.y),
                          static_cast<double>(feet.y), static_cast<double>(reach),
-                         (!(high.x <= nlow.x || low.x >= nhigh.x || high.z <= nlow.z || low.z >= nhigh.z)) ? 1 : 0);
+                         xzOverlap ? 1 : 0);
         }
         if (nhigh.y > feet.y + 0.001f) continue;      // above the feet: a ceiling, not a floor
         if (nhigh.y < feet.y - reach) continue;       // out of reach
         top = std::max(top, nhigh.y);
     }
     if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.3f && feet.y > -0.3f) {
-        std::fprintf(stderr, "nawah: FloorUnder feet %.3f reach %.3f -> %.3f (%d node(s), %d with box)\n",
-                     static_cast<double>(feet.y), static_cast<double>(reach), static_cast<double>(top),
+        std::fprintf(stderr, "nawah: call %d FloorUnder feet %.3f reach %.3f -> %.3f (%d node(s), %d with box)\n",
+                     thisCall, static_cast<double>(feet.y), static_cast<double>(reach), static_cast<double>(top),
                      static_cast<int>(g_nodes.size()), boxesSeen);
     }
     return top;
