@@ -9,7 +9,7 @@ These surface sets are library assets for the existing dressed street. This batc
 | Painted facade, blue | Blue Plaster Wall | 2.00 × 2.00 m | 4K | 2048 |
 | Painted facade, alternate color | Painted Plaster Wall | 2.00 × 2.00 m | 4K | 2048 |
 | Rough concrete frontage/plinth | Concrete Wall 008 | 2.71 × 2.71 m | 4K | 1024 |
-| Sidewalk slab surface | Concrete Floor 01 | 2.00 × 2.00 m | 4K | 2048 |
+| Sidewalk slab surface (library candidate, currently unused) | Concrete Floor 01 | 2.00 × 2.00 m | 4K | 2048 if assigned |
 | Road asphalt | Asphalt 02 | 3.00 × 3.00 m | 4K | 2048 |
 | Shutter/fire-escape metal | Corrugated Iron 02 | 2.70 × 2.70 m | 2K | 1024 |
 
@@ -23,8 +23,8 @@ These surface sets are library assets for the existing dressed street. This batc
 
 ## Sidewalk geometry
 
-Concrete Floor 01 is a continuous granular poured-concrete surface, not a tile-patterned paver mesh. The current main branch provides transverse sidewalk joints every 1.5 m in `scenes/street/kerb-pavement-20.glb`, plus a longitudinal groove at local x=1.20 m from the road-edge origin. With the 0.16 m kerb face, this is about 1.04 m inward from the inside kerb edge. This wide border strip is intentional and should not be moved or duplicated. The generator cools the pavement tint towards grey-blue. The crop's temporary overlay was only a visual test and is not production geometry.
+Concrete Floor 01 is a continuous granular poured-concrete surface, not a tile-patterned paver mesh. The current main branch provides transverse sidewalk joints every 1.5 m in `scenes/street/kerb-pavement-20.glb`, plus a longitudinal groove at local x=1.20 m from the road-edge origin. With the 0.16 m kerb face, this is about 1.04 m inward from the inside kerb edge. This wide border strip is intentional and should not be moved or duplicated. The generator cools the pavement tint towards grey-blue. The joint overlay used in the earlier candidate crop was only a visual preview. The current main scene has production joint geometry in `scenes/street/kerb-pavement-20.glb`.\n\nThe main sidewalk still uses the existing Concrete040 placeholder, which read as cooler and less olive than Concrete Floor 01 in the latest crop. Concrete Floor 01 remains in the library but is not assigned to the sidewalk. A standalone 2048 render with a near-neutral base-color factor of [0.85, 0.90, 1.00] still looked warm/sandy; the stronger tint darkened it too much. Keep the current placeholder unless a later visual pass finds a better use for Concrete Floor 01.
 
 ## Validation status
 
-The earlier eye-height single-frontage comparison at 2048 texture max size succeeded for both existing and new material scenes with zero skipped models. The full-block render was OOM-killed at 2048, so use a one-facade-plus-pavement crop for material checks. Main subsequently updated the sidewalk to a cooler tint and added real joint geometry, but that later render has not been visually compared against the material crop. Asphalt 02 has not yet passed a focused tile-repeat seam check. A plainer grey sibling check also remains pending. The scene still declares `texture.maxSize 512`, so it does not meet the stated runtime target yet.
+The earlier eye-height single-frontage comparison at 2048 texture max size succeeded for both existing and new material scenes with zero skipped models. A current-main crop with the updated sidewalk and one frontage also succeeded at 2048 with six models and zero skips; the full-block render was OOM-killed at 2048, so use a one-facade-plus-pavement crop for material checks. Asphalt 02 passed the focused repeat-seam check: a 2×2 render of its 3.00 m tile at 2048 showed no abrupt boundary; the nearby crack is irregular and offset from the seam. A plainer Rough Concrete candidate was tested but not selected; see `SKIPPED.md`. The scene still declares `texture.maxSize 512`, so it does not meet the stated runtime target yet.
