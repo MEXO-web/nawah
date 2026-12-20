@@ -98,7 +98,7 @@ class Acc:
         self.quad(material, [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (1, 0, 0), tile)
 
 
-def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_tile):
+def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_tile, bar=0.0125):
     """The wall around one opening, plus its reveal, sill and lintel.
 
     The wall is four pieces: a band under the sill and a band over the head,
@@ -124,8 +124,10 @@ def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_ti
     # level reads as a hole punched through the wall rather than as a window.
     cx = (x0 + x1) * 0.5
     my = (sill + win_top) * 0.5
-    acc.box(trim, (cx - 0.025, sill, -REVEAL - 0.015), (cx + 0.025, win_top, -REVEAL + 0.015), 1.0)
-    acc.box(trim, (x0, my - 0.025, -REVEAL - 0.015), (x1, my + 0.025, -REVEAL + 0.015), 1.0)
+    # Half-thickness, so a bar is 25 mm on the upper floors and 50 mm where the
+    # window is at eye height and the bar is close enough to read as joinery.
+    acc.box(trim, (cx - bar, sill, -REVEAL - 0.015), (cx + bar, win_top, -REVEAL + 0.015), 1.0)
+    acc.box(trim, (x0, my - bar, -REVEAL - 0.015), (x1, my + bar, -REVEAL + 0.015), 1.0)
     # Sill and lintel project past the wall face; a sill that drips, a lintel
     # over the head, and a frame inside the opening, so the wall shows its
     # thickness instead of just a hole.
@@ -225,7 +227,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
                 acc.box(trim, (dx0 - 0.55, 0.0, 0.0), (dx1 + 0.55, 0.16, 0.55), trim_tile)
                 acc.box(trim, (dx0 - 0.40, 0.16, 0.0), (dx1 + 0.40, 0.30, 0.30), trim_tile)
             else:
-                window_bay(acc, m, bx0, bx1, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile)
+                window_bay(acc, m, bx0, bx1, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile, bar=0.025)
 
     # Upper storeys.
     for s in range(1, storeys):
