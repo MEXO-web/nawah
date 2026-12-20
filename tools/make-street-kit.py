@@ -535,6 +535,106 @@ def contact_shadow():
     return piece.save(os.path.join(OUT_DIR, "contact-shadow.glb"))
 
 
+def _post(piece, material, x, z, r0, r1, y0, y1, sides=8, uv=0.6):
+    """A tapered octagonal post standing at (x, z). Every piece of street
+    furniture here is a post with something on top of it, which is what these
+    things are."""
+    step = 2.0 * math.pi / sides
+    rot = math.pi / sides
+    for i in range(sides):
+        a0 = rot + i * step
+        a1 = a0 + step
+        p0 = (x + r0 * math.cos(a0), z + r0 * math.sin(a0))
+        p1 = (x + r0 * math.cos(a1), z + r0 * math.sin(a1))
+        q0 = (x + r1 * math.cos(a0), z + r1 * math.sin(a0))
+        q1 = (x + r1 * math.cos(a1), z + r1 * math.sin(a1))
+        piece.quad([(p1[0], y0, p1[1]), (p0[0], y0, p0[1]),
+                    (q0[0], y1, q0[1]), (q1[0], y1, q1[1])], uv, material)
+
+
+def furniture():
+    """The small things a pavement has that carry a person's scale.
+
+    All of it is posts, boxes and rings, and none of it is a figure. A posed
+    human in a scene where nothing else moves is fine in a still and wrong the
+    moment it is playable, and a badly made figure at street scale is the worst
+    thing in any frame. A meter, a bin, a bollard and a rack carry the same
+    information about how big a person is, honestly, because they are the size
+    a person is.
+
+    Every dimension here is the real one: a US parking meter head sits at
+    1.25 m, a bollard is 0.9 m, a bike rack hoop is 0.85 m, a newspaper box is
+    1.07 m to the top of the door. They are what makes the pavement read at the
+    right height.
+    """
+    written = []
+
+    # Parking meter: a slim post with a head on top, and a coin slot face.
+    piece = Piece()
+    steel = piece.material("meter-steel", None, colour=[0.055, 0.058, 0.062, 1.0], roughness=0.45, metallic=0.35)
+    head = piece.material("meter-head", None, colour=[0.075, 0.080, 0.085, 1.0], roughness=0.42, metallic=0.30)
+    face = piece.material("meter-face", None, colour=[0.30, 0.32, 0.34, 1.0], roughness=0.30, metallic=0.20)
+    _post(piece, steel, 0.0, 0.0, 0.045, 0.045, 0.0, 1.02, uv=0.3)
+    piece.box((-0.10, 1.02, -0.07), (0.10, 1.30, 0.07), head, uv_scale=0.4)
+    piece.box((-0.075, 1.05, 0.07), (0.075, 1.24, 0.085), face, uv_scale=0.3)
+    written.append(piece.save(os.path.join(OUT_DIR, "parking-meter.glb")))
+
+    # Litter bin: a drum with a rim, a slot band and a domed lid.
+    piece = Piece()
+    paint = piece.material("bin-paint", None, colour=[0.045, 0.062, 0.048, 1.0], roughness=0.50, metallic=0.15)
+    trim = piece.material("bin-trim", None, colour=[0.085, 0.090, 0.095, 1.0], roughness=0.40, metallic=0.30)
+    _post(piece, paint, 0.0, 0.0, 0.23, 0.21, 0.0, 0.86, sides=12, uv=0.6)
+    _post(piece, trim, 0.0, 0.0, 0.235, 0.235, 0.74, 0.82, sides=12, uv=0.6)
+    _post(piece, trim, 0.0, 0.0, 0.235, 0.215, 0.86, 0.93, sides=12, uv=0.6)
+    _post(piece, trim, 0.0, 0.0, 0.10, 0.02, 0.93, 0.97, sides=12, uv=0.6)
+    written.append(piece.save(os.path.join(OUT_DIR, "litter-bin.glb")))
+
+    # Bollard: 0.9 m, domed top, one reflective band, which is what stops it
+    # being a post and makes it read as a bollard.
+    piece = Piece()
+    iron = piece.material("bollard-iron", None, colour=[0.040, 0.042, 0.045, 1.0], roughness=0.55, metallic=0.20)
+    band = piece.material("bollard-band", None, colour=[0.55, 0.55, 0.52, 1.0], roughness=0.35, metallic=0.10)
+    _post(piece, iron, 0.0, 0.0, 0.085, 0.075, 0.0, 0.80, sides=10, uv=0.4)
+    _post(piece, band, 0.0, 0.0, 0.077, 0.077, 0.80, 0.855, sides=10, uv=0.4)
+    _post(piece, iron, 0.0, 0.0, 0.075, 0.030, 0.855, 0.905, sides=10, uv=0.4)
+    written.append(piece.save(os.path.join(OUT_DIR, "bollard.glb")))
+
+    # Bike rack: an inverted hoop, 0.75 m wide and 0.85 m tall, in 48 mm tube.
+    piece = Piece()
+    tube = piece.material("rack-tube", None, colour=[0.35, 0.36, 0.37, 1.0], roughness=0.35, metallic=0.55)
+    for x in (-0.375, 0.375):
+        _post(piece, tube, x, 0.0, 0.024, 0.024, 0.0, 0.80, uv=0.2)
+    piece.box((-0.399, 0.80, -0.024), (0.399, 0.848, 0.024), tube, uv_scale=0.2)
+    written.append(piece.save(os.path.join(OUT_DIR, "bike-rack.glb")))
+
+    # Newspaper box: a box on four short legs with a door, a window and a
+    # coin box. 1.07 m to the top, which is the number that matters.
+    piece = Piece()
+    body = piece.material("news-body", None, colour=[0.055, 0.105, 0.185, 1.0], roughness=0.45, metallic=0.20)
+    glass = piece.material("news-glass", None, colour=[0.16, 0.18, 0.20, 1.0], roughness=0.20, metallic=0.10)
+    leg = piece.material("news-leg", None, colour=[0.035, 0.035, 0.038, 1.0], roughness=0.60, metallic=0.15)
+    for lx in (-0.19, 0.19):
+        for lz in (-0.15, 0.15):
+            piece.box((lx - 0.018, 0.0, lz - 0.018), (lx + 0.018, 0.12, lz + 0.018), leg, uv_scale=0.2)
+    piece.box((-0.225, 0.12, -0.19), (0.225, 1.00, 0.19), body, uv_scale=0.5)
+    piece.box((-0.225, 1.00, -0.19), (0.225, 1.07, 0.19), body, uv_scale=0.5)
+    piece.box((-0.155, 0.62, 0.19), (0.155, 0.92, 0.205), glass, uv_scale=0.3)
+    written.append(piece.save(os.path.join(OUT_DIR, "news-box.glb")))
+
+    # Signpost: a pole with a parking plate and a street blade on it.
+    piece = Piece()
+    pole = piece.material("sign-pole", None, colour=[0.30, 0.31, 0.32, 1.0], roughness=0.38, metallic=0.55)
+    plate = piece.material("sign-plate", None, colour=[0.62, 0.63, 0.60, 1.0], roughness=0.40, metallic=0.15)
+    plate2 = piece.material("sign-plate-2", None, colour=[0.055, 0.115, 0.28, 1.0], roughness=0.40, metallic=0.15)
+    _post(piece, pole, 0.0, 0.0, 0.030, 0.030, 0.0, 2.85, uv=0.3)
+    piece.box((-0.15, 2.10, -0.012), (0.15, 2.52, 0.012), plate, uv_scale=0.3)
+    piece.box((-0.15, 2.52, -0.012), (0.15, 2.66, 0.012), plate, uv_scale=0.3)
+    piece.box((-0.38, 2.70, -0.010), (0.38, 2.88, 0.010), plate2, uv_scale=0.3)
+    written.append(piece.save(os.path.join(OUT_DIR, "signpost.glb")))
+
+    return written
+
+
 def party_wall(height=12.0, name="party-wall.glb"):
     """A plain brick party wall: the end of a terrace, so a cut end of a scan or
     a row of buildings reads as a wall instead of a shell."""
@@ -598,4 +698,6 @@ if __name__ == "__main__":
                   zebra, stop_bar, drain, american_lamp, contact_shadow, party_wall,
                   lambda: party_wall(4.2, "party-wall-4.glb")):
         print("wrote", os.path.relpath(maker(), ROOT))
+    for path in furniture():
+        print("wrote", os.path.relpath(path, ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

@@ -233,6 +233,32 @@ model scenes/street/contact-shadow.glb at -4.42 0 27.5 rot 0 scale 1.05
 model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.32
 # END VEHICLES
 
+# BEGIN FURNITURE
+# The small things a pavement has. Every dimension is the real one: a meter head
+# at 1.25 m, a bollard at 0.9 m, a rack hoop at 0.85 m, a news box at 1.07 m.
+# They are what carries a person's scale without a person in the frame, and they
+# sit at the kerb where the eye tracks the edge of the pavement.
+model scenes/street/parking-meter.glb at 6.02 0.15 12.0 rot -90
+model scenes/street/parking-meter.glb at 6.02 0.15 20.5 rot -90
+model scenes/street/parking-meter.glb at 6.02 0.15 29.0 rot -90
+model scenes/street/parking-meter.glb at -6.02 0.15 16.0 rot 90
+model scenes/street/parking-meter.glb at -6.02 0.15 36.0 rot 90
+model scenes/street/litter-bin.glb at 6.15 0.15 24.0 rot 0
+model scenes/street/litter-bin.glb at -6.15 0.15 44.0 rot 0
+model scenes/street/litter-bin.glb at 6.15 0.15 62.0 rot 0
+model scenes/street/bollard.glb at 5.95 0.15 8.6 rot 0
+model scenes/street/bollard.glb at 5.95 0.15 10.1 rot 0
+model scenes/street/bollard.glb at 5.95 0.15 11.6 rot 0
+model scenes/street/bollard.glb at -5.95 0.15 7.0 rot 0
+model scenes/street/bollard.glb at -5.95 0.15 8.5 rot 0
+model scenes/street/bollard.glb at -5.95 0.15 10.0 rot 0
+model scenes/street/bike-rack.glb at 7.30 0.15 34.5 rot 90
+model scenes/street/bike-rack.glb at 7.30 0.15 35.4 rot 90
+model scenes/street/news-box.glb at 6.35 0.15 15.6 rot -90
+model scenes/street/news-box.glb at -6.35 0.15 26.5 rot 90
+model scenes/street/signpost.glb at 6.20 0.15 21.5 rot -90
+model scenes/street/signpost.glb at -6.20 0.15 30.5 rot 90
+# END FURNITURE
 # BEGIN SHOPS
 # Real storefront parts on the shop fronts, from the library's measured props.
 model scenes/props/aircon.glb at 8.96 4.20 10.10 rot -90
