@@ -62,6 +62,31 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
     return true;
 }
 
+Mesh::Mesh(Mesh&& other) noexcept
+    : vao_(other.vao_), ibo_(other.ibo_), count_(other.count_), indexed_(other.indexed_),
+      indexType_(other.indexType_), hasUv1_(other.hasUv1_) {
+    other.vao_ = 0;
+    other.ibo_ = 0;
+    other.count_ = 0;
+    other.indexed_ = false;
+}
+
+Mesh& Mesh::operator=(Mesh&& other) noexcept {
+    if (this == &other) return *this;
+    Destroy();
+    vao_ = other.vao_;
+    ibo_ = other.ibo_;
+    count_ = other.count_;
+    indexed_ = other.indexed_;
+    indexType_ = other.indexType_;
+    hasUv1_ = other.hasUv1_;
+    other.vao_ = 0;
+    other.ibo_ = 0;
+    other.count_ = 0;
+    other.indexed_ = false;
+    return *this;
+}
+
 void Mesh::Destroy() {
     if (ibo_ != 0) { glDeleteBuffers(1, &ibo_); ibo_ = 0; }
     if (vao_ != 0) { glDeleteVertexArrays(1, &vao_); vao_ = 0; }

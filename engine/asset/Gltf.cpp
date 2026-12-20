@@ -118,9 +118,18 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
 
     // Anything the file says it requires and we do not implement is a hard stop:
     // drawing a Draco mesh as garbage would be worse than refusing it.
+    // The extensions this loader actually implements. A file that requires one of
+    // these loads; requiring anything else is still a hard stop, because drawing a
+    // Draco mesh as garbage is worse than refusing it.
+    static const char* const kSupportedExtensions[] = {"KHR_materials_unlit"};
     if (const json::Value* required = doc.Find("extensionsRequired")) {
         for (size_t i = 0; i < required->Size(); ++i) {
-            return Fail("the file requires the unsupported extension '" + (*required)[i].String() + "'", error);
+            const std::string name = (*required)[i].String();
+            bool supported = false;
+            for (const char* candidate : kSupportedExtensions) {
+                if (name == candidate) { supported = true; break; }
+            }
+            if (!supported) return Fail("the file requires the unsupported extension '" + name + "'", error);
         }
     }
 

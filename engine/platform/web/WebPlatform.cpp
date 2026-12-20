@@ -123,6 +123,14 @@ void WebPlatform::Shutdown() {}
 
 double WebPlatform::TimeSeconds() const { return NowSeconds(); }
 
+const Input& WebPlatform::GetInput() const {
+    frameInput_ = input_;
+    input_.lookDeltaX = 0.0f;
+    input_.lookDeltaY = 0.0f;
+    input_.recenter = false;
+    return frameInput_;
+}
+
 void WebPlatform::PushLook(float deltaX, float deltaY) {
     input_.lookDeltaX += deltaX;
     input_.lookDeltaY += deltaY;

@@ -16,6 +16,14 @@ public:
     }
     ~VertexBuffer();
 
+    // These own GL handles. A copy would be two objects destroying one buffer, so
+    // copying is deleted and moving transfers ownership; a std::vector of them can
+    // still grow without freeing what it moved from.
+    VertexBuffer(const VertexBuffer&) = delete;
+    VertexBuffer& operator=(const VertexBuffer&) = delete;
+    VertexBuffer(VertexBuffer&& other) noexcept;
+    VertexBuffer& operator=(VertexBuffer&& other) noexcept;
+
     bool Upload(const VertexSet& set, const IndexSet* indicesForNormals, std::string* error);
     void Destroy();
 

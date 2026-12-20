@@ -11,6 +11,14 @@ public:
     Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false) {}
     ~Mesh();
 
+    // These own GL handles. A copy would be two objects destroying one buffer, so
+    // copying is deleted and moving transfers ownership; a std::vector of them can
+    // still grow without freeing what it moved from.
+    Mesh(const Mesh&) = delete;
+    Mesh& operator=(const Mesh&) = delete;
+    Mesh(Mesh&& other) noexcept;
+    Mesh& operator=(Mesh&& other) noexcept;
+
     bool Build(const VertexBuffer& vertices, const IndexSet* indices);
     void Destroy();
     void Draw() const;

@@ -150,6 +150,32 @@ bool VertexBuffer::Upload(const VertexSet& set, const IndexSet* indicesForNormal
     return true;
 }
 
+VertexBuffer::VertexBuffer(VertexBuffer&& other) noexcept
+    : position_(other.position_), normal_(other.normal_), uv_(other.uv_), uv1_(other.uv1_),
+      count_(other.count_), hasUv_(other.hasUv_), hasUv1_(other.hasUv1_) {
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+    other.count_ = 0;
+    other.hasUv_ = false;
+    other.hasUv1_ = false;
+}
+
+VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
+    if (this == &other) return *this;
+    Destroy();
+    position_ = other.position_;
+    normal_ = other.normal_;
+    uv_ = other.uv_;
+    uv1_ = other.uv1_;
+    count_ = other.count_;
+    hasUv_ = other.hasUv_;
+    hasUv1_ = other.hasUv1_;
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+    other.count_ = 0;
+    other.hasUv_ = false;
+    other.hasUv1_ = false;
+    return *this;
+}
+
 void VertexBuffer::Destroy() {
     if (position_ != 0) { glDeleteBuffers(1, &position_); position_ = 0; }
     if (normal_ != 0) { glDeleteBuffers(1, &normal_); normal_ = 0; }
