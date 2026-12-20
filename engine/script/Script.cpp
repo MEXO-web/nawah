@@ -163,6 +163,44 @@ int l_model_set_mode(lua_State* L) {
     return 1;
 }
 
+// player.enable(x, y, z): put the walker down with its feet there.
+int l_player_enable(lua_State* L) {
+    const double x = luaL_checknumber(L, 1);
+    const double y = luaL_checknumber(L, 2);
+    const double z = luaL_checknumber(L, 3);
+    if (g_context != nullptr && g_context->walkerEnable != nullptr) g_context->walkerEnable(x, y, z);
+    return 0;
+}
+
+// player.drive(dx, dz): metres per second in world axes. The walker keeps
+// walking at that speed until it is changed or blocked.
+int l_player_drive(lua_State* L) {
+    const double dx = luaL_optnumber(L, 1, 0.0);
+    const double dz = luaL_optnumber(L, 2, 0.0);
+    if (g_context != nullptr && g_context->walkerDrive != nullptr) g_context->walkerDrive(dx, dz);
+    return 0;
+}
+
+// player.position() -> x, y, z of the feet, and whether it is on the ground.
+int l_player_position(lua_State* L) {
+    if (g_context == nullptr || g_context->walkerPosition == nullptr) return 0;
+    double x = 0.0, y = 0.0, z = 0.0;
+    g_context->walkerPosition(&x, &y, &z);
+    lua_pushnumber(L, x); lua_pushnumber(L, y); lua_pushnumber(L, z);
+    lua_pushboolean(L, g_context->walkerGrounded != nullptr && g_context->walkerGrounded());
+    return 4;
+}
+
+// collide.box(x0,y0,z0,x1,y1,z1) -> how many placed instances it overlaps.
+// Ghosts are not among them: they are not there for anything that asks.
+int l_collide_box(lua_State* L) {
+    const double x0 = luaL_checknumber(L, 1), y0 = luaL_checknumber(L, 2), z0 = luaL_checknumber(L, 3);
+    const double x1 = luaL_checknumber(L, 4), y1 = luaL_checknumber(L, 5), z1 = luaL_checknumber(L, 6);
+    if (g_context == nullptr || g_context->overlapCount == nullptr) { lua_pushnumber(L, 0); return 1; }
+    lua_pushnumber(L, g_context->overlapCount(x0, y0, z0, x1, y1, z1));
+    return 1;
+}
+
 void RegisterFunction(lua_State* L, const char* name, lua_CFunction function) {
     lua_pushcfunction(L, function);
     lua_setglobal(L, name);
@@ -301,6 +339,14 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "model", "bounds", l_model_bounds);
     RegisterTableFunction(L, "model", "mode", l_model_mode);
     RegisterTableFunction(L, "model", "setMode", l_model_set_mode);
+
+    lua_newtable(L); lua_setglobal(L, "player");
+    RegisterTableFunction(L, "player", "enable", l_player_enable);
+    RegisterTableFunction(L, "player", "drive", l_player_drive);
+    RegisterTableFunction(L, "player", "position", l_player_position);
+
+    lua_newtable(L); lua_setglobal(L, "collide");
+    RegisterTableFunction(L, "collide", "box", l_collide_box);
 }
 
 } // namespace

@@ -1,0 +1,20 @@
+# The proof scene: the walker walks north into a solid building and is stopped.
+name Walker
+
+# The packed ground piece carries its own textures, so it loads in any build.
+model scenes/packed/models/ground.glb at 0 0 0
+
+# A building across the path, solid: the walker must stop at it.
+model scenes/packed/models/b02-stone.glb at 0 0 110 name wall-solid mode solid
+
+camera.position 0 1.65 92
+camera.target 0 1.2 110
+camera.fov 62
+
+light.direction 0.35 -0.55 -0.76
+light.intensity 3.2
+sky.zenith 0.05 0.14 0.38
+sky.horizon 0.45 0.55 0.66
+sky.ground 0.10 0.10 0.10
+
+script tests/scripts/walker.lua

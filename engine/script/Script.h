@@ -38,6 +38,13 @@ public:
         const char* (*nodeMode)(const char* name) = nullptr;
         bool (*setNodeMode)(const char* name, const char* mode) = nullptr;
         const char* (*nodeError)() = nullptr;
+        // The walker and the collision query. The engine owns them; the script
+        // layer only asks, so a script cannot reach into the scene's storage.
+        void (*walkerEnable)(double x, double y, double z) = nullptr;
+        void (*walkerDrive)(double dx, double dz) = nullptr;
+        void (*walkerPosition)(double* x, double* y, double* z) = nullptr;
+        bool (*walkerGrounded)() = nullptr;
+        int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 
     ScriptHost() : state_(nullptr), active_(false), failed_(false) {}
