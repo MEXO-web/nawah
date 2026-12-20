@@ -109,6 +109,210 @@ void RebuildNodeMatrix(SceneNode& node) {
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
 }
 
+// ---- collision and the walker ----------------------------------------------
+//
+// Boxes, not triangles: a placed instance collides as the model's own bounds
+// after its transform, which is what keeps a scaled or rotated model from
+// colliding as if it were the file at unit scale. A ghost is left out of every
+// query here, not just the walker's, because an instance that is not there must
+// not be there for anything that asks.
+
+struct Walker {
+    bool enabled = false;
+    nawah::Vec3 feet;
+    float radius = 0.35f;
+    float height = 1.75f;
+    float eye = 1.65f;
+    float stepHeight = 0.32f;
+    float vy = 0.0f;
+    bool grounded = false;
+    float driveX = 0.0f;   // metres per second in world axes
+    float driveZ = 0.0f;
+    double accumulator = 0.0;
+    int steps = 0;         // fixed steps taken, for the log
+};
+Walker g_walker;
+
+bool NodeWorldBox(const SceneNode& node, nawah::Vec3* low, nawah::Vec3* high) {
+    if (node.model == nullptr) return false;
+    const nawah::Vec3 lo = node.model->BoundsMin();
+    const nawah::Vec3 hi = node.model->BoundsMax();
+    nawah::Vec3 l(1e30f, 1e30f, 1e30f);
+    nawah::Vec3 h(-1e30f, -1e30f, -1e30f);
+    for (int corner = 0; corner < 8; ++corner) {
+        const nawah::Vec3 point((corner & 1) ? hi.x : lo.x,
+                                (corner & 2) ? hi.y : lo.y,
+                                (corner & 4) ? hi.z : lo.z);
+        const nawah::Vec3 world = node.matrix.TransformPoint(point);
+        l.x = std::min(l.x, world.x); h.x = std::max(h.x, world.x);
+        l.y = std::min(l.y, world.y); h.y = std::max(h.y, world.y);
+        l.z = std::min(l.z, world.z); h.z = std::max(h.z, world.z);
+    }
+    // A plane model (a ground tile, a road slab) has no thickness, and a box with
+    // no thickness is a knife edge for every overlap test downstream. Give it a
+    // real slab so the degenerate case is never load-bearing: the top stays where
+    // the surface is and the solid part goes downwards.
+    if (h.y - l.y < 0.01f) l.y = h.y - 0.5f;
+    *low = l;
+    *high = h;
+    return true;
+}
+
+bool BoxesOverlap(const nawah::Vec3& aLow, const nawah::Vec3& aHigh,
+                  const nawah::Vec3& bLow, const nawah::Vec3& bHigh) {
+    return !(aHigh.x <= bLow.x || aLow.x >= bHigh.x ||
+             aHigh.y <= bLow.y || aLow.y >= bHigh.y ||
+             aHigh.z <= bLow.z || aLow.z >= bHigh.z);
+}
+
+// Every placed instance a box overlaps, ghost instances left out.
+int CollectOverlaps(const nawah::Vec3& low, const nawah::Vec3& high, std::vector<std::string>* names) {
+    int count = 0;
+    for (const SceneNode& node : g_nodes) {
+        if (node.placement.mode == "ghost") continue;
+        nawah::Vec3 nlow, nhigh;
+        if (!NodeWorldBox(node, &nlow, &nhigh)) continue;
+        if (!BoxesOverlap(low, high, nlow, nhigh)) continue;
+        if (names != nullptr) names->push_back(node.name);
+        ++count;
+    }
+    return count;
+}
+
+void WalkerBody(const nawah::Vec3& feet, nawah::Vec3* low, nawah::Vec3* high) {
+    *low = nawah::Vec3(feet.x - g_walker.radius, feet.y, feet.z - g_walker.radius);
+    *high = nawah::Vec3(feet.x + g_walker.radius, feet.y + g_walker.height, feet.z + g_walker.radius);
+}
+
+bool WalkerBlocked(const nawah::Vec3& feet) {
+    nawah::Vec3 low, high;
+    WalkerBody(feet, &low, &high);
+    return CollectOverlaps(low, high, nullptr) > 0;
+}
+
+// The top of the highest floor under this body, or a very low number when there
+// is nothing to stand on. Used to land exactly on a surface instead of sinking
+// into it until the next step pushes the body back out.
+float FloorUnder(const nawah::Vec3& feet, float reach) {
+    nawah::Vec3 low, high;
+    WalkerBody(feet, &low, &high);
+    low.y -= reach;
+    float top = -1.0e30f;
+    int boxesSeen = 0;
+    static int callNo = 0;
+    const int thisCall = ++callNo;
+    for (const SceneNode& node : g_nodes) {
+        if (node.placement.mode == "ghost") continue;
+        ++boxesSeen;
+        nawah::Vec3 nlow, nhigh;
+        const bool haveBox = NodeWorldBox(node, &nlow, &nhigh);
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   node '%s' model %p box %d -> %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
+                         node.name.c_str(), static_cast<const void*>(node.model), haveBox ? 1 : 0,
+                         static_cast<double>(nlow.x), static_cast<double>(nlow.y), static_cast<double>(nlow.z),
+                         static_cast<double>(nhigh.x), static_cast<double>(nhigh.y), static_cast<double>(nhigh.z));
+        }
+        if (!haveBox) continue;
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   call %d xz '%s' walker x %.2f..%.2f z %.2f..%.2f  node x %.2f..%.2f z %.2f..%.2f\n",
+                         thisCall, node.name.c_str(), static_cast<double>(low.x), static_cast<double>(high.x),
+                         static_cast<double>(low.z), static_cast<double>(high.z),
+                         static_cast<double>(nlow.x), static_cast<double>(nhigh.x),
+                         static_cast<double>(nlow.z), static_cast<double>(nhigh.z));
+        }
+        const bool sepX = (high.x <= nlow.x) || (low.x >= nhigh.x);
+        const bool sepZ = (high.z <= nlow.z) || (low.z >= nhigh.z);
+        const bool xzOverlap = !sepX && !sepZ;
+        if (!xzOverlap) continue;
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.06f && feet.y > -0.02f) {
+            std::fprintf(stderr, "nawah:   call %d cand '%s' nlow.y %.3f nhigh.y %.3f feet.y %.3f reach %.3f xz-overlap %d\n",
+                         thisCall, node.name.c_str(), static_cast<double>(nlow.y), static_cast<double>(nhigh.y),
+                         static_cast<double>(feet.y), static_cast<double>(reach),
+                         xzOverlap ? 1 : 0);
+        }
+        if (nhigh.y > feet.y + 0.001f) continue;      // above the feet: a ceiling, not a floor
+        if (nhigh.y < feet.y - reach) continue;       // out of reach
+        top = std::max(top, nhigh.y);
+    }
+    if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && feet.y < 0.3f && feet.y > -0.3f) {
+        std::fprintf(stderr, "nawah: call %d FloorUnder feet %.3f reach %.3f -> %.3f (%d node(s), %d with box)\n",
+                     thisCall, static_cast<double>(feet.y), static_cast<double>(reach), static_cast<double>(top),
+                     static_cast<int>(g_nodes.size()), boxesSeen);
+    }
+    return top;
+}
+
+// One fixed step. Fixed, because a slow frame must not let the body cross a wall
+// in a single move: at 120 Hz a walking body moves under a centimetre a step,
+// far less than its own radius.
+void WalkerStep(float dt) {
+    ++g_walker.steps;
+    const nawah::Vec3 start = g_walker.feet;
+
+    // Horizontal, one axis at a time, so a wall stops the body but does not stop
+    // the other axis: that is what makes sliding along a wall work.
+    nawah::Vec3 next = start;
+    next.x += g_walker.driveX * dt;
+    if (WalkerBlocked(next)) {
+        // A kerb is a step, not a wall: try again from a step higher, and keep it
+        // only if there is something to land on within that height.
+        nawah::Vec3 lifted = next;
+        lifted.y += g_walker.stepHeight;
+        if (g_walker.grounded && !WalkerBlocked(lifted)) {
+            next = lifted;
+            g_walker.feet = next;
+        } else {
+            next.x = start.x;
+        }
+    }
+    next.z += g_walker.driveZ * dt;
+    if (WalkerBlocked(next)) {
+        nawah::Vec3 lifted = next;
+        lifted.y += g_walker.stepHeight;
+        if (g_walker.grounded && !WalkerBlocked(lifted)) {
+            next = lifted;
+        } else {
+            next.z = start.z;
+        }
+    }
+
+    // Vertical: gravity, then a swept test against floors. A swept test, not an
+    // overlap test: a body falling at 20 m/s covers 17 cm in a fixed step, which
+    // is more than a road slab is thick, and an overlap test would step straight
+    // through the ground.
+    g_walker.vy -= 9.81f * dt;
+    if (g_walker.vy < -40.0f) g_walker.vy = -40.0f;
+    const float dy = g_walker.vy * dt;
+    nawah::Vec3 falling = next;
+    falling.y += dy;
+    if (dy <= 0.0f) {
+        const float top = FloorUnder(next, -dy + 0.05f);
+        if (std::getenv("NAWAH_WALK_DEBUG") != nullptr && next.y < 0.15f && next.y > -0.2f) {
+            std::fprintf(stderr, "nawah: landing test feet %.3f dy %.3f top %.3f -> %s\n",
+                         static_cast<double>(next.y), static_cast<double>(dy), static_cast<double>(top),
+                         (top > -1.0e29f && falling.y <= top) ? "LAND" : "no");
+        }
+        if (top > -1.0e29f && falling.y <= top) {
+            falling.y = top;
+            g_walker.vy = 0.0f;
+            g_walker.grounded = true;
+        } else {
+            g_walker.grounded = false;
+        }
+    } else if (WalkerBlocked(falling)) {
+        falling.y = next.y;       // head hit a ceiling
+        g_walker.vy = 0.0f;
+    }
+    g_walker.feet = falling;
+
+    // Standing on nothing within a step: fall, rather than hover.
+    if (g_walker.grounded && g_walker.vy == 0.0f) {
+        const float top = FloorUnder(g_walker.feet, 0.06f);
+        if (top <= -1.0e29f) g_walker.grounded = false;
+        else g_walker.feet.y = top;
+    }
+}
+
 // The shadow volume is fitted to the placed bounds, so a piece that moves has to
 // move the bounds with it or it walks out of its own shadow.
 void UpdateNodeBounds() {
@@ -437,6 +641,17 @@ int RunEngine(nawah::Platform& platform) {
             node.name = placement.name;
         }
         g_nodes.push_back(node);
+    {
+        nawah::Vec3 low, high;
+        if (NodeWorldBox(g_nodes.back(), &low, &high)) {
+            std::fprintf(stderr, "nawah: node '%s' box %.1f %.1f %.1f .. %.1f %.1f %.1f mode %s\n",
+                         g_nodes.back().name.c_str(), static_cast<double>(low.x), static_cast<double>(low.y),
+                         static_cast<double>(low.z), static_cast<double>(high.x), static_cast<double>(high.y),
+                         static_cast<double>(high.z), g_nodes.back().placement.mode.c_str());
+        } else {
+            std::fprintf(stderr, "nawah: node '%s' has no box\n", g_nodes.back().name.c_str());
+        }
+    }
     }
 
     // One block, once, at the end of the load: what is missing, where each file was
@@ -621,6 +836,26 @@ int RunEngine(nawah::Platform& platform) {
             return SetNodeModeByName(std::string(name != nullptr ? name : ""), mode) != 0;
         };
         scriptContext.nodeError = []() -> const char* { return g_nodeError.c_str(); };
+        scriptContext.walkerEnable = [](double x, double y, double z) {
+            g_walker.enabled = true;
+            g_walker.feet = nawah::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+            g_walker.vy = 0.0f;
+            g_walker.grounded = false;
+            g_walker.accumulator = 0.0;
+        };
+        scriptContext.walkerDrive = [](double dx, double dz) {
+            g_walker.driveX = static_cast<float>(dx);
+            g_walker.driveZ = static_cast<float>(dz);
+        };
+        scriptContext.walkerPosition = [](double* x, double* y, double* z) {
+            *x = g_walker.feet.x; *y = g_walker.feet.y; *z = g_walker.feet.z;
+        };
+        scriptContext.walkerGrounded = []() -> bool { return g_walker.grounded; };
+        scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
+            return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
+                                   nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),
+                                   nullptr);
+        };
         script.SetContext(scriptContext);
         if (!script.Load(platform, description.scriptPath, &error)) {
             // A broken script is a warning, not a crash: the scene still renders.
@@ -679,6 +914,21 @@ int RunEngine(nawah::Platform& platform) {
         scene.GetCamera().SetAspect(height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f);
 
         if (script.Active()) script.Update(dt);
+
+        if (g_walker.enabled) {
+            // Fixed timestep, with a cap on how much of a stall one frame may
+            // replay: a two-second hitch must not turn into a two-second fall.
+            const double fixedStep = 1.0 / 120.0;
+            g_walker.accumulator += dt;
+            if (g_walker.accumulator > 0.25) g_walker.accumulator = 0.25;
+            while (g_walker.accumulator >= fixedStep) {
+                WalkerStep(static_cast<float>(fixedStep));
+                g_walker.accumulator -= fixedStep;
+            }
+            scene.GetCamera().SetPosition(nawah::Vec3(g_walker.feet.x,
+                                                      g_walker.feet.y + g_walker.eye,
+                                                      g_walker.feet.z));
+        }
 
         if (!moveSpec.empty() && renderedFrames == moveAtFrame) {
             std::string moveName;
@@ -763,6 +1013,23 @@ int RunEngine(nawah::Platform& platform) {
                          frameStats.distantDraws, frameStats.culledDraws,
                          frameStats.mainDraws, frameStats.mainTriangles, frameStats.shadowDraws,
                          frameStats.shadowTriangles, frameStats.skyDraws, frameStats.aoPasses);
+            if (g_walker.enabled && std::getenv("NAWAH_WALK_DEBUG") != nullptr && g_walker.steps < 2) {
+                for (const SceneNode& node : g_nodes) {
+                    nawah::Vec3 low, high;
+                    if (!NodeWorldBox(node, &low, &high)) continue;
+                    std::fprintf(stderr, "nawah: node '%s' box %.2f %.2f %.2f .. %.2f %.2f %.2f mode %s\n",
+                                 node.name.c_str(), static_cast<double>(low.x), static_cast<double>(low.y),
+                                 static_cast<double>(low.z), static_cast<double>(high.x),
+                                 static_cast<double>(high.y), static_cast<double>(high.z),
+                                 node.placement.mode.c_str());
+                }
+            }
+            if (g_walker.enabled) {
+                std::fprintf(stderr, "nawah: walker at %.2f %.2f %.2f (%s), %d fixed step(s)\n",
+                             static_cast<double>(g_walker.feet.x), static_cast<double>(g_walker.feet.y),
+                             static_cast<double>(g_walker.feet.z),
+                             g_walker.grounded ? "grounded" : "in the air", g_walker.steps);
+            }
             fpsFrames = 0;
             fpsWindowStart = std::chrono::steady_clock::now();
         }
@@ -868,6 +1135,36 @@ EMSCRIPTEN_KEEPALIVE const char* NawahNodeMode(const char* name) {
     }
     g_nodeError.clear();
     return g_nodes[static_cast<size_t>(index)].placement.mode.c_str();
+}
+
+// The walker: place it, drive it, ask where it is. The page and the editor use
+// these; the demo scene drives it from Lua.
+EMSCRIPTEN_KEEPALIVE int NawahWalkerEnable(double x, double y, double z) {
+    g_walker.enabled = true;
+    g_walker.feet = nawah::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+    g_walker.vy = 0.0f;
+    g_walker.grounded = false;
+    g_walker.accumulator = 0.0;
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahWalkerDrive(double dx, double dz) {
+    g_walker.driveX = static_cast<float>(dx);
+    g_walker.driveZ = static_cast<float>(dz);
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE double NawahWalkerX() { return static_cast<double>(g_walker.feet.x); }
+EMSCRIPTEN_KEEPALIVE double NawahWalkerY() { return static_cast<double>(g_walker.feet.y); }
+EMSCRIPTEN_KEEPALIVE double NawahWalkerZ() { return static_cast<double>(g_walker.feet.z); }
+EMSCRIPTEN_KEEPALIVE int NawahWalkerGrounded() { return g_walker.grounded ? 1 : 0; }
+
+// How many placed instances a box overlaps, ghosts left out, and their names.
+EMSCRIPTEN_KEEPALIVE int NawahOverlapBox(double x0, double y0, double z0, double x1, double y1, double z1) {
+    std::vector<std::string> names;
+    return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
+                           nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),
+                           &names);
 }
 
 EMSCRIPTEN_KEEPALIVE const char* NawahLastNodeError() { return g_nodeError.c_str(); }
