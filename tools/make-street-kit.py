@@ -454,10 +454,13 @@ def scene():
 if __name__ == "__main__":
     for maker in (road_straight, kerb_pavement,
                   lambda: kerb_pavement(11.0, "kerb-pavement-11.glb"),
+                  lambda: kerb_pavement(14.0, "kerb-pavement-14.glb"),
                   junction, centre_markings,
                   lambda: centre_markings(11.0, "markings-centre-11.glb"),
+                  lambda: centre_markings(14.0, "markings-centre-14.glb"),
                   edge_markings,
                   lambda: edge_markings(11.0, "markings-edge-11.glb"),
+                  lambda: edge_markings(14.0, "markings-edge-14.glb"),
                   zebra, stop_bar, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))
