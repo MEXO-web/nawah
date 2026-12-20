@@ -25,6 +25,20 @@ public:
 
     const std::vector<DrawCall>& DrawCalls() const { return drawCalls_; }
     const Mesh& MeshAt(int index) const { return meshes_[static_cast<size_t>(index)]; }
+
+    // Distance LOD. Level 0 is the file as it was written; level 1 is a
+    // decimated copy built here at load time, so any model gets a second level
+    // without the artist having to supply one. A primitive that was too small
+    // to collapse has no level 1 and falls back to the full mesh.
+    const Mesh& MeshAt(int index, int level) const;
+    int Levels() const { return lodMeshes_.empty() ? 1 : 2; }
+    long LodTriangleCount(int level) const;
+
+    // Size of the model in its own space: the LOD distances are a multiple of
+    // this, so a tree and a city block get different thresholds from their own
+    // size rather than from one number picked for the whole scene.
+    Vec3 LocalCenter() const { return (boundsMin_ + boundsMax_) * 0.5f; }
+    float Radius() const { return Length((boundsMax_ - boundsMin_) * 0.5f); }
     const std::vector<Material>& Materials() const { return materials_; }
     const std::vector<Texture>& Textures() const { return textures_; }
     const Vec3& BoundsMin() const { return boundsMin_; }
@@ -49,6 +63,9 @@ private:
     std::vector<Material> materials_;
     std::vector<Texture> textures_;
     std::vector<DrawCall> drawCalls_;
+    std::vector<Mesh> lodMeshes_;   // level 1, one per primitive; empty Count() means none
+    std::vector<VertexBuffer> lodVertexBuffers_;
+    long lodTriangles_ = 0;
     Mat4 placement_;
 
     Vec3 boundsMin_;

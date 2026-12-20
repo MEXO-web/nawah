@@ -36,6 +36,10 @@ struct SceneDescription {
     Vec3 cameraTarget = Vec3(0.0f, 0.0f, 0.0f);
     float cameraFovDegrees = 55.0f;
     int maxTextureSize = 0;    // 0 keeps the file's own texture size
+    // Distance LOD, as a multiple of each model's own radius. 0 keeps the
+    // engine defaults (6 and 20), so a scene that says nothing still gets them.
+    float lodNearScale = 0.0f;
+    float lodFarScale = 0.0f;
     bool hasCamera = false;      // false: frame the model's bounds instead
 
     DirectionalLight light;

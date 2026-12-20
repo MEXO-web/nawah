@@ -421,9 +421,12 @@ void Renderer::BeginFrame(int width, int height) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     stats_.drawCalls = 0;
     stats_.triangles = 0;
+    stats_.distantDraws = 0;
+    stats_.culledDraws = 0;
 }
 
-void Renderer::RenderShadowMap(const std::vector<Model*>& models, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
+void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+                               const Vec3& boundsMin, const Vec3& boundsMax) {
     const Vec3 center = (boundsMin + boundsMax) * 0.5f;
     const Vec3 extent = (boundsMax - boundsMin) * 0.5f;
     const float radius = Length(extent);
@@ -459,6 +462,16 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Directio
     for (const Model* model : models) {
         if (model == nullptr) continue;
         for (const DrawCall& call : model->DrawCalls()) {
+            const Mat4 world = model->Placement() * call.world;
+
+            // The shadow map follows the camera's level choice: a tree 200 m out
+            // casts the shadow of its decimated mesh, and one past the far
+            // distance casts none.
+            const Vec3 center = world.TransformPoint(model->LocalCenter());
+            const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+            const int level = LevelFor(*model, center, camera.Position(), worldScale);
+            if (level == 2) continue;
+
             const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
                                      ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;
             const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
@@ -470,8 +483,8 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Directio
             shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
             shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
 
-            shadowShader_.SetMat4("uModel", model->Placement() * call.world);
-            model->MeshAt(call.mesh).Draw();
+            shadowShader_.SetMat4("uModel", world);
+            model->MeshAt(call.mesh, level).Draw();
         }
     }
 
@@ -503,6 +516,16 @@ void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLi
     glEnable(GL_CULL_FACE);
 }
 
+int Renderer::LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const {
+    if (model.Levels() < 2) return 0;   // one level: nothing to swap to
+    // What matters is the size on screen, so a tree the scene scaled up swaps
+    // later than the same tree at unit scale.
+    const float radius = model.Radius() * (worldScale > 0.0f ? worldScale : 1.0f);
+    const float distance = Length(center - eye);
+    if (distance > radius * lodFarScale_) return 2;   // too far to be worth a draw
+    return distance > radius * lodNearScale_ ? 1 : 0;
+}
+
 void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
                           const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
     bool anyGeometry = false;
@@ -511,7 +534,7 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
     }
     if (!anyGeometry) return;
 
-    RenderShadowMap(models, light, boundsMin, boundsMax);
+    RenderShadowMap(models, camera, light, boundsMin, boundsMax);
 
     meshShader_.Use();
     const Mat4 viewProjection = camera.ViewProjection();
@@ -544,6 +567,19 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
     if (modelPtr == nullptr) continue;
     const Model& model = *modelPtr;
     for (const DrawCall& call : model.DrawCalls()) {
+        const Mat4 world = model.Placement() * call.world;
+
+        // Pick the level from this draw's own distance to the camera. The model
+        // carries the size, so each one gets its own swap distances.
+        const Vec3 center = world.TransformPoint(model.LocalCenter());
+        const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+        const int level = LevelFor(model, center, camera.Position(), worldScale);
+        if (level == 2) {
+            stats_.culledDraws += 1;
+            continue;
+        }
+        if (level == 1) stats_.distantDraws += 1;
+
         const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())
                                  ? &model.Materials()[static_cast<size_t>(call.material)] : nullptr;
 
@@ -599,11 +635,10 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
             glDepthMask(GL_FALSE);
         }
         meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
-        const Mat4 world = model.Placement() * call.world;
         meshShader_.SetMat4("uModel", world);
         meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
 
-        const Mesh& mesh = model.MeshAt(call.mesh);
+        const Mesh& mesh = model.MeshAt(call.mesh, level);
         meshShader_.SetInt("uUseUv1", mesh.HasUv1() ? 1 : 0);
         if (doubleSided) glDisable(GL_CULL_FACE);
         mesh.Draw();

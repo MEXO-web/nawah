@@ -1,8 +1,179 @@
 #include "Model.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <unordered_map>
 
 namespace nawah {
+
+namespace {
+
+// A vertex set the engine owns, packed the way VertexBuffer wants it. Used by
+// the decimator, which cannot hand the GPU pointers into the file any more.
+struct PackedMesh {
+    std::vector<float> positions;
+    std::vector<float> normals;
+    std::vector<float> uvs;
+    std::vector<unsigned int> indices;
+    VertexSet set;
+    IndexSet indexSet;
+
+    void PointSetAtArrays() {
+        set.position.data = reinterpret_cast<const unsigned char*>(positions.data());
+        set.position.count = static_cast<int>(positions.size() / 3);
+        set.position.stride = static_cast<int>(sizeof(float) * 3);
+        set.normal.data = normals.empty() ? nullptr : reinterpret_cast<const unsigned char*>(normals.data());
+        set.normal.count = static_cast<int>(normals.size() / 3);
+        set.normal.stride = static_cast<int>(sizeof(float) * 3);
+        set.uv.data = uvs.empty() ? nullptr : reinterpret_cast<const unsigned char*>(uvs.data());
+        set.uv.count = static_cast<int>(uvs.size() / 2);
+        set.uv.stride = static_cast<int>(sizeof(float) * 2);
+        set.hasUv = !uvs.empty();
+        set.hasUv1 = false;
+        indexSet.data = reinterpret_cast<const unsigned char*>(indices.data());
+        indexSet.count = static_cast<int>(indices.size());
+        indexSet.componentType = GL_UNSIGNED_INT;
+    }
+};
+
+int IndexAt(const IndexSet* indices, int i) {
+    if (indices == nullptr) return i;
+    if (indices->componentType == GL_UNSIGNED_INT) return static_cast<int>(reinterpret_cast<const unsigned int*>(indices->data)[i]);
+    if (indices->componentType == GL_UNSIGNED_SHORT) return static_cast<int>(reinterpret_cast<const unsigned short*>(indices->data)[i]);
+    return static_cast<int>(indices->data[i]);
+}
+
+// Vertex clustering: snap every vertex to a cell of a grid laid over the mesh,
+// average what lands in each cell, and rebuild the triangles from the averaged
+// vertices. Degenerate triangles fall out on their own. It is the cheapest
+// decimation that works on any mesh, including the ones in this library that
+// arrived with no clean edge flow to collapse.
+bool Decimate(const VertexSet& set, const IndexSet* indices, PackedMesh* out) {
+    const int vertexCount = set.position.count;
+    const int indexCount = indices != nullptr ? indices->count : vertexCount;
+    if (vertexCount < 6 || indexCount < 12 || set.position.data == nullptr) return false;
+
+    std::vector<Vec3> positions(static_cast<size_t>(vertexCount));
+    Vec3 boundsMin(3.0e30f, 3.0e30f, 3.0e30f);
+    Vec3 boundsMax(-3.0e30f, -3.0e30f, -3.0e30f);
+    for (int i = 0; i < vertexCount; ++i) {
+        const float* p = reinterpret_cast<const float*>(set.position.data + static_cast<size_t>(i) * set.position.stride);
+        positions[static_cast<size_t>(i)] = Vec3(p[0], p[1], p[2]);
+        boundsMin.x = std::min(boundsMin.x, p[0]);
+        boundsMin.y = std::min(boundsMin.y, p[1]);
+        boundsMin.z = std::min(boundsMin.z, p[2]);
+        boundsMax.x = std::max(boundsMax.x, p[0]);
+        boundsMax.y = std::max(boundsMax.y, p[1]);
+        boundsMax.z = std::max(boundsMax.z, p[2]);
+    }
+    const Vec3 size = boundsMax - boundsMin;
+    const float longest = std::max(size.x, std::max(size.y, size.z));
+    if (!(longest > 0.0f)) return false;
+
+    // Aim for about a third of the triangles. The cube root of that target is
+    // the grid resolution along the longest axis; a mesh that is flat in one
+    // direction simply keeps a single cell there.
+    const int triangles = indexCount / 3;
+    int cells = static_cast<int>(std::ceil(std::cbrt(static_cast<double>(triangles) * 0.35)));
+    cells = std::max(2, std::min(64, cells));
+    const float cellSize = longest / static_cast<float>(cells);
+
+    const bool hasNormals = set.normal.data != nullptr && set.normal.count == vertexCount;
+    const bool hasUv = set.hasUv && set.uv.data != nullptr && set.uv.count == vertexCount;
+
+    std::unordered_map<long long, int> clusters;
+    clusters.reserve(static_cast<size_t>(vertexCount));
+    std::vector<int> vertexCluster(static_cast<size_t>(vertexCount), -1);
+    std::vector<Vec3> sumPosition;
+    std::vector<Vec3> sumNormal;
+    std::vector<float> sumUv;
+    std::vector<int> sumCount;
+
+    auto cellOf = [&](float v, float origin) {
+        int c = static_cast<int>(std::floor((v - origin) / cellSize));
+        return std::max(0, std::min(cells - 1, c));
+    };
+
+    for (int i = 0; i < vertexCount; ++i) {
+        const Vec3 p = positions[static_cast<size_t>(i)];
+        const long long key = static_cast<long long>(cellOf(p.x, boundsMin.x)) * (cells * cells)
+                            + static_cast<long long>(cellOf(p.y, boundsMin.y)) * cells
+                            + static_cast<long long>(cellOf(p.z, boundsMin.z));
+        auto found = clusters.find(key);
+        int cluster;
+        if (found == clusters.end()) {
+            cluster = static_cast<int>(sumCount.size());
+            clusters.emplace(key, cluster);
+            sumPosition.push_back(Vec3(0.0f, 0.0f, 0.0f));
+            sumNormal.push_back(Vec3(0.0f, 0.0f, 0.0f));
+            sumUv.push_back(0.0f);
+            sumUv.push_back(0.0f);
+            sumCount.push_back(0);
+        } else {
+            cluster = found->second;
+        }
+        vertexCluster[static_cast<size_t>(i)] = cluster;
+        sumPosition[static_cast<size_t>(cluster)] += p;
+        if (hasNormals) {
+            const float* n = reinterpret_cast<const float*>(set.normal.data + static_cast<size_t>(i) * set.normal.stride);
+            sumNormal[static_cast<size_t>(cluster)] += Vec3(n[0], n[1], n[2]);
+        }
+        if (hasUv) {
+            const float* uv = reinterpret_cast<const float*>(set.uv.data + static_cast<size_t>(i) * set.uv.stride);
+            sumUv[static_cast<size_t>(cluster) * 2 + 0] += uv[0];
+            sumUv[static_cast<size_t>(cluster) * 2 + 1] += uv[1];
+        }
+        sumCount[static_cast<size_t>(cluster)] += 1;
+    }
+
+    const size_t clusterCount = sumCount.size();
+    if (clusterCount >= static_cast<size_t>(vertexCount)) return false;   // nothing collapsed
+
+    out->positions.resize(clusterCount * 3);
+    out->normals.resize(hasNormals ? clusterCount * 3 : 0);
+    out->uvs.resize(hasUv ? clusterCount * 2 : 0);
+    for (size_t c = 0; c < clusterCount; ++c) {
+        const float inverse = 1.0f / static_cast<float>(sumCount[c]);
+        const Vec3 p = sumPosition[c] * inverse;
+        out->positions[c * 3 + 0] = p.x;
+        out->positions[c * 3 + 1] = p.y;
+        out->positions[c * 3 + 2] = p.z;
+        if (hasNormals) {
+            Vec3 n = sumNormal[c];
+            const float length = Length(n);
+            n = length > 1.0e-6f ? n / length : Vec3(0.0f, 1.0f, 0.0f);
+            out->normals[c * 3 + 0] = n.x;
+            out->normals[c * 3 + 1] = n.y;
+            out->normals[c * 3 + 2] = n.z;
+        }
+        if (hasUv) {
+            out->uvs[c * 2 + 0] = sumUv[c * 2 + 0] * inverse;
+            out->uvs[c * 2 + 1] = sumUv[c * 2 + 1] * inverse;
+        }
+    }
+
+    out->indices.reserve(static_cast<size_t>(indexCount));
+    for (int t = 0; t + 2 < indexCount; t += 3) {
+        const int a = IndexAt(indices, t + 0);
+        const int b = IndexAt(indices, t + 1);
+        const int c = IndexAt(indices, t + 2);
+        if (a < 0 || b < 0 || c < 0 || a >= vertexCount || b >= vertexCount || c >= vertexCount) continue;
+        const int ca = vertexCluster[static_cast<size_t>(a)];
+        const int cb = vertexCluster[static_cast<size_t>(b)];
+        const int cc = vertexCluster[static_cast<size_t>(c)];
+        if (ca == cb || cb == cc || ca == cc) continue;   // collapsed to a line or a point
+        out->indices.push_back(static_cast<unsigned int>(ca));
+        out->indices.push_back(static_cast<unsigned int>(cb));
+        out->indices.push_back(static_cast<unsigned int>(cc));
+    }
+    if (out->indices.size() < 3) return false;
+
+    out->PointSetAtArrays();
+    return true;
+}
+
+} // namespace
 
 bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* error) {
     // Vertex buffers, one per shared vertex array.
@@ -30,6 +201,31 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             return false;
         }
         triangleCount_ += static_cast<int>(meshes_[i].Count() / 3);
+    }
+
+    // The distance level: one decimated copy per primitive, built from the same
+    // CPU data the full mesh came from. A primitive that could not be collapsed
+    // keeps no level 1 and the renderer falls back to the full mesh for it.
+    lodMeshes_.resize(meshes_.size());
+    lodVertexBuffers_.resize(meshes_.size());
+    lodTriangles_ = 0;
+    int decimated = 0;
+    for (size_t i = 0; i < source.Primitives().size(); ++i) {
+        const Primitive& primitive = source.Primitives()[i];
+        if (primitive.vertexSet < 0 || static_cast<size_t>(primitive.vertexSet) >= source.VertexSets().size()) continue;
+        const VertexSet& set = source.VertexSets()[static_cast<size_t>(primitive.vertexSet)];
+        const IndexSet* indices = primitive.indexSet >= 0 ? &source.IndexSets()[static_cast<size_t>(primitive.indexSet)] : nullptr;
+
+        PackedMesh packed;
+        if (!Decimate(set, indices, &packed)) continue;
+        if (!lodVertexBuffers_[i].Upload(packed.set, &packed.indexSet, error)) continue;
+        if (!lodMeshes_[i].Build(lodVertexBuffers_[i], &packed.indexSet)) continue;
+        lodTriangles_ += static_cast<long>(lodMeshes_[i].Count() / 3);
+        ++decimated;
+    }
+    if (decimated == 0) {
+        lodMeshes_.clear();
+        lodVertexBuffers_.clear();
     }
 
     // Textures. Only base colour is colour data; normal, metallic-roughness and
@@ -69,7 +265,25 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
     std::fprintf(stderr, "nawah: uploaded %d draw(s), %d triangles, %d vertices, %d texture(s), %.1f MB of textures\n",
                  DrawCount(), triangleCount_, vertexCount_, TextureCount(),
                  static_cast<double>(TextureBytes()) / (1024.0 * 1024.0));
+    if (Levels() > 1) {
+        std::fprintf(stderr, "nawah: distance level built, %ld triangles (%.0f%% of full), model %.1f m across\n",
+                     lodTriangles_,
+                     triangleCount_ > 0 ? 100.0 * static_cast<double>(lodTriangles_) / static_cast<double>(triangleCount_) : 0.0,
+                     static_cast<double>(Radius() * 2.0f));
+    }
     return true;
+}
+
+const Mesh& Model::MeshAt(int index, int level) const {
+    if (level > 0 && static_cast<size_t>(index) < lodMeshes_.size() && lodMeshes_[static_cast<size_t>(index)].Count() > 0) {
+        return lodMeshes_[static_cast<size_t>(index)];
+    }
+    return meshes_[static_cast<size_t>(index)];
+}
+
+long Model::LodTriangleCount(int level) const {
+    if (level > 0 && Levels() > 1) return lodTriangles_;
+    return static_cast<long>(triangleCount_);
 }
 
 long Model::TextureBytes() const {
@@ -84,6 +298,11 @@ long Model::TextureBytes() const {
 }
 
 void Model::Destroy() {
+    for (Mesh& mesh : lodMeshes_) mesh.Destroy();
+    lodMeshes_.clear();
+    for (VertexBuffer& buffer : lodVertexBuffers_) buffer.Destroy();
+    lodVertexBuffers_.clear();
+    lodTriangles_ = 0;
     for (Mesh& mesh : meshes_) mesh.Destroy();
     meshes_.clear();
     for (VertexBuffer& buffer : vertexBuffers_) buffer.Destroy();

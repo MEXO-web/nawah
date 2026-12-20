@@ -33,6 +33,8 @@ public:
     struct Stats {
         int drawCalls = 0;
         int triangles = 0;
+        int distantDraws = 0;   // draws that used the decimated level
+        int culledDraws = 0;    // draws skipped because the model was too far to matter
     };
 
     Renderer() : emptyVao_(0), shadowFramebuffer_(0), shadowTexture_(0), shadowSize_(0),
@@ -57,11 +59,23 @@ public:
     // ambient; with one, ambient colour comes from the image.
     void SetEnvironment(const Environment& environment) { environment_ = environment; }
     void SetEnvironmentIntensity(float intensity) { environmentIntensity_ = intensity; }
+    // Distance LOD thresholds as a multiple of each model's own radius, so the
+    // swap distance comes from how big the model is, not from one number chosen
+    // for the whole scene. A model swaps to its decimated level past `near` and
+    // is dropped entirely past `far`.
+    void SetLodScales(float nearScale, float farScale) {
+        lodNearScale_ = nearScale > 0.0f ? nearScale : lodNearScale_;
+        lodFarScale_ = farScale > lodNearScale_ ? farScale : lodNearScale_ * 3.0f;
+    }
+    float LodNearScale() const { return lodNearScale_; }
+    float LodFarScale() const { return lodFarScale_; }
     int ShadowMapSize() const { return shadowSize_; }
 
 private:
     bool InitShadowMap(int size);
-    void RenderShadowMap(const std::vector<Model*>& models, const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
+    void RenderShadowMap(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+                         const Vec3& boundsMin, const Vec3& boundsMax);
+    int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
     Shader meshShader_;
     Shader skyShader_;
@@ -74,6 +88,8 @@ private:
     float shadowTexelWorld_;
     Environment environment_;
     float environmentIntensity_ = 1.0f;
+    float lodNearScale_ = 6.0f;
+    float lodFarScale_ = 20.0f;
     bool ready_;
     Stats stats_;
 };

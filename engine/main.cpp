@@ -175,6 +175,15 @@ int RunEngine(nawah::Platform& platform) {
     std::fprintf(stderr, "nawah: %d model(s) loaded, %d skipped\n",
                  static_cast<int>(models.size()), skipped);
 
+    // Distance LOD scales are scene values: a multiple of each model's own
+    // radius, so nothing here is one global distance.
+    if (description.lodNearScale > 0.0f || description.lodFarScale > 0.0f) {
+        renderer.SetLodScales(description.lodNearScale > 0.0f ? description.lodNearScale : 6.0f,
+                              description.lodFarScale > 0.0f ? description.lodFarScale : 20.0f);
+    }
+    std::fprintf(stderr, "nawah: distance LOD at %.1f x / %.1f x model radius\n",
+                 static_cast<double>(renderer.LodNearScale()), static_cast<double>(renderer.LodFarScale()));
+
     if (!description.environmentPath.empty()) {
         nawah::Environment environment;
         if (!environment.LoadFromHdr(platform, description.environmentPath, &error)) {
@@ -290,6 +299,10 @@ int RunEngine(nawah::Platform& platform) {
         ++fpsFrames;
         if (now - fpsWindowStart >= 0.5) {
             g_framesPerSecond = static_cast<double>(fpsFrames) / (now - fpsWindowStart);
+            const nawah::Renderer::Stats& frameStats = renderer.GetStats();
+            std::fprintf(stderr, "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n",
+                         g_framesPerSecond, frameStats.triangles, frameStats.drawCalls,
+                         frameStats.distantDraws, frameStats.culledDraws);
             fpsFrames = 0;
             fpsWindowStart = now;
         }
