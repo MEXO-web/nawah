@@ -1,0 +1,46 @@
+# The realistic street: the photographed asphalt carriageway with the kit's
+# kerbs, pavements and markings, and nothing else in it yet. Buildings,
+# trees, rubbish and cars go in as real assets land in the library, one at
+# a time, so what is here is always something that exists.
+name Street Real
+
+# Carriageway: the asphalt set, with the detail pass that breaks its tiling.
+model scenes/lib/ground.glb
+material.detail asphalt 6.0 0.45
+material.tint 0.62 0.61 0.59
+material.roughnessFloor 0.55
+
+model scenes/street/kerb-pavement-20.glb at 3.5 0 10
+model scenes/street/kerb-pavement-20.glb at -3.5 0 10 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 10
+model scenes/street/kerb-pavement-20.glb at 3.5 0 30
+model scenes/street/kerb-pavement-20.glb at -3.5 0 30 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 30
+model scenes/street/kerb-pavement-20.glb at 3.5 0 50
+model scenes/street/kerb-pavement-20.glb at -3.5 0 50 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 50
+model scenes/street/kerb-pavement-20.glb at 3.5 0 70
+model scenes/street/kerb-pavement-20.glb at -3.5 0 70 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 70
+model scenes/street/kerb-pavement-20.glb at 3.5 0 90
+model scenes/street/kerb-pavement-20.glb at -3.5 0 90 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 90
+model scenes/street/kerb-pavement-20.glb at 3.5 0 110
+model scenes/street/kerb-pavement-20.glb at -3.5 0 110 rot 180
+model scenes/street/markings-centre-20.glb at 0 0 110
+model scenes/street/drain-manhole.glb at 2.4 0 9.0
+model scenes/street/markings-zebra.glb at 0 0 7.0
+
+camera.position 0.9 1.65 -6.0
+camera.target 0.2 1.55 30
+camera.fov 58
+
+environment Assets/Library/HDRIs/urban_street_01_2k.hdr
+environment.intensity 0.75
+light.direction 0.35 -0.55 -0.76
+light.color 1.0 0.95 0.87
+light.intensity 3.2
+sky.zenith 0.05 0.14 0.38
+sky.horizon 0.45 0.55 0.66
+sky.ground 0.10 0.10 0.10
+sky.fog 0.0011
