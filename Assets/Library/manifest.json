@@ -1,10 +1,10 @@
 {
   "library": "Nawah CC0 Asset Library",
   "generated_at": "2026-12-20",
-  "item_count": 1159,
-  "file_count": 1351,
-  "total_size_bytes": 1154559325,
-  "total_size_mib": 1101.07,
+  "item_count": 1176,
+  "file_count": 1391,
+  "total_size_bytes": 1217424143,
+  "total_size_mib": 1161.03,
   "size_scope": "Sum of unique listed asset files; shared dependency files are listed once and referenced by path. Metadata files are excluded.",
   "items": [
     {
@@ -31617,6 +31617,792 @@
           "map": "NormalGL",
           "size_bytes": 2553649,
           "sha256": "d163fac0801aa15a6153a8b19de898442b849f82bd720ce1418e300fee9f2c75"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit",
+      "asset_id": "exterior_aircon_unit",
+      "kind": "model",
+      "subkind": "Storefront Parts",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 504418,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 18986,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.892698,
+          -0.320066,
+          -0.215966
+        ],
+        "max_xyz": [
+          0.907274,
+          0.607831,
+          0.158193
+        ],
+        "size_xyz": [
+          1.799971,
+          0.927897,
+          0.374159
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          1799.971342086792,
+          374.15920197963715,
+          927.8970956802368
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/exterior_aircon_unit.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 494784,
+          "sha256": "b4b9ad082bdaa8f8b437bc14d9981caeaf318334499d4bf65d616fb2ec0c5ca8"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/exterior_aircon_unit_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 9634,
+          "sha256": "3baf6dbbe3af4591b60013ebb40aa9441775b5bf7888ec820c6089c31e35acf6"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/exterior_aircon_unit.bin",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_02_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_02_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_opacity_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_opacity_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_nor_gl_2k.jpg"
+      ],
+      "notes": "Storefront-detail model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). Engine visual check: rendered at eye height after lossless preview packing; one GLTF contains the source variants.",
+      "category": "props"
+    },
+    {
+      "name": "Industrial Wall Lamp",
+      "asset_id": "industrial_wall_lamp",
+      "kind": "model",
+      "subkind": "Storefront Parts",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 147292,
+      "source_url": "https://polyhaven.com/a/industrial_wall_lamp",
+      "author": "Kuutti Siitonen (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 4446,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.136724,
+          -0.214953,
+          0.0
+        ],
+        "max_xyz": [
+          0.136737,
+          0.214953,
+          0.140378
+        ],
+        "size_xyz": [
+          0.273461,
+          0.429907,
+          0.140378
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          273.4608203172684,
+          140.37844325849136,
+          429.90660667419434
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/industrial_wall_lamp.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 141492,
+          "sha256": "d0a6a08b5e2e83ff8d6eb61bb5daa74654b4ff8d9c634348c87f83dbda4837a2"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/industrial_wall_lamp_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 5800,
+          "sha256": "8cddb3fdef56cfe8cdaa0d727933ca92b8084d2a53fc05941099e3654b5bd742"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/industrial_wall_lamp.bin",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_emissive_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_nor_gl_2k.jpg"
+      ],
+      "notes": "Storefront-detail model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). Engine visual check: rendered at eye height after lossless preview packing; one GLTF contains the source variants. The compact, dark caged fixture reads as a plausible exterior wall lamp at eye height.",
+      "category": "props"
+    },
+    {
+      "name": "Modular Metal Gutter",
+      "asset_id": "modular_metal_gutter",
+      "kind": "model",
+      "subkind": "Storefront Parts",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 490493,
+      "source_url": "https://polyhaven.com/a/modular_metal_gutter",
+      "author": "Maxim Domnin (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 16490,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.515547,
+          -0.006178,
+          -1.431622
+        ],
+        "max_xyz": [
+          1.752936,
+          1.83643,
+          0.08308
+        ],
+        "size_xyz": [
+          2.268483,
+          1.842608,
+          1.514702
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          2268.4829235076904,
+          1514.7015303373337,
+          1842.6082134246826
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/modular_metal_gutter/modular_metal_gutter.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 469948,
+          "sha256": "f0b31f937f4295182e0b0920c43d1f925d411461aa53a85d125c1c770d2eca05"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/modular_metal_gutter/modular_metal_gutter_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 20545,
+          "sha256": "63d4ca69fb111595e776f1af596e3d86999012dbe51cbea02fcd63b54b039659"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StorefrontParts/modular_metal_gutter/modular_metal_gutter.bin",
+        "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_nor_gl_2k.jpg"
+      ],
+      "notes": "Storefront-detail model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). Engine visual check: rendered at eye height after lossless preview packing; one GLTF contains the source variants. This is a modular kit of separate gutter components, not a single installed gutter run.",
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Door",
+      "asset_id": "rollershutter_door",
+      "kind": "model",
+      "subkind": "Storefront Parts",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 51570,
+      "source_url": "https://polyhaven.com/a/rollershutter_door",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 1104,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -0.54,
+          2e-06,
+          -0.001
+        ],
+        "max_xyz": [
+          2.54,
+          2.399976,
+          0.299086
+        ],
+        "size_xyz": [
+          3.08,
+          2.399973,
+          0.300086
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          3079.9999833106995,
+          300.0857066363096,
+          2399.973489344575
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/rollershutter_door.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 46192,
+          "sha256": "155cd44e199d4edd19769503c7ed22b0b4007869166d0193a7e2d5e3134dc38d"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/rollershutter_door_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 5378,
+          "sha256": "2e577ec6e0cd3535a49039f3ce5dd50e5358fe7475d77b64104a1addb886a673"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StorefrontParts/rollershutter_door/rollershutter_door.bin",
+        "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_graffiti_diff_2k.jpg"
+      ],
+      "notes": "Storefront-detail model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). Engine visual check: rendered at eye height after lossless preview packing; one GLTF contains the source variants.",
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Window 01",
+      "asset_id": "rollershutter_window_01",
+      "kind": "model",
+      "subkind": "Storefront Parts",
+      "format": "Poly Haven glTF model with 2K texture dependencies",
+      "size_bytes": 59423,
+      "source_url": "https://polyhaven.com/a/rollershutter_window_01",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 1104,
+      "lods_available": false,
+      "bounds_m": {
+        "min_xyz": [
+          -1.050001,
+          2e-06,
+          -0.001
+        ],
+        "max_xyz": [
+          4.050001,
+          1.850727,
+          0.299085
+        ],
+        "size_xyz": [
+          5.100001,
+          1.850725,
+          0.300086
+        ],
+        "unit": "metres",
+        "axis_note": "XYZ are the downloaded glTF model coordinate axes; bounds computed from mesh POSITION accessors and node transforms."
+      },
+      "source_dimensions_check": {
+        "reported_values": [
+          5100.001215934753,
+          300.0859081512317,
+          1850.7245529547163
+        ],
+        "reported_unit": "not stated in API docs",
+        "comparison_method": "reported values divided by 1000, sorted, compared to downloaded glTF XYZ extents",
+        "scaled_match_check": true
+      },
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/rollershutter_window_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 54432,
+          "sha256": "a866c874c77c0f7600cd79b0af502d5f6333257e6ee86a2f00c4752ef50e2fbb"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/rollershutter_window_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 4991,
+          "sha256": "8a00239f2677a600d707a6002c04eb3ecb66a0b441287863d6eaabc4cf9525ef"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/StorefrontParts/rollershutter_window_01/rollershutter_window_01.bin",
+        "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_arm_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_diff_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_nor_gl_2k.jpg",
+        "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_graffiti_diff_2k.jpg"
+      ],
+      "notes": "Storefront-detail model. Bounding box is measured from the downloaded 2K glTF mesh vertices after node transforms; XYZ values are metres in glTF model coordinates (Y-up). Engine visual check: rendered at eye height after lossless preview packing; one GLTF contains the source variants.",
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit 01",
+      "asset_id": "exterior_aircon_unit_01_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5561543,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2266943,
+          "sha256": "1a146357454fc143ed7e3b1443abc901d675d3dbef6b8c5afc9705d53be681a9"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1668804,
+          "sha256": "a346d5f9f6e5c130e051529811443b61af8dfd7f2391b4358931ecef29c403b8"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1625796,
+          "sha256": "f0d04099be28fe83a0c2dd9454c82838b3980520b244d25e912e5ffe56958837"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit 02",
+      "asset_id": "exterior_aircon_unit_02_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5255068,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1693105,
+          "sha256": "4817491a80bbe44a63d88d6191fe4771128b2e1bc9f772851ce61bcf1d673d49"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 3561963,
+          "sha256": "64276d1799429842b823881c557dbf0efffa784096dafd1f69be719866acc39a"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit Base",
+      "asset_id": "exterior_aircon_unit_base_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 1917797,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_01_opacity_2k.jpg",
+          "format": "JPG",
+          "map": "01_opacity",
+          "size_bytes": 919689,
+          "sha256": "38247caa9353b1875ba983702e13417732381e25cf0d9ef2945baabb938bd184"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_opacity_2k.jpg",
+          "format": "JPG",
+          "map": "rusted_02_opacity",
+          "size_bytes": 998108,
+          "sha256": "24c395f621ba1f4b8251a02afef7a58038b82c78e6cadf758d059e3d93edd8db"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit Rusted 01",
+      "asset_id": "exterior_aircon_unit_rusted_01_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 6377788,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2328077,
+          "sha256": "41763f49cc6f9dfe4ddcb1ef93a3c6340d1fba10c3f81af0c3d80bb00779b580"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1990502,
+          "sha256": "e459cf5f606567e7fe11ec486d57fe02b462b7546b324458a0039aa38ed6fc39"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2059209,
+          "sha256": "3a2bae0c5e700e6fd96ea46644e967d739531771ea59330f87ecbff96c6defe5"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Exterior Aircon Unit Rusted 02",
+      "asset_id": "exterior_aircon_unit_rusted_02_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5819595,
+      "source_url": "https://polyhaven.com/a/exterior_aircon_unit",
+      "author": "Monsta3D (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2195033,
+          "sha256": "d4c48ab4b811eb514fa78caecd265c672142d326e23edf917da0e8cecb718747"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 3624562,
+          "sha256": "d9bed2084f46db041ccbcff6000a88c5177041e2f418071812c899b0e60b37e2"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Industrial Wall Lamp Base",
+      "asset_id": "industrial_wall_lamp_base_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 8240516,
+      "source_url": "https://polyhaven.com/a/industrial_wall_lamp",
+      "author": "Kuutti Siitonen (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2665794,
+          "sha256": "425fac478959a6c749826faca4e3aaabe9638a6c3af478383596f4a11df4cdf2"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2516823,
+          "sha256": "96021a7cfe4c1f575ea2fa94049ee0e88d21565353a75895e73cd569c940ea49"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_emissive_2k.jpg",
+          "format": "JPG",
+          "map": "emissive",
+          "size_bytes": 228464,
+          "sha256": "3fa68f08cd29367d4075c7fd52679d36a9f104bd49072cd4731214e85e246846"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2829435,
+          "sha256": "6e720b06e39bc5bb307322146f68f775f8020140fa94f59e7d954d414ac3c3ad"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Industrial Wall Lamp Glass",
+      "asset_id": "industrial_wall_lamp_glass_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5577163,
+      "source_url": "https://polyhaven.com/a/industrial_wall_lamp",
+      "author": "Kuutti Siitonen (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1961739,
+          "sha256": "917155e113d6669ef2c3a17763230016a5ac7c03372eb7c8cd3be7de19d674c2"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1117269,
+          "sha256": "7a3684b068b597ecca9ef006db0063ce7011ffaed4c4b01636be688abbd4c183"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/industrial_wall_lamp/textures/industrial_wall_lamp_glass_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2498155,
+          "sha256": "4ea7997403abcf2ad389eb3aa87cb5fac94a0c5378aada47a4b5184071b2064f"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Modular Metal Gutter Base",
+      "asset_id": "modular_metal_gutter_base_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5878835,
+      "source_url": "https://polyhaven.com/a/modular_metal_gutter",
+      "author": "Maxim Domnin (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2250769,
+          "sha256": "96905ea557e9300658c8ea349c6f10a87c5aac2b43135633af803dee03c65d75"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1806224,
+          "sha256": "7d829ca521d52877e99216913db76172a4c222c1467e81f27bba60b372e5a6e6"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/modular_metal_gutter/textures/modular_metal_gutter_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1821842,
+          "sha256": "745ae70a4c3ef23633e7d2a353ec2b2bae58d3b1434c9c0b93462ed7330b74ac"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Door Base",
+      "asset_id": "rollershutter_door_base_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 6077469,
+      "source_url": "https://polyhaven.com/a/rollershutter_door",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2284955,
+          "sha256": "10bdbc409d48981b3acb6616303c0479d10243cedb1890ef8dbe8e1d36afde18"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2321049,
+          "sha256": "1e7c6f6caf3d3cdcdcb3c7ae589ee536cf015c2fc6acfa34a2a08d3f9902dda4"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1471465,
+          "sha256": "77ad1ba5b657f0d76422dd820eb32301059f00c27087d172d451338d3b6791bc"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Door Graffiti",
+      "asset_id": "rollershutter_door_graffiti_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 2536479,
+      "source_url": "https://polyhaven.com/a/rollershutter_door",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_door/textures/rollershutter_door_graffiti_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2536479,
+          "sha256": "1639d5c3a620d8557195168900c4e5bdbcea80a047e2f637b4ca072c139b59d3"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Window 01 Base",
+      "asset_id": "rollershutter_window_01_base_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 5879315,
+      "source_url": "https://polyhaven.com/a/rollershutter_window_01",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2247637,
+          "sha256": "6596dc7f190e8720bbc65a598da09128837261c28aba77daf965368e32c0c8a1"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2217772,
+          "sha256": "e233f50ed4687a0b245016261ae76f20240e4c7928598a4a0f9ca9e33db5f4e1"
+        },
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1413906,
+          "sha256": "9db824a282945e6367bd6e2669c5f46c0f07722d5eed9673cf81d23c8b7bd488"
+        }
+      ],
+      "category": "props"
+    },
+    {
+      "name": "Rollershutter Window 01 Graffiti",
+      "asset_id": "rollershutter_window_01_graffiti_maps",
+      "kind": "texture",
+      "subkind": "Storefront Parts",
+      "format": "2K PBR map set (Poly Haven glTF model dependencies)",
+      "size_bytes": 2490054,
+      "source_url": "https://polyhaven.com/a/rollershutter_window_01",
+      "author": "MP (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Source-linked 2K model texture dependencies; listed separately from the model for reuse.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/StorefrontParts/rollershutter_window_01/textures/rollershutter_window_01_graffiti_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2490054,
+          "sha256": "9e04dc701a7ea76ed2a2c19f679373bf248e3ae53641e45b2c231444639d42e2"
         }
       ],
       "category": "props"
