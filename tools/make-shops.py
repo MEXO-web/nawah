@@ -93,10 +93,13 @@ def shop(name, family, bays, storeys, front, entrance):
     piece = fk.Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    glass = piece.material("glass", None, colour=[0.05, 0.06, 0.065, 1.0], roughness=0.08)
+    glass = piece.material("glass", None, colour=[0.012, 0.015, 0.016, 1.0], roughness=0.22)
+    interior = piece.material("interior", None, colour=[0.030, 0.026, 0.022, 1.0], roughness=0.9)
     metal = piece.material("metal", None, colour=[0.16, 0.17, 0.18, 1.0], roughness=0.45)
     sign = piece.material("sign", None, colour=[0.10, 0.11, 0.12, 1.0], roughness=0.6)
-    metaltex = piece.material("door", "sheetmetal", roughness=0.55)
+    # Painted steel, not bare galvanising: a dark green coat multiplying the
+    # photographed sheet-metal map, so the paint keeps the metal's own wear.
+    metaltex = piece.material("door", "sheetmetal", colour=[0.10, 0.19, 0.13, 1.0], roughness=0.42)
     m = (body, trim, glass)
     m4 = (body, trim, glass, metaltex)
     acc = fk.Acc()
@@ -113,6 +116,14 @@ def shop(name, family, bays, storeys, front, entrance):
     door_centre = {"left": -half + bay * 0.5, "centre": 0.0, "right": half - bay * 0.5}[entrance]
     door_w = 1.15
     dx0, dx1 = door_centre - door_w * 0.5, door_centre + door_w * 0.5
+
+    # Behind the glass: a dark room, a back wall and a counter, so a window
+    # reads as looking into somewhere rather than reflecting the sky.
+    acc.quad(interior, (-half + 0.10, 0.0, -2.60), (half - 0.10, 0.0, -2.60),
+             (half - 0.10, SHOP_HEAD, -2.60), (-half + 0.10, SHOP_HEAD, -2.60), (0, 0, 1), 1.5)
+    acc.box(interior, (-half + 0.55, 0.0, -1.55), (half - 0.85, 1.02, -1.10), 1.0)   # counter
+    acc.quad(interior, (-half + 0.10, SHOP_HEAD - 0.55, -1.30), (half - 0.10, SHOP_HEAD - 0.55, -1.30),
+             (half - 0.10, SHOP_HEAD - 0.45, -1.30), (-half + 0.10, SHOP_HEAD - 0.45, -1.30), (0, 1, 0), 1.0)
 
     if front == "shuttered":
         # A closed shop: the glazing is behind a roller shutter, so the whole

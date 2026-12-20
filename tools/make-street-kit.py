@@ -157,6 +157,10 @@ class Piece:
             pbr = {"metallicFactor": entry["metallic"], "roughnessFactor": entry["roughness"]}
             material = {"name": entry["name"], "pbrMetallicRoughness": pbr}
             if entry["set"] is not None:
+                # A colour on a textured material is a paint coat: the factor
+                # multiplies the photographed map rather than replacing it.
+                if entry["colour"] is not None:
+                    pbr["baseColorFactor"] = list(entry["colour"]) + [1.0]
                 pbr["baseColorTexture"] = {"index": texture_cursor}
                 texture_cursor += 1
                 material["normalTexture"] = {"index": texture_cursor, "scale": 1.0}
