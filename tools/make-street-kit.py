@@ -519,7 +519,10 @@ def contact_shadow():
     piece = Piece()
     shadow = piece.material("contact-shadow", None, colour=[0.030, 0.030, 0.034, 1.0],
                             roughness=1.0, image="tex/contact-shadow.png")
-    w, d, y = 2.60, 5.40, 0.004
+    # Bigger than the car, not the same size as it. The strong middle of the
+    # gradient has to fall under the tyres and still be strong where it shows
+    # past the body, or the only part anyone sees is the tail.
+    w, d, y = 3.40, 6.60, 0.004
     corners = [(-w * 0.5, y, -d * 0.5), (w * 0.5, y, -d * 0.5), (w * 0.5, y, d * 0.5), (-w * 0.5, y, d * 0.5)]
     uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
     positions, normals, uv = [], [], []
