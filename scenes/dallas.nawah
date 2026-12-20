@@ -2,17 +2,12 @@
 # six 2048px textures in one .glb. It lives in models/ and is not committed: see
 # models/README.md for where it comes from.
 name Dallas City
-model models/dallas_city_8192.glb
+model models/dallas_city_original_2048.glb
 
 # Start above downtown, looking across it.
 camera.position 1200 380 1500
 camera.target 0 60 0
 camera.fov 55
-
-# The camera move the offscreen renderer plays back into a video.
-path scenes/dallas-path.txt
-
-texture.maxSize 4096
 
 environment.intensity 0.40
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr

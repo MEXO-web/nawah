@@ -24,6 +24,11 @@ rm -rf dist
 mkdir -p dist
 cp build-web/index.html build-web/index.js build-web/index.wasm dist/
 cp -r scenes dist/scenes
+# Image-based lighting comes from the asset library; ship what it has.
+if [ -d Assets/Library/HDRIs ]; then
+    mkdir -p dist/Assets/Library
+    cp -r Assets/Library/HDRIs dist/Assets/Library/
+fi
 mkdir -p dist/models
 if ls models/*.glb >/dev/null 2>&1; then
     cp models/*.glb dist/models/

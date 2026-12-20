@@ -156,17 +156,17 @@ int RunEngine(nawah::Platform& platform) {
     if (!description.environmentPath.empty()) {
         nawah::Environment environment;
         if (!environment.LoadFromHdr(platform, description.environmentPath, &error)) {
-            SetError("environment", error);
-            renderer.Shutdown();
-            platform.Shutdown();
-            return 1;
-        }
+            // A missing HDRI is a warning: the scene still lights itself with the
+            // hemisphere ambient. Nothing about a light should stop the engine.
+            std::fprintf(stderr, "engine: environment not loaded: %s\n", error.c_str());
+        } else {
         renderer.SetEnvironment(environment);
         renderer.SetEnvironmentIntensity(description.environmentIntensity);
         std::fprintf(stderr, "nawah: environment '%s', brightest %.1f at (%.2f %.2f %.2f)\n",
                      description.environmentPath.c_str(), environment.BrightestLuminance(),
                      environment.BrightestDirection().x, environment.BrightestDirection().y,
                      environment.BrightestDirection().z);
+        }
     }
 
     nawah::CameraPath cameraPath;
