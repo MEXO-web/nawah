@@ -44,7 +44,7 @@ def main():
     tone = np.ones((SIZE, SIZE), dtype=np.float32)
     for sy in range(SLABS):
         for sx in range(SLABS):
-            slab_tone = 1.0 + rng.uniform(-0.22, 0.22)
+            slab_tone = 1.0 + rng.uniform(-0.38, 0.38)
             slab_warm = rng.uniform(-0.012, 0.012)
             y0, x0 = sy * SLAB, sx * SLAB
             patch = tone[y0:y0 + SLAB, x0:x0 + SLAB]
@@ -67,6 +67,15 @@ def main():
     grain = np.array(Image.fromarray(np.clip(grain + 128, 0, 255).astype(np.uint8))
                      .filter(ImageFilter.GaussianBlur(0.4)), dtype=np.float32) - 128.0
     img += grain
+    # Coarser stones: at a metre the fine grain is gone by the time it is a few
+    # pixels wide, so the aggregate has to exist at two sizes.
+    for _ in range(900):
+        cx, cy = rng.randrange(SIZE), rng.randrange(SIZE)
+        r = rng.uniform(1.5, 4.0)
+        tone = rng.uniform(-14.0, 14.0)
+        y0, y1 = max(0, int(cy - r)), min(SIZE, int(cy + r) + 1)
+        x0, x1 = max(0, int(cx - r)), min(SIZE, int(cx + r) + 1)
+        img[y0:y1, x0:x1] += tone * 0.5
 
     # --- joints: a groove at every slab edge, and a lip of cream next to it ---
     # A groove is a shadow in a V, not a drawn line: darkest in the middle, and
@@ -79,13 +88,13 @@ def main():
             if c < 2 or c >= SIZE - 3:
                 continue
             if fixed_axis == 0:      # a joint running along v, at a fixed u
-                img[i, c] *= 0.62
+                img[i, c] *= 0.42
                 img[i, c - 1] *= 0.86
                 img[i, c + 1] *= 0.86
                 img[i, c - 2] *= 1.035
                 img[i, c + 2] *= 1.035
             else:                    # a joint running along u, at a fixed v
-                img[c, i] *= 0.62
+                img[c, i] *= 0.42
                 img[c - 1, i] *= 0.86
                 img[c + 1, i] *= 0.90
                 img[c - 2, i] *= 1.035
@@ -101,7 +110,7 @@ def main():
     for _ in range(20):
         cx, cy = rng.uniform(0, SIZE), rng.uniform(0, SIZE)
         rx, ry = rng.uniform(30, 150), rng.uniform(30, 150)
-        strength = rng.uniform(0.10, 0.34)
+        strength = rng.uniform(0.20, 0.52)
         yy, xx = np.ogrid[:SIZE, :SIZE]
         blob = np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2) * 2.2) * strength
         draw = np.maximum(draw, blob)
@@ -136,7 +145,7 @@ def main():
     # --- grime at the kerb, and wear at the building line -------------------
     yy, xx = np.ogrid[:SIZE, :SIZE]
     u = xx / float(SIZE)
-    kerb_grime = np.clip((0.22 - u) / 0.22, 0.0, 1.0) ** 1.3 * 0.55
+    kerb_grime = np.clip((0.24 - u) / 0.24, 0.0, 1.0) ** 1.2 * 0.62
     img *= (1.0 - kerb_grime)
     wall_wear = np.clip((u - 0.90) / 0.10, 0.0, 1.0) ** 1.4 * 0.08
     # The line people walk on: the middle of a pavement is worn darker than the

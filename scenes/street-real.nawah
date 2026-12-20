@@ -279,6 +279,16 @@ model scenes/street/bollard.glb at 5.95 0.15 59.0 rot 0
 model scenes/street/bollard.glb at 5.95 0.15 60.5 rot 0
 model scenes/street/bollard.glb at -5.95 0.15 57.0 rot 0
 model scenes/street/bollard.glb at -5.95 0.15 58.5 rot 0
+# Marks on the pavement: a repair, and the stains that collect around it. These
+# are geometry rather than texture because at this camera's angle a texture mark
+# is averaged away along the view, while a patch is the same size on screen at
+# any distance.
+model scenes/street/pavement-repair.glb at 7.20 0.155 36.0 rot 20
+model scenes/street/pavement-stain.glb at 6.60 0.155 40.0 rot 0
+model scenes/street/pavement-stain.glb at 7.90 0.155 43.0 rot 35
+model scenes/street/pavement-repair.glb at -7.00 0.155 38.0 rot 15
+model scenes/street/pavement-stain.glb at -6.40 0.155 41.5 rot 0
+model scenes/street/pavement-stain.glb at 5.98 0.155 34.0 rot 60
 # END FURNITURE
 # BEGIN SHOPS
 # Real storefront parts on the shop fronts, from the library's measured props.

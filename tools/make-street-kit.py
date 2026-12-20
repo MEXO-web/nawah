@@ -290,7 +290,7 @@ def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     # Painted rather than photographed: see tools/make-pavement-texture.py. The
     # photographed concrete is a flat field with a grid on it, and the pavement is
     # the largest surface in every frame of this street.
-    top = piece.material("pavement-top", None, colour=[0.30, 0.325, 0.355, 1.0], roughness=0.90,
+    top = piece.material("pavement-top", None, colour=[0.235, 0.255, 0.28, 1.0], roughness=0.90,
                          image="tex/pavement.png")
     kerb = piece.material("kerb-stone", "concrete", colour=[0.66, 0.66, 0.64, 1.0], roughness=0.62)
     # A scored joint is a groove, so it is near-black: at this sun intensity a
@@ -537,6 +537,31 @@ def contact_shadow():
     return piece.save(os.path.join(OUT_DIR, "contact-shadow.glb"))
 
 
+
+def surface_patch(name, width, depth, colour, alpha_softness=1.0):
+    """A patch of something laid on a pavement: a repair, a stain, a spill.
+
+    The pavement is the largest surface in every frame and a texture cannot
+    carry a mark that reads, because at a grazing angle the sampler averages
+    whatever is under a pixel along the view. A patch is geometry, so it is the
+    same size on screen however far away it is, and its edge is an alpha map so
+    it has no cut-out silhouette.
+    """
+    piece = Piece()
+    material = piece.material("patch", None, colour=colour, roughness=0.95,
+                              image="tex/soft-rect.png")
+    w, d, y = width * 0.5, depth * 0.5, 0.008
+    corners = [(-w, y, -d), (w, y, -d), (w, y, d), (-w, y, d)]
+    uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    positions, normals, uv = [], [], []
+    for corner, t in zip(corners, uvs):
+        positions += list(corner)
+        normals += [0.0, 1.0, 0.0]
+        uv += list(t)
+    piece.primitives.append({"positions": positions, "normals": normals, "uvs": uv,
+                             "indices": [0, 2, 1, 0, 3, 2], "material": material})
+    return piece.save(os.path.join(OUT_DIR, name))
+
 def _post(piece, material, x, z, r0, r1, y0, y1, sides=8, uv=0.6):
     """A tapered octagonal post standing at (x, z). Every piece of street
     furniture here is a post with something on top of it, which is what these
@@ -688,6 +713,9 @@ def scene():
 
 
 if __name__ == "__main__":
+    surface_patch("pavement-repair.glb", 1.90, 1.30, [0.150, 0.155, 0.160, 1.0])
+    surface_patch("pavement-stain.glb", 1.30, 0.95, [0.070, 0.066, 0.060, 1.0])
+
     for maker in (road_straight, kerb_pavement,
                   lambda: kerb_pavement(11.0, "kerb-pavement-11.glb"),
                   lambda: kerb_pavement(14.0, "kerb-pavement-14.glb"),
