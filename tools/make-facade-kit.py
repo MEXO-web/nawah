@@ -25,8 +25,8 @@ Piece = streetkit.Piece
 # the new families are added to that table rather than to a copy of it.
 streetkit.SETS.update({
     "brick": ("Brick/Bricks101", "Bricks101", True),
-    "plaster": ("Plaster/Plaster001", "Plaster001", True),
-    "stone": ("Stone/PavingStones131", "PavingStones131", True),
+    "plaster": ("Plaster/Plaster001", "Plaster001", False),   # this set has no AO map
+    "stone": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
 })
 SETS = streetkit.SETS
 
@@ -109,11 +109,61 @@ def wall_module(family, name):
     return path
 
 
+def facade_row(family, bays, storeys, name):
+    """A whole terrace in one piece: `bays` window bays wide and `storeys` tall.
+
+    One model rather than one per module, because every model uploads its own
+    copy of the material set and thirty of them would be a gigabyte of texture
+    for the same four photographs.
+    """
+    piece = Piece()
+    body = piece.material(family, family, roughness=0.85)
+    trim = piece.material("trim", "concrete", roughness=0.75)
+    dark = piece.material("recess", None, colour=[0.03, 0.03, 0.035, 1.0], roughness=1.0)
+    back = -WALL_T
+    win_half = WIN_W * 0.5
+    reveal = 0.18
+    width = bays * WALL_W
+    height = storeys * STOREY
+    half = width * 0.5
+
+    for storey in range(storeys):
+        base = storey * STOREY
+        sill = base + SILL_Y
+        top = sill + WIN_H
+        for bay in range(bays):
+            cx = -half + bay * WALL_W + WALL_W * 0.5
+            x0, x1 = cx - win_half, cx + win_half
+            pier = WIN_W * 0.75
+            quad(piece, [(x0 - pier, base, 0.0), (x0, base, 0.0), (x0, sill, 0.0), (x0 - pier, sill, 0.0)], (0, 0, 1), body)
+            quad(piece, [(x1, base, 0.0), (x1 + pier, base, 0.0), (x1 + pier, sill, 0.0), (x1, sill, 0.0)], (0, 0, 1), body)
+            quad(piece, [(x0, top, 0.0), (x1, top, 0.0), (x1, base + STOREY, 0.0), (x0, base + STOREY, 0.0)], (0, 0, 1), body)
+            quad(piece, [(x1, sill, 0.0), (x1 + pier, sill, 0.0), (x1 + pier, top, 0.0), (x1, top, 0.0)], (0, 0, 1), body)
+            quad(piece, [(x0, sill, 0.0), (x0, sill, -reveal), (x0, top, -reveal), (x0, top, 0.0)], (1, 0, 0), trim)
+            quad(piece, [(x1, sill, 0.0), (x1, sill, -reveal), (x1, top, -reveal), (x1, top, 0.0)], (-1, 0, 0), trim)
+            quad(piece, [(x0, top, 0.0), (x0, top, -reveal), (x1, top, -reveal), (x1, top, 0.0)], (0, -1, 0), trim)
+            quad(piece, [(x0, sill, 0.0), (x0, sill, -reveal), (x1, sill, -reveal), (x1, sill, 0.0)], (0, 1, 0), trim)
+            quad(piece, [(x0, sill, -reveal), (x1, sill, -reveal), (x1, top, -reveal), (x0, top, -reveal)], (0, 0, 1), dark)
+            box(piece, (x0 - 0.10, sill - 0.06, 0.0), (x1 + 0.10, sill + 0.02, 0.12), trim, 1.0)
+            box(piece, (x0 - 0.10, top, 0.0), (x1 + 0.10, top + 0.14, 0.09), trim, 1.0)
+
+    quad(piece, [(-half, 0.0, back), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, back)], (-1, 0, 0), body)
+    quad(piece, [(half, 0.0, 0.0), (half, 0.0, back), (half, height, back), (half, height, 0.0)], (1, 0, 0), body)
+    quad(piece, [(half, 0.0, back), (-half, 0.0, back), (-half, height, back), (half, height, back)], (0, 0, -1), body)
+    box(piece, (-half - 0.12, height, back), (half + 0.12, height + 0.55, 0.18), trim, 1.0)
+
+    path = os.path.join(OUT_DIR, name)
+    piece.save(path)
+    return path
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     written = []
     for family in ("brick", "plaster", "stone"):
         written.append(wall_module(family, "wall-%s.glb" % family))
+    for family in ("brick", "plaster", "stone"):
+        written.append(facade_row(family, 10, 4, "row-%s.glb" % family))
     for path in written:
         print("wrote", os.path.relpath(path, ROOT))
 

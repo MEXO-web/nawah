@@ -73,6 +73,19 @@ model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 149 rot
 # Density: props on a cadence down both pavements. Everything here is a
 # file that exists in the library today; nothing is a stand-in.
 
+
+# Frontage: terraces from the facade kit, set back behind the pavement edge
+# so the pavement reads in front of them. Three families alternating, with
+# a gap where a side street would be.
+model scenes/facade/row-plaster.glb at 10.0 0.15 16 rot -90
+model scenes/facade/row-stone.glb at 10.0 0.15 46 rot -90
+model scenes/facade/row-brick.glb at 10.0 0.15 76 rot -90
+model scenes/facade/row-plaster.glb at 10.0 0.15 106 rot -90
+model scenes/facade/row-brick.glb at -10.0 0.15 16 rot 90
+model scenes/facade/row-plaster.glb at -10.0 0.15 46 rot 90
+model scenes/facade/row-stone.glb at -10.0 0.15 76 rot 90
+model scenes/facade/row-brick.glb at -10.0 0.15 106 rot 90
+
 camera.position 2.6 1.65 -6.0
 camera.target 0.6 1.55 34
 camera.fov 58
