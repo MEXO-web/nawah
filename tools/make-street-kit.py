@@ -83,7 +83,7 @@ class Piece:
         self._material_index[name] = index
         return index
 
-    def quad(self, corners, uv_scale, material, normal=(0.0, 1.0, 0.0)):
+    def quad(self, corners, uv_scale, material, normal=(0.0, 1.0, 0.0), flip_u=False):
         """corners: four (x, y, z) in order around the face, counter-clockwise seen from the normal."""
         positions = []
         normals = []
@@ -97,6 +97,10 @@ class Piece:
         axis = max(range(3), key=lambda i: abs(normal[i]))
         u_axis, v_axis = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[axis]
         us = [c[u_axis] / uv_scale for c in corners]
+        if flip_u:
+            # A face looking down -z is seen with world +x running to the left of
+            # the image, so u = x prints its lettering back to front.
+            us = [-u for u in us]
         vs = [c[v_axis] / uv_scale for c in corners]
         for corner, u, v in zip(corners, us, vs):
             positions += list(corner)
@@ -105,6 +109,16 @@ class Piece:
         indices = [0, 2, 1, 0, 3, 2]
         self.primitives.append({"positions": positions, "normals": normals, "uvs": uvs,
                                 "indices": indices, "material": material})
+
+    def quad_uv(self, corners, uvs, material, normal=(0.0, 1.0, 0.0)):
+        """A quad whose texture lands on it exactly once."""
+        positions, normals, flat_uvs = [], [], []
+        for corner, uv in zip(corners, uvs):
+            positions += list(corner)
+            normals += list(normal)
+            flat_uvs += list(uv)
+        self.primitives.append({"positions": positions, "normals": normals, "uvs": flat_uvs,
+                                "indices": [0, 2, 1, 0, 3, 2], "material": material})
 
     def box(self, min_corner, max_corner, material, top_material=None, uv_scale=TILE_METRES):
         x0, y0, z0 = min_corner
@@ -562,6 +576,54 @@ def surface_patch(name, width, depth, colour, alpha_softness=1.0):
                              "indices": [0, 2, 1, 0, 3, 2], "material": material})
     return piece.save(os.path.join(OUT_DIR, name))
 
+
+def blade_sign(name="blade-sign.glb"):
+    """A projecting sign: the kind that makes a street read at an angle.
+
+    A fascia sign faces straight out and is seen edge-on from anywhere but in
+    front of it. A blade hangs off the wall perpendicular to it, so it faces down
+    the street and is the one piece of lettering a camera at eye level can read
+    from a distance. The board runs out from the wall into the street, both its
+    faces carry the name, and the origin is at the wall so placing one is a
+    position and a turn.
+    """
+    piece = Piece()
+    face = piece.material("blade", None, colour=[1.0, 1.0, 1.0, 1.0], roughness=0.72,
+                          image="tex/sign-blade.png")
+    face_back = piece.material("blade-back", None, colour=[1.0, 1.0, 1.0, 1.0], roughness=0.72,
+                               image="tex/sign-blade-back.png")
+    bracket = piece.material("blade-bracket", None, colour=[0.045, 0.045, 0.050, 1.0],
+                             roughness=0.55, metallic=0.7)
+    reach, height, thick = 1.05, 1.70, 0.06
+    y0, y1 = 2.80, 2.80 + height
+    # The board projects from the wall at x = 0 out to x = -reach, so its faces
+    # look down the street in both directions.
+    piece.quad_uv([(0.0, y0, 0.0), (-reach, y0, 0.0), (-reach, y1, 0.0), (0.0, y1, 0.0)],
+                  [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)], face, (0, 0, -1))
+    piece.quad_uv([(-reach, y0, thick), (0.0, y0, thick), (0.0, y1, thick), (-reach, y1, thick)],
+                  [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)], face_back, (0, 0, 1))
+    # The edges of the board, so it is a board and not two sheets of paper.
+    piece.quad([(-reach, y0, 0.0), (-reach, y0, thick), (-reach, y1, thick), (-reach, y1, 0.0)], 1.0, bracket, (-1, 0, 0))
+    piece.quad([(0.0, y1, 0.0), (-reach, y1, 0.0), (-reach, y1, thick), (0.0, y1, thick)], 1.0, bracket, (0, 1, 0))
+    piece.quad([(0.0, y0, 0.0), (-reach, y0, 0.0), (-reach, y0, thick), (0.0, y0, thick)], 1.0, bracket, (0, -1, 0))
+    # The bracket back into the wall.
+    piece.box((0.0, y1 - 0.12, -0.10), (0.05, y1 - 0.02, 0.16), bracket, uv_scale=1.0)
+    piece.box((0.0, y1 - 0.12, thick - 0.16), (0.05, y1 - 0.02, thick + 0.10), bracket, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, name))
+
+
+def street_plate(name="street-plate.glb"):
+    """The green plate on the corner: the one piece of writing on a street that
+    tells you where you are."""
+    piece = Piece()
+    plate = piece.material("street-plate", None, colour=[1.0, 1.0, 1.0, 1.0], roughness=0.6,
+                           image="tex/street-plate.png")
+    w, h = 1.15, 0.30
+    piece.quad_uv([(-w * 0.5, 0.0, 0.0), (w * 0.5, 0.0, 0.0), (w * 0.5, h, 0.0), (-w * 0.5, h, 0.0)],
+                  [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)], plate, (0, 0, 1))
+    return piece.save(os.path.join(OUT_DIR, name))
+
+
 def _post(piece, material, x, z, r0, r1, y0, y1, sides=8, uv=0.6):
     """A tapered octagonal post standing at (x, z). Every piece of street
     furniture here is a post with something on top of it, which is what these
@@ -713,6 +775,8 @@ def scene():
 
 
 if __name__ == "__main__":
+    blade_sign()
+    street_plate()
     surface_patch("pavement-repair.glb", 1.90, 1.30, [0.150, 0.155, 0.160, 1.0])
     surface_patch("pavement-stain.glb", 1.30, 0.95, [0.070, 0.066, 0.060, 1.0])
 

@@ -102,6 +102,17 @@ class Acc:
             g["uvs"] += [c[u_axis] / tile, c[v_axis] / tile]
         g["indices"] += [base, base + 1, base + 2, base, base + 2, base + 3]
 
+    def quad_uv(self, material, corners, normal, uvs):
+        """A quad whose texture lands on it exactly once - for a sign, whose
+        image is the whole board, not a material sampled at a real size."""
+        g = self.groups.setdefault(material, {"positions": [], "normals": [], "uvs": [], "indices": []})
+        base = len(g["positions"]) // 3
+        for c, uv in zip(corners, uvs):
+            g["positions"] += list(c)
+            g["normals"] += list(normal)
+            g["uvs"] += list(uv)
+        g["indices"] += [base, base + 1, base + 2, base, base + 2, base + 3]
+
     def box(self, material, lo, hi, tile):
         x0, y0, z0 = lo
         x1, y1, z1 = hi
@@ -332,6 +343,28 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         # them hold the same thing.
         acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
         acc.box(trim, (-half, gh - 0.85, 0.0), (half, gh, 0.12), trim_tile)       # fascia band
+        # The sign. A street with no writing on it reads as a model of a street.
+        # This is a texture on a board that lies flat on the fascia, not extruded
+        # letters: at this camera the lettering is 130 pixels tall and reads, and
+        # at forty metres it is still a word rather than a smudge. The board is
+        # set to the shape of the lettering rather than stretched across the
+        # whole frontage, which is how a painted fascia actually works - the
+        # lettering is the sign, and the fascia runs on past it.
+        sign_index = (seed * 7 + bays * 3) % 10
+        sign_tex = "../street/tex/sign-%02d.png" % sign_index
+        # One shop in seven has its sign lit, so the eye has somewhere to go down
+        # the row. Unlit is the whole point: an emissive board is the one thing
+        # in a daytime street that is brighter than the sky.
+        lit = (seed % 7) == 3
+        sign = piece.material("sign-%02d%s" % (sign_index, "-lit" if lit else ""), None,
+                              colour=[1.0, 1.0, 1.0, 1.0], roughness=0.72,
+                              unlit=lit, image=sign_tex)
+        sign_h = 0.66
+        sign_w = min(width - 0.7, sign_h * (1024.0 / 192.0))
+        sx = sign_w * 0.5
+        sy0, sy1 = gh - 0.80, gh - 0.80 + sign_h
+        acc.quad_uv(sign, [(-sx, sy0, 0.125), (sx, sy0, 0.125), (sx, sy1, 0.125), (-sx, sy1, 0.125)],
+                    (0, 0, 1), [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)])
         pier = 0.34
         lo, hi = 0.36, gh - 0.85
         door_bay = bays // 2
