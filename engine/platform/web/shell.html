@@ -266,6 +266,19 @@
   }
   window.nawahFatal = showFatal;
 
+  // The engine calls this from C++ the moment it is ready, instead of the page
+  // finding out by polling. Reading NawahReady() from JavaScript re-enters a
+  // module that Asyncify has suspended between frames, and WebKit answers zero
+  // every time; that is a page stuck on LOADING ENGINE with the engine running
+  // behind it, which is what iOS Safari did.
+  window.nawahOnReady = function(){
+    ready = true;
+    if (!boot.classList.contains('done')) {
+      boot.classList.add('done');
+      document.getElementById('openBtn').disabled = false;
+    }
+  };
+
   window.addEventListener('error', function(event){
     var target = event.target;
     if (target && target !== window && target.src) {
@@ -294,7 +307,7 @@
   var missingShown = false;
   var ready = false;
 
-  function refresh(){
+  function refreshInner(){
     if (!window.Module || typeof Module._NawahReady !== 'function') return;
 
     if (!statsPtr) statsPtr = Module._NawahStatsBuffer();
@@ -361,6 +374,11 @@
     }
   }
 
+  // A read that lands while the engine is mid-frame can throw; that is not the
+  // page failing, so it must not reach the error panel.
+  function refresh(){
+    try { refreshInner(); } catch (e) { /* mid-frame read */ }
+  }
   setInterval(refresh, 250);
 
   // ---- WebGL2 check ---------------------------------------------------------

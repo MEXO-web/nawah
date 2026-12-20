@@ -512,6 +512,17 @@ int RunEngine(nawah::Platform& platform) {
     g_model = models.front();
     g_loadMilliseconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - loadStart).count() * 1000.0;
     g_ready = true;
+#ifdef __EMSCRIPTEN__
+    // Tell the page directly instead of waiting to be polled. Reading
+    // NawahReady() from JavaScript re-enters a module that Asyncify has
+    // suspended between frames, and in WebKit that read comes back zero
+    // however long the page waits: the page sits on its loading screen with
+    // the engine running behind it. This call goes the other way, out of the
+    // module, so there is nothing to re-enter.
+    EM_ASM({
+        if (typeof window.nawahOnReady === 'function') window.nawahOnReady();
+    });
+#endif
     {
         int sceneTriangles = 0;
         for (const nawah::Model* model : models) sceneTriangles += model->TriangleCount();
