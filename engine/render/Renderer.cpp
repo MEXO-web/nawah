@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include <cmath>
 #include <cstdio>
 
 namespace nawah {
@@ -113,6 +114,11 @@ uniform float uEnvIntensity;
 uniform samplerCube uEnvCube;
 uniform bool uHasEnvCube;
 uniform float uEnvMipCount;
+// The street itself, captured once from shopfront height. A pane in daylight
+// reflects the street it stands in, not the sky above it, and the HDRI only
+// ever had the sky to give it.
+uniform samplerCube uProbeCube;
+uniform bool uHasProbe;
 
 uniform sampler2D uShadowMap;
 uniform mat4 uLightViewProjection;
@@ -327,10 +333,14 @@ void main() {
     // prefiltered cube, and the mip is chosen by roughness, so a mirror takes
     // level 0 and a rough surface takes a blurred level. Karis' analytic fit
     // stands in for the split-sum BRDF lookup table.
-    if (uHasEnvCube) {
+    if (uHasEnvCube || uHasProbe) {
         vec3 R = reflect(-V, N);
         float lod = clamp(roughness, 0.0, 1.0) * uEnvMipCount;
-        vec3 prefiltered = textureLod(uEnvCube, R, lod).rgb;
+        // The probe wins wherever it exists: it holds the street, and the HDRI
+        // holds the sky. Diffuse stays on the HDRI's spherical harmonics, so
+        // only the mirror changes.
+        vec3 prefiltered = uHasProbe ? textureLod(uProbeCube, R, lod).rgb
+                                     : textureLod(uEnvCube, R, lod).rgb;
         vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
         vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
         vec4 rr = roughness * c0 + c1;
@@ -544,7 +554,7 @@ void Renderer::BeginFrame(int width, int height) {
     stats_.culledDraws = 0;
 }
 
-void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                                const Vec3& boundsMin, const Vec3& boundsMax) {
     const Vec3 center = (boundsMin + boundsMax) * 0.5f;
     const Vec3 extent = (boundsMax - boundsMin) * 0.5f;
@@ -588,7 +598,7 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Camera& 
             // distance casts none.
             const Vec3 center = world.TransformPoint(model->LocalCenter());
             const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
-            const int level = LevelFor(*model, center, camera.Position(), worldScale);
+            const int level = LevelFor(*model, center, viewer, worldScale);
             if (level == 2) continue;
 
             const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
@@ -612,14 +622,19 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Camera& 
 }
 
 void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLight& light) {
+    DrawSkyWithViewProjection(camera.ViewProjection(), camera.Position(), sky, light);
+}
+
+void Renderer::DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
+                                         const DirectionalLight& light) {
     glDepthMask(GL_FALSE);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
     skyShader_.Use();
-    const Mat4 inverseViewProjection = Inverse(camera.ViewProjection());
+    const Mat4 inverseViewProjection = Inverse(viewProjection);
     skyShader_.SetMat4("uInverseViewProjection", inverseViewProjection);
-    skyShader_.SetVec3("uCameraPos", camera.Position());
+    skyShader_.SetVec3("uCameraPos", eye);
     skyShader_.SetVec3("uZenith", sky.zenith);
     skyShader_.SetVec3("uHorizon", sky.horizon);
     skyShader_.SetVec3("uGround", sky.ground);
@@ -657,18 +672,32 @@ int Renderer::LevelFor(const Model& model, const Vec3& center, const Vec3& eye, 
 
 void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
                           const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
+    DrawModelsWithViewProjection(models, camera.ViewProjection(), camera.Position(), light, sky,
+                                 boundsMin, boundsMax, true);
+    // Water reads the camera's own matrices, so it stays on the camera path and
+    // out of the probe's.
+    if (water_.Enabled()) {
+        const Vec3 center = (boundsMin + boundsMax) * 0.5f;
+        water_.Draw(camera, Normalize(-light.direction), light.color * light.intensity, sky.horizon,
+                    environment_, environmentIntensity_, center, frameWidth_, frameHeight_);
+        stats_.drawCalls += 1;
+    }
+}
+
+void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, const Mat4& viewProjection,
+                                            const Vec3& eye, const DirectionalLight& light, const Sky& sky,
+                                            const Vec3& boundsMin, const Vec3& boundsMax, bool shadowPass) {
     bool anyGeometry = false;
     for (const Model* model : models) {
         if (model != nullptr && !model->DrawCalls().empty()) { anyGeometry = true; break; }
     }
     if (!anyGeometry) return;
 
-    RenderShadowMap(models, camera, light, boundsMin, boundsMax);
+    if (shadowPass) RenderShadowMap(models, eye, light, boundsMin, boundsMax);
 
     meshShader_.Use();
-    const Mat4 viewProjection = camera.ViewProjection();
     meshShader_.SetMat4("uViewProjection", viewProjection);
-    meshShader_.SetVec3("uCameraPos", camera.Position());
+    meshShader_.SetVec3("uCameraPos", eye);
     meshShader_.SetVec3("uLightDirection", Normalize(-light.direction));
     meshShader_.SetVec3("uLightColor", light.color * light.intensity);
     meshShader_.SetVec3("uSkyColor", sky.zenith);
@@ -690,6 +719,20 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
     meshShader_.SetInt("uEnvCube", 4);
     meshShader_.SetInt("uHasEnvCube", envMips > 0 ? 1 : 0);
     meshShader_.SetFloat("uEnvMipCount", envMips > 1 ? static_cast<float>(envMips - 1) : 1.0f);
+    // The probe is never bound while it is being rendered, or the pass would
+    // read the face it is writing.
+    const bool useProbe = probeTexture_ != 0 && !inProbe_;
+    if (useProbe) {
+        glActiveTexture(GL_TEXTURE6);
+        glBindTexture(GL_TEXTURE_CUBE_MAP, probeTexture_);
+        meshShader_.SetInt("uProbeCube", 6);
+        meshShader_.SetFloat("uEnvMipCount", probeMips_ > 1 ? static_cast<float>(probeMips_ - 1) : 1.0f);
+    }
+    meshShader_.SetInt("uHasProbe", useProbe ? 1 : 0);
+    // A sampler uniform that is never set defaults to unit 0, the same unit as
+    // the albedo map. Two samplers of the same type on one unit is an invalid
+    // draw on GLES, and an invalid draw writes nothing at all.
+    if (!useProbe) meshShader_.SetInt("uProbeCube", 7);
     glActiveTexture(GL_TEXTURE0);
 
     for (const Model* modelPtr : models) {
@@ -702,7 +745,7 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         // carries the size, so each one gets its own swap distances.
         const Vec3 center = world.TransformPoint(model.LocalCenter());
         const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
-        const int level = LevelFor(model, center, camera.Position(), worldScale);
+        const int level = LevelFor(model, center, eye, worldScale);
         if (level == 2) {
             stats_.culledDraws += 1;
             continue;
@@ -800,12 +843,125 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
     }
     }
 
-    if (water_.Enabled()) {
-        const Vec3 center = (boundsMin + boundsMax) * 0.5f;
-        water_.Draw(camera, Normalize(-light.direction), light.color * light.intensity, sky.horizon,
-                    environment_, environmentIntensity_, center, frameWidth_, frameHeight_);
-        stats_.drawCalls += 1;
+}
+
+bool Renderer::InitProbe(int size) {
+    probeSize_ = size;
+    int mips = 0;
+    for (int step = size; step >= 1; step >>= 1) ++mips;
+    probeMips_ = mips;
+
+    if (probeTexture_ == 0) glGenTextures(1, &probeTexture_);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, probeTexture_);
+    for (int face = 0; face < 6; ++face) {
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA16F, size, size, 0, GL_RGBA, GL_FLOAT, nullptr);
     }
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+
+    // Each face is drawn into an ordinary 2D colour target and copied into the
+    // cube afterwards. Attaching a cube face as a colour target is legal and
+    // reported complete here, and the draws silently went nowhere; a plain 2D
+    // target is the shape every driver gets right, and a probe is captured once
+    // so the copy costs nothing.
+    if (probeFramebuffer_ == 0) glGenFramebuffers(1, &probeFramebuffer_);
+    if (probeColor_ == 0) glGenTextures(1, &probeColor_);
+    glBindTexture(GL_TEXTURE_2D, probeColor_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, size, size, 0, GL_RGBA, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    if (probeDepth_ == 0) {
+        glGenRenderbuffers(1, &probeDepth_);
+        glBindRenderbuffer(GL_RENDERBUFFER, probeDepth_);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, size, size);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    }
+    return probeTexture_ != 0 && probeFramebuffer_ != 0 && probeColor_ != 0;
+}
+
+void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin, const DirectionalLight& light,
+                           const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
+    if (!ready_) return;
+    if (probeTexture_ == 0 && !InitProbe(256)) return;
+
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    GLint previousViewport[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, previousViewport);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, probeFramebuffer_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, probeColor_, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, probeDepth_);
+    glViewport(0, 0, probeSize_, probeSize_);
+
+    // The six faces are built here rather than through a Camera. A straight-up
+    // or straight-down view has no up vector to cross with, so Camera's
+    // yaw/pitch parameterisation cannot express those two faces at all; the
+    // matrices are the honest way to say it.
+    const Vec3 directions[6] = {Vec3(1, 0, 0), Vec3(-1, 0, 0), Vec3(0, 1, 0),
+                                Vec3(0, -1, 0), Vec3(0, 0, 1), Vec3(0, 0, -1)};
+    const Vec3 ups[6] = {Vec3(0, -1, 0), Vec3(0, -1, 0), Vec3(0, 0, 1),
+                         Vec3(0, 0, -1), Vec3(0, -1, 0), Vec3(0, -1, 0)};
+    const Mat4 projection = Mat4::Perspective(1.5707963f, 1.0f, 0.1f, 800.0f);
+
+    const char* dumpPrefix = std::getenv("NAWAH_PROBE_DUMP");
+    std::vector<float> pixels(static_cast<size_t>(probeSize_) * probeSize_ * 4);
+
+    inProbe_ = true;
+    for (int face = 0; face < 6; ++face) {
+        glDepthMask(GL_TRUE);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+        glEnable(GL_CULL_FACE);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        const Mat4 view = Mat4::LookAt(origin, origin + directions[face], ups[face]);
+        const Mat4 viewProjection = projection * view;
+        DrawSkyWithViewProjection(viewProjection, origin, sky, light);
+        DrawModelsWithViewProjection(models, viewProjection, origin, light, sky, boundsMin, boundsMax, face == 0);
+
+        glReadPixels(0, 0, probeSize_, probeSize_, GL_RGBA, GL_FLOAT, pixels.data());
+        if (dumpPrefix != nullptr && *dumpPrefix != '\0') {
+            char path[512];
+            std::snprintf(path, sizeof(path), "%s-%d.ppm", dumpPrefix, face);
+            if (FILE* file = std::fopen(path, "wb")) {
+                std::fprintf(file, "P6\n%d %d\n255\n", probeSize_, probeSize_);
+                std::vector<unsigned char> row(static_cast<size_t>(probeSize_) * 3);
+                for (int y = probeSize_ - 1; y >= 0; --y) {
+                    for (int x = 0; x < probeSize_; ++x) {
+                        const size_t src = (static_cast<size_t>(y) * probeSize_ + x) * 4;
+                        for (int c = 0; c < 3; ++c) {
+                            float v = pixels[src + static_cast<size_t>(c)];
+                            v = v < 0.0f ? 0.0f : v / (1.0f + v);
+                            row[static_cast<size_t>(x) * 3 + static_cast<size_t>(c)] =
+                                static_cast<unsigned char>(std::pow(v, 1.0f / 2.2f) * 255.0f + 0.5f);
+                        }
+                    }
+                    std::fwrite(row.data(), 1, row.size(), file);
+                }
+                std::fclose(file);
+            }
+        }
+        glBindTexture(GL_TEXTURE_CUBE_MAP, probeTexture_);
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA16F, probeSize_, probeSize_, 0,
+                     GL_RGBA, GL_FLOAT, pixels.data());
+    }
+    inProbe_ = false;
+
+    glBindTexture(GL_TEXTURE_CUBE_MAP, probeTexture_);
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+    std::fprintf(stderr, "nawah: reflection probe captured at (%.2f %.2f %.2f), %d px faces\n",
+                 origin.x, origin.y, origin.z, probeSize_);
 }
 
 void Renderer::EndFrame() {

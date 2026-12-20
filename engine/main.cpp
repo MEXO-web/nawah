@@ -244,6 +244,15 @@ int RunEngine(nawah::Platform& platform) {
     scene.Apply(description);
     if (!description.hasCamera) scene.FrameBounds(boundsMin, boundsMax);
 
+    // The reflection probe is captured once, before the first frame: the street
+    // does not move, and a pane that reflects the street it stands in is the
+    // difference between glass and a pale panel. Shopfront height, mid-block,
+    // where the shops the camera passes actually are.
+    {
+        nawah::Vec3 probeOrigin(0.0f, 2.10f, 30.0f);
+        renderer.RenderProbe(models, probeOrigin, scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);
+    }
+
     g_renderer = &renderer;
     g_scene = &scene;
     g_model = models.front();

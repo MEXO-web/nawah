@@ -66,7 +66,8 @@ public:
     };
 
     Renderer() : emptyVao_(0), shadowFramebuffer_(0), shadowTexture_(0), shadowSize_(0),
-                 shadowTexelWorld_(1.0f), ready_(false) {}
+                 shadowTexelWorld_(1.0f), probeFramebuffer_(0), probeTexture_(0), probeColor_(0), probeDepth_(0),
+                 probeSize_(0), probeMips_(0), inProbe_(false), ready_(false) {}
     ~Renderer();
 
     bool Init();
@@ -79,6 +80,13 @@ public:
     // and neither is worth much alone.
     void DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
                     const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax);
+
+    // Capture the street into the reflection cube from one point, once. Six
+    // faces of the built scene, lit by the sky, so a shopfront pane reflects the
+    // street it stands in instead of an empty sky. Done at startup because the
+    // camera moves and the street does not.
+    void RenderProbe(const std::vector<Model*>& models, const Vec3& origin, const DirectionalLight& light,
+                     const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax);
     void EndFrame();
 
     const Stats& GetStats() const { return stats_; }
@@ -110,8 +118,17 @@ public:
 
 private:
     bool InitShadowMap(int size);
-    void RenderShadowMap(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
+    bool InitProbe(int size);
+    void RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                          const Vec3& boundsMin, const Vec3& boundsMax);
+    // The draw loop with the camera taken out of it: a view-projection and an
+    // eye point, which is what a cube face needs and what Camera cannot express
+    // for a straight-up or straight-down view.
+    void DrawModelsWithViewProjection(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
+                                      const DirectionalLight& light, const Sky& sky, const Vec3& boundsMin,
+                                      const Vec3& boundsMax, bool shadowPass);
+    void DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
+                                   const DirectionalLight& light);
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
     Shader meshShader_;
@@ -120,6 +137,13 @@ private:
     GLuint emptyVao_;
     GLuint shadowFramebuffer_;
     GLuint shadowTexture_;
+    GLuint probeFramebuffer_;
+    GLuint probeTexture_;
+    GLuint probeColor_;
+    GLuint probeDepth_;
+    int probeSize_;
+    int probeMips_;
+    bool inProbe_;
     int shadowSize_;
     Mat4 lightViewProjection_;
     float shadowTexelWorld_;
