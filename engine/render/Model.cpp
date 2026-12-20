@@ -59,9 +59,21 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         }
     }
 
-    std::fprintf(stderr, "nawah: uploaded %d draw(s), %d triangles, %d vertices, %d texture(s)\n",
-                 DrawCount(), triangleCount_, vertexCount_, TextureCount());
+    std::fprintf(stderr, "nawah: uploaded %d draw(s), %d triangles, %d vertices, %d texture(s), %.1f MB of textures\n",
+                 DrawCount(), triangleCount_, vertexCount_, TextureCount(),
+                 static_cast<double>(TextureBytes()) / (1024.0 * 1024.0));
     return true;
+}
+
+long Model::TextureBytes() const {
+    long total = 0;
+    for (const Texture& texture : textures_) {
+        if (!texture.Valid()) continue;
+        // RGBA8 plus the mip chain, which is a third again on top.
+        long bytes = static_cast<long>(texture.Width()) * texture.Height() * 4;
+        total += bytes + bytes / 3;
+    }
+    return total;
 }
 
 void Model::Destroy() {

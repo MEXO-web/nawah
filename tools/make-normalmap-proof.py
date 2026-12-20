@@ -86,10 +86,9 @@ def build():
         ],
     }
 
-    # The second primitive needs its own index range; both quads live in one
-    # buffer, so give each primitive the indices of its own quad.
-    document["meshes"][0]["primitives"][0]["indices"] = 3
-    document["meshes"][0]["primitives"][1]["indices"] = 3
+    # Each primitive keeps the index accessor written above: 3 for the flat quad,
+    # 4 for the normal-mapped one. (An earlier version of this script forced both
+    # to 3 here, which drew the flat quad twice and hid the comparison.)
 
     json_chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
     while len(json_chunk) % 4:

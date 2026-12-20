@@ -38,6 +38,9 @@ public:
     int TriangleCount() const { return triangleCount_; }
     int VertexCount() const { return vertexCount_; }
     int TextureCount() const { return static_cast<int>(textures_.size()); }
+    // RGBA bytes actually resident on the GPU, mipmaps included. This is the
+    // number that runs out, so the engine prints it instead of guessing.
+    long TextureBytes() const;
     int DrawCount() const { return static_cast<int>(drawCalls_.size()); }
 
 private:
