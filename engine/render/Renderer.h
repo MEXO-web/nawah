@@ -211,6 +211,11 @@ private:
     float lodNearMetres_ = 40.0f;
     float lodFarMetres_ = 220.0f;
     bool ready_;
+    // The shadow map is a second copy of the whole draw list. It only has to be
+    // redrawn when the shadow volume or the light actually moved.
+    Vec3 shadowCenter_;
+    Vec3 shadowLight_;
+    bool shadowValid_ = false;
     Stats stats_;
 };
 

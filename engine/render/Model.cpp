@@ -1,8 +1,11 @@
 #include "Model.h"
 
+#include <map>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <unordered_map>
 
 namespace nawah {
@@ -317,6 +320,71 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         break;
     }
 
+    // Batching. A kit model arrives cut into one primitive per material patch -
+    // the junction piece is 49 of them - and every primitive is a draw call, paid
+    // twice over once the shadow pass runs. Primitives that share a vertex array
+    // and an opaque material are one index buffer and one draw instead: same
+    // vertices, same material, no pixel changes. Blended materials stay separate,
+    // because their draw order is what makes them look right.
+    std::vector<int> primitiveMesh(source.Primitives().size());
+    for (size_t i = 0; i < primitiveMesh.size(); ++i) primitiveMesh[i] = static_cast<int>(i);
+    {
+        std::map<std::pair<int, int>, std::vector<int>> groups;
+        for (size_t i = 0; i < source.Primitives().size(); ++i) {
+            const Primitive& primitive = source.Primitives()[i];
+            if (primitive.indexSet < 0 || primitive.vertexSet < 0) continue;
+            const bool blended = primitive.material >= 0 &&
+                static_cast<size_t>(primitive.material) < source.Materials().size() &&
+                source.Materials()[static_cast<size_t>(primitive.material)].alphaMode == 2;
+            if (blended) continue;
+            groups[{primitive.vertexSet, primitive.material}].push_back(static_cast<int>(i));
+        }
+        int batchedGroups = 0;
+        int batchedPrimitives = 0;
+        for (const auto& group : groups) {
+            if (group.second.size() < 2) continue;
+            std::vector<unsigned int> indices;
+            bool ok = true;
+            for (int primitiveIndex : group.second) {
+                const Primitive& primitive = source.Primitives()[static_cast<size_t>(primitiveIndex)];
+                const IndexSet& set = source.IndexSets()[static_cast<size_t>(primitive.indexSet)];
+                if (set.data == nullptr || set.count <= 0) { ok = false; break; }
+                const int bytes = set.componentType == 5125 ? 4 : 2;
+                for (int k = 0; k < set.count; ++k) {
+                    if (bytes == 4) {
+                        unsigned int value = 0;
+                        std::memcpy(&value, set.data + static_cast<size_t>(k) * 4u, 4u);
+                        indices.push_back(value);
+                    } else {
+                        unsigned short value = 0;
+                        std::memcpy(&value, set.data + static_cast<size_t>(k) * 2u, 2u);
+                        indices.push_back(value);
+                    }
+                }
+            }
+            if (!ok || indices.empty()) continue;
+            IndexSet combined;
+            combined.data = reinterpret_cast<const unsigned char*>(indices.data());
+            combined.count = static_cast<int>(indices.size());
+            combined.componentType = 5125;
+            Mesh mesh;
+            if (!mesh.Build(vertexBuffers_[static_cast<size_t>(group.first.first)], &combined)) {
+                std::fprintf(stderr, "nawah: %zu primitive(s) could not be batched and stay separate\n",
+                             group.second.size());
+                continue;
+            }
+            meshes_.push_back(std::move(mesh));
+            const int meshIndex = static_cast<int>(meshes_.size()) - 1;
+            for (int primitiveIndex : group.second) primitiveMesh[static_cast<size_t>(primitiveIndex)] = meshIndex;
+            ++batchedGroups;
+            batchedPrimitives += static_cast<int>(group.second.size());
+        }
+        if (batchedGroups > 0) {
+            std::fprintf(stderr, "nawah: batched %d primitive(s) into %d draw(s)\n",
+                         batchedPrimitives, batchedGroups);
+        }
+    }
+
     materials_ = source.Materials();
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
@@ -325,7 +393,7 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
     for (const Instance& instance : source.Instances()) {
         for (int primitiveIndex : source.Meshes()[static_cast<size_t>(instance.mesh)].primitives) {
             DrawCall call;
-            call.mesh = primitiveIndex;
+            call.mesh = primitiveMesh[static_cast<size_t>(primitiveIndex)];
             call.material = source.Primitives()[static_cast<size_t>(primitiveIndex)].material;
             call.world = instance.world;
             drawCalls_.push_back(call);

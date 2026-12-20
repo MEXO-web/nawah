@@ -615,6 +615,7 @@ bool Renderer::InitShadowMap(int size) {
 }
 
 void Renderer::Shutdown() {
+    shadowValid_ = false;
     if (!ready_) return;
     if (emptyVao_ != 0) { glDeleteVertexArrays(1, &emptyVao_); emptyVao_ = 0; }
     if (shadowFramebuffer_ != 0) { glDeleteFramebuffers(1, &shadowFramebuffer_); shadowFramebuffer_ = 0; }
@@ -679,6 +680,14 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
         radius = static_cast<float>(EnvInt("NAWAH_SHADOW_RADIUS", 45, 10, 400));
     }
 
+    // Nothing moved and the light has not turned: the map on the GPU is still the
+    // right one. Walking changes the centre, so this saves the pass only while the
+    // camera holds still or drifts less than two metres.
+    if (shadowValid_ && Length(center - shadowCenter_) < 2.0f &&
+        Length(light.direction - shadowLight_) < 1.0e-4f) {
+        return;
+    }
+
     const Vec3 toLight = Normalize(-light.direction);      // from the world towards the sun
     const Vec3 eye = center + toLight * (radius * 2.0f);
 
@@ -741,6 +750,9 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
 
     glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
     glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+    shadowCenter_ = center;
+    shadowLight_ = light.direction;
+    shadowValid_ = true;
 }
 
 bool Renderer::InitAmbientOcclusion(int width, int height) {
