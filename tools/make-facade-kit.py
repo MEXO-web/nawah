@@ -87,25 +87,30 @@ class Acc:
         self.quad(material, [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (1, 0, 0), tile)
 
 
-def window_bay(acc, m, x0, x1, base, top, sill, win_top, tile, trim_tile):
-    """The wall around one opening, plus its reveal, sill and lintel. The wall is
-    four bands and each band runs the full bay, so there is no gap to see the sky
-    through and no overlapping faces to fight over depth."""
+def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_tile):
+    """The wall around one opening, plus its reveal, sill and lintel.
+
+    The wall is four pieces: a band under the sill and a band over the head,
+    each running the full bay from boundary to boundary, and a pier from each
+    bay boundary to the edge of the opening. They are sized from the bay, not
+    from a fixed pier width, because a fixed width leaves a slot of missing
+    wall wherever the opening is narrower than the bay - which is everywhere,
+    and it is what let the sky through between the windows.
+    """
     body, trim, glass = m
-    pier = x0 - (x1 - x0) * 0.0    # kept for clarity: bands span the whole bay
-    acc.quad(body, [(x0 - pier, base, 0.0), (x1 + pier, base, 0.0), (x1 + pier, sill, 0.0), (x0 - pier, sill, 0.0)], (0, 0, 1), tile)
-    acc.quad(body, [(x0 - pier, win_top, 0.0), (x1 + pier, win_top, 0.0), (x1 + pier, top, 0.0), (x0 - pier, top, 0.0)], (0, 0, 1), tile)
-    acc.quad(body, [(x0 - 0.55, sill, 0.0), (x0, sill, 0.0), (x0, win_top, 0.0), (x0 - 0.55, win_top, 0.0)], (0, 0, 1), tile)
-    acc.quad(body, [(x1, sill, 0.0), (x1 + 0.55, sill, 0.0), (x1 + 0.55, win_top, 0.0), (x1, win_top, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(bx0, base, 0.0), (bx1, base, 0.0), (bx1, sill, 0.0), (bx0, sill, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(bx0, win_top, 0.0), (bx1, win_top, 0.0), (bx1, top, 0.0), (bx0, top, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(bx0, sill, 0.0), (x0, sill, 0.0), (x0, win_top, 0.0), (bx0, win_top, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(x1, sill, 0.0), (bx1, sill, 0.0), (bx1, win_top, 0.0), (x1, win_top, 0.0)], (0, 0, 1), tile)
     # Reveal: the sides and head of the hole, then the dark room behind it.
     acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x0, win_top, -REVEAL), (x0, win_top, 0.0)], (1, 0, 0), trim_tile)
     acc.quad(trim, [(x1, sill, 0.0), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x1, win_top, 0.0)], (-1, 0, 0), trim_tile)
     acc.quad(trim, [(x0, win_top, 0.0), (x0, win_top, -REVEAL), (x1, win_top, -REVEAL), (x1, win_top, 0.0)], (0, -1, 0), trim_tile)
     acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, sill, 0.0)], (0, 1, 0), trim_tile)
     acc.quad(glass, [(x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x0, win_top, -REVEAL)], (0, 0, 1), 1.0)
-    # Sill and lintel project past the wall face.
-    # A sill that projects and drips, a lintel above, and a frame inside the
-    # opening: the wall has to show its thickness, not just a hole.
+    # Sill and lintel project past the wall face; a sill that drips, a lintel
+    # over the head, and a frame inside the opening, so the wall shows its
+    # thickness instead of just a hole.
     acc.box(trim, (x0 - 0.14, sill - 0.09, 0.0), (x1 + 0.14, sill + 0.03, 0.20), 1.0)
     acc.box(trim, (x0 - 0.12, sill - 0.13, 0.02), (x1 + 0.12, sill - 0.09, 0.16), 1.0)
     acc.box(trim, (x0 - 0.14, win_top, 0.0), (x1 + 0.14, win_top + 0.18, 0.16), 1.0)
@@ -126,7 +131,7 @@ def building(name, family, bays, storeys, ground, acc_note=""):
     piece = Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    glass = piece.material("glass", None, colour=[0.022, 0.024, 0.028, 1.0], roughness=0.22)
+    glass = piece.material("glass", None, colour=[0.060, 0.068, 0.078, 1.0], roughness=0.18)
     m = (body, trim, glass)
     acc = Acc()
 
@@ -136,18 +141,36 @@ def building(name, family, bays, storeys, ground, acc_note=""):
 
     # Ground floor.
     if ground == "shop":
+        # A shopfront: plinth, glazing, mullions, a door leaf and the fascia over
+        # it. One dark pane across the whole frontage reads as a hole in the
+        # building, which is what the far row looked like from down the street.
         acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
-        acc.quad(glass, [(-half + 0.45, 0.36, -0.24), (half - 0.45, 0.36, -0.24), (half - 0.45, gh - 0.85, -0.24), (-half + 0.45, gh - 0.85, -0.24)], (0, 0, 1), 1.0)
-        acc.quad(trim, (-half + 0.45, 0.36, 0.0), (-half + 0.45, 0.36, -0.24), (-half + 0.45, gh - 0.85, -0.24), (-half + 0.45, gh - 0.85, 0.0), (1, 0, 0), trim_tile)
-        acc.quad(trim, (half - 0.45, 0.36, 0.0), (half - 0.45, 0.36, -0.24), (half - 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, 0.0), (-1, 0, 0), trim_tile)
-        acc.quad(trim, (-half + 0.45, gh - 0.85, 0.0), (-half + 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, 0.0), (0, -1, 0), trim_tile)
-        acc.quad(trim, (-half + 0.45, 0.36, 0.0), (-half + 0.45, 0.36, -0.24), (half - 0.45, 0.36, -0.24), (half - 0.45, 0.36, 0.0), (0, 1, 0), trim_tile)
+        px0, px1 = -half + 0.45, half - 0.45
+        front_lo, front_hi = 0.36, gh - 0.85
+        acc.quad(glass, [(px0, front_lo, -0.24), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px0, front_hi, -0.24)], (0, 0, 1), 1.0)
+        acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px0, front_hi, -0.24), (px0, front_hi, 0.0), (1, 0, 0), trim_tile)
+        acc.quad(trim, (px1, front_lo, 0.0), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (-1, 0, 0), trim_tile)
+        acc.quad(trim, (px0, front_hi, 0.0), (px0, front_hi, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (0, -1, 0), trim_tile)
+        acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px1, front_lo, -0.24), (px1, front_lo, 0.0), (0, 1, 0), trim_tile)
+        # Mullions on a 1.6 m rhythm, and a transom across the head.
+        x = px0 + 1.6
+        while x < px1 - 0.3:
+            acc.box(trim, (x - 0.055, front_lo, -0.26), (x + 0.055, front_hi, -0.20), 1.0)
+            x += 1.6
+        acc.box(trim, (px0, front_hi - 0.55, -0.26), (px1, front_hi - 0.43, -0.20), 1.0)
+        # A door leaf, set back, at the right-hand end of the frontage.
+        dx0, dx1 = px1 - 1.15, px1 - 0.05
+        acc.box(trim, (dx0, 0.0, -0.30), (dx1, front_hi - 0.55, -0.24), 1.0)
+        acc.box(trim, (dx0 - 0.06, 0.0, -0.32), (dx0 + 0.02, front_hi - 0.50, -0.20), 1.0)
+        acc.box(trim, (dx1 - 0.02, 0.0, -0.32), (dx1 + 0.06, front_hi - 0.50, -0.20), 1.0)
         acc.box(trim, (-half, gh - 0.85, 0.0), (half, gh, 0.12), trim_tile)       # fascia band
         acc.quad(body, (-half, gh - 0.85, 0.0), (-half + 0.45, gh - 0.85, 0.0), (-half + 0.45, gh, 0.0), (-half, gh, 0.0), (0, 0, 1), tile)
         acc.quad(body, (half - 0.45, gh - 0.85, 0.0), (half, gh - 0.85, 0.0), (half, gh, 0.0), (half - 0.45, gh, 0.0), (0, 0, 1), tile)
     else:
         for b in range(bays):
-            cx = -half + b * bay + bay * 0.5
+            bx0 = -half + b * bay
+            bx1 = bx0 + bay
+            cx = bx0 + bay * 0.5
             x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
             if ground == "door" and b == bays // 2:
                 # A doorway with steps, the one thing that makes a ground floor
@@ -155,9 +178,9 @@ def building(name, family, bays, storeys, ground, acc_note=""):
                 dw = 1.15
                 dx0, dx1 = cx - dw * 0.5, cx + dw * 0.5
                 door_top = 2.35
-                acc.quad(body, (x0 - 0.55, 0.0, 0.0), (dx0, 0.0, 0.0), (dx0, door_top, 0.0), (x0 - 0.55, door_top, 0.0), (0, 0, 1), tile)
-                acc.quad(body, (dx1, 0.0, 0.0), (x1 + 0.55, 0.0, 0.0), (x1 + 0.55, door_top, 0.0), (dx1, door_top, 0.0), (0, 0, 1), tile)
-                acc.quad(body, (dx0, door_top, 0.0), (dx1, door_top, 0.0), (x1 + 0.55, storey, 0.0), (x0 - 0.55, storey, 0.0), (0, 0, 1), tile)
+                acc.quad(body, (bx0, 0.0, 0.0), (dx0, 0.0, 0.0), (dx0, storey, 0.0), (bx0, storey, 0.0), (0, 0, 1), tile)
+                acc.quad(body, (dx1, 0.0, 0.0), (bx1, 0.0, 0.0), (bx1, storey, 0.0), (dx1, storey, 0.0), (0, 0, 1), tile)
+                acc.quad(body, (dx0, door_top, 0.0), (dx1, door_top, 0.0), (dx1, storey, 0.0), (dx0, storey, 0.0), (0, 0, 1), tile)
                 acc.quad(glass, (dx0, 0.0, -0.22), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx0, door_top, -0.22), (0, 0, 1), 1.0)
                 acc.quad(trim, (dx0, 0.0, 0.0), (dx0, 0.0, -0.22), (dx0, door_top, -0.22), (dx0, door_top, 0.0), (1, 0, 0), trim_tile)
                 acc.quad(trim, (dx1, 0.0, 0.0), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx1, door_top, 0.0), (-1, 0, 0), trim_tile)
@@ -166,7 +189,7 @@ def building(name, family, bays, storeys, ground, acc_note=""):
                 acc.box(trim, (dx0 - 0.55, 0.0, 0.0), (dx1 + 0.55, 0.16, 0.55), trim_tile)
                 acc.box(trim, (dx0 - 0.40, 0.16, 0.0), (dx1 + 0.40, 0.30, 0.30), trim_tile)
             else:
-                window_bay(acc, m, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile)
+                window_bay(acc, m, bx0, bx1, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile)
 
     # Upper storeys.
     for s in range(1, storeys):
@@ -174,9 +197,11 @@ def building(name, family, bays, storeys, ground, acc_note=""):
         sill = base + SILL_Y
         top = sill + WIN_H
         for b in range(bays):
-            cx = -half + b * bay + bay * 0.5
+            bx0 = -half + b * bay
+            bx1 = bx0 + bay
+            cx = bx0 + bay * 0.5
             x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
-            window_bay(acc, m, x0, x1, base, base + storey, sill, top, tile, trim_tile)
+            window_bay(acc, m, bx0, bx1, x0, x1, base, base + storey, sill, top, tile, trim_tile)
 
     height = gh + (storeys - 1) * storey
 
