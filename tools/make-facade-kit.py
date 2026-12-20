@@ -131,7 +131,11 @@ def building(name, family, bays, storeys, ground, acc_note=""):
     piece = Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    glass = piece.material("glass", None, colour=[0.060, 0.068, 0.078, 1.0], roughness=0.18)
+    glass = piece.material("glass", None, colour=[0.075, 0.090, 0.105, 1.0], roughness=0.06, alpha=0.45)
+    # A dim room behind the frontage: floor, back wall, and for a shopfront a
+    # counter and shelving. It needs no detail - a window is a way into a space,
+    # and the depth is what stops the glass reading as a hole.
+    interior = piece.material("interior", None, colour=[0.030, 0.028, 0.026, 1.0], roughness=0.95)
     m = (body, trim, glass)
     acc = Acc()
 
@@ -147,7 +151,7 @@ def building(name, family, bays, storeys, ground, acc_note=""):
         acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
         px0, px1 = -half + 0.45, half - 0.45
         front_lo, front_hi = 0.36, gh - 0.85
-        acc.quad(glass, [(px0, front_lo, -0.24), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px0, front_hi, -0.24)], (0, 0, 1), 1.0)
+        acc.quad(glass, [(px0, front_lo, -0.34), (px1, front_lo, -0.34), (px1, front_hi, -0.34), (px0, front_hi, -0.34)], (0, 0, 1), 1.0)
         acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px0, front_hi, -0.24), (px0, front_hi, 0.0), (1, 0, 0), trim_tile)
         acc.quad(trim, (px1, front_lo, 0.0), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (-1, 0, 0), trim_tile)
         acc.quad(trim, (px0, front_hi, 0.0), (px0, front_hi, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (0, -1, 0), trim_tile)
@@ -155,12 +159,12 @@ def building(name, family, bays, storeys, ground, acc_note=""):
         # Mullions on a 1.6 m rhythm, and a transom across the head.
         x = px0 + 1.6
         while x < px1 - 0.3:
-            acc.box(trim, (x - 0.055, front_lo, -0.26), (x + 0.055, front_hi, -0.20), 1.0)
+            acc.box(trim, (x - 0.055, front_lo, -0.30), (x + 0.055, front_hi, -0.24), 1.0)
             x += 1.6
-        acc.box(trim, (px0, front_hi - 0.55, -0.26), (px1, front_hi - 0.43, -0.20), 1.0)
+        acc.box(trim, (px0, front_hi - 0.55, -0.30), (px1, front_hi - 0.43, -0.24), 1.0)
         # A door leaf, set back, at the right-hand end of the frontage.
         dx0, dx1 = px1 - 1.15, px1 - 0.05
-        acc.box(trim, (dx0, 0.0, -0.30), (dx1, front_hi - 0.55, -0.24), 1.0)
+        acc.box(trim, (dx0, 0.0, -0.38), (dx1, front_hi - 0.55, -0.30), 1.0)
         acc.box(trim, (dx0 - 0.06, 0.0, -0.32), (dx0 + 0.02, front_hi - 0.50, -0.20), 1.0)
         acc.box(trim, (dx1 - 0.02, 0.0, -0.32), (dx1 + 0.06, front_hi - 0.50, -0.20), 1.0)
         acc.box(trim, (-half, gh - 0.85, 0.0), (half, gh, 0.12), trim_tile)       # fascia band
@@ -204,6 +208,16 @@ def building(name, family, bays, storeys, ground, acc_note=""):
             window_bay(acc, m, bx0, bx1, x0, x1, base, base + storey, sill, top, tile, trim_tile)
 
     height = gh + (storeys - 1) * storey
+
+    # The room behind the frontage, seen through the openings.
+    room = DEPTH - 1.0
+    acc.quad(interior, [(-half, 0.02, -room), (half, 0.02, -room), (half, 0.02, 0.0), (-half, 0.02, 0.0)], (0, 1, 0), 2.0)
+    acc.quad(interior, [(-half, 0.0, -room), (half, 0.0, -room), (half, height, -room), (-half, height, -room)], (0, 0, 1), 2.0)
+    acc.quad(interior, [(-half, 0.0, -room), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -room)], (1, 0, 0), 2.0)
+    acc.quad(interior, [(half, 0.0, 0.0), (half, 0.0, -room), (half, height, -room), (half, height, 0.0)], (-1, 0, 0), 2.0)
+    if ground == "shop":
+        acc.box(interior, (-half * 0.55, 0.0, -2.6), (half * 0.55, 1.05, -1.9), 1.0)
+        acc.box(interior, (-half * 0.85, 0.0, -4.7), (half * 0.85, 2.10, -4.2), 1.0)
 
     # Sides, back and roof, so the block is solid in the gaps and at the ends.
     acc.quad(body, (-half, 0.0, -DEPTH), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -DEPTH), (-1, 0, 0), tile)

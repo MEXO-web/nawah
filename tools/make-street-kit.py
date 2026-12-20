@@ -64,10 +64,11 @@ class Piece:
         self.materials = []
         self._material_index = {}
 
-    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0):
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0):
         if name in self._material_index:
             return self._material_index[name]
-        entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name, "colour": colour}
+        entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name,
+                 "colour": colour, "alpha": alpha}
         self.materials.append(entry)
         index = len(self.materials) - 1
         self._material_index[name] = index
@@ -173,7 +174,12 @@ class Piece:
                     material["occlusionTexture"] = {"index": texture_cursor, "strength": 1.0}
                     texture_cursor += 1
             elif entry["colour"] is not None:
-                pbr["baseColorFactor"] = list(entry["colour"]) + [1.0]
+                pbr["baseColorFactor"] = list(entry["colour"]) + [entry.get("alpha", 1.0)]
+            # Glass is drawn see-through: the pane keeps its reflection and the
+            # room behind it is what a window shows, not a black rectangle.
+            if entry.get("alpha", 1.0) < 1.0:
+                material["alphaMode"] = "BLEND"
+                material["doubleSided"] = True
             materials.append(material)
 
         document = {
