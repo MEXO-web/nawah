@@ -227,13 +227,16 @@ model scenes/facade/b04-plaster.glb at -9.40 0.15 57.30 rot 90
 
 # BEGIN VEHICLES
 # Each car gets the soft dark it puts on the road under it. A car with nothing
-# under its tyres floats, and no amount of work on the car fixes that.
-model scenes/street/contact-shadow.glb at 4.15 0 25.5 rot 180
-model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180 tex 1024
-model scenes/street/contact-shadow.glb at 4.15 0 20.0 rot 180 scale 0.98
-model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96 tex 1024
-model scenes/street/contact-shadow.glb at -4.42 0 27.5 rot 0 scale 1.05
-model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.32 tex 1024
+# under its tyres floats, and no amount of work on the car fixes that. Placed
+# for the hero camera: one going away up the street, one parked at the kerb on
+# the near side, one coming the other way at distance so the street has traffic
+# in it at two depths.
+model scenes/street/contact-shadow.glb at -1.70 0 44.0 rot 0 scale 1.25
+model scenes/vehicles/camry_2020.glb at -1.70 0 44.0 rot 0 tex 1024
+model scenes/street/contact-shadow.glb at 4.45 0 52.0 rot 180 scale 0.98
+model scenes/vehicles/silverado_2006.glb at 4.45 0.82 52.0 rot 180 scale 0.96 tex 1024
+model scenes/street/contact-shadow.glb at 1.90 0 61.0 rot 180 scale 1.05
+model scenes/vehicles/jeep_grand_cherokee.glb at 1.90 0.87 61.0 rot 180 scale 0.32 tex 1024
 # END VEHICLES
 
 # BEGIN FURNITURE
@@ -261,6 +264,21 @@ model scenes/street/news-box.glb at 6.35 0.15 15.6 rot -90
 model scenes/street/news-box.glb at -6.35 0.15 26.5 rot 90
 model scenes/street/signpost.glb at 6.20 0.15 21.5 rot -90
 model scenes/street/signpost.glb at -6.20 0.15 30.5 rot 90
+# The same pieces again north of the hero camera, so the near pavement has the
+# kerb line doing something in the foreground rather than running empty.
+model scenes/street/parking-meter.glb at 6.02 0.15 37.0 rot -90
+model scenes/street/parking-meter.glb at 6.02 0.15 45.0 rot -90
+model scenes/street/parking-meter.glb at -6.02 0.15 41.0 rot 90
+model scenes/street/litter-bin.glb at 6.15 0.15 52.0 rot 0
+model scenes/street/litter-bin.glb at -6.15 0.15 38.0 rot 0
+model scenes/street/news-box.glb at 6.35 0.15 40.5 rot -90
+model scenes/street/signpost.glb at 6.20 0.15 44.0 rot -90
+model scenes/street/bike-rack.glb at 7.30 0.15 47.5 rot 90
+model scenes/street/bike-rack.glb at 7.30 0.15 48.4 rot 90
+model scenes/street/bollard.glb at 5.95 0.15 59.0 rot 0
+model scenes/street/bollard.glb at 5.95 0.15 60.5 rot 0
+model scenes/street/bollard.glb at -5.95 0.15 57.0 rot 0
+model scenes/street/bollard.glb at -5.95 0.15 58.5 rot 0
 # END FURNITURE
 # BEGIN SHOPS
 # Real storefront parts on the shop fronts, from the library's measured props.
@@ -319,8 +337,12 @@ model scenes/street/party-wall-4.glb at 13.5 0.15 113.72 rot 90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 2.20 1.70 34.0
-camera.target -3.00 3.00 12.0
+# The hero camera: down the street toward the junction, so the frame has the
+# rows receding, the junction closing it, and the pavement in the near corner
+# where a person's scale reads. The south view, looking back at the near
+# junction, lives in street-south.nawah.
+camera.position 2.45 1.72 31.0
+camera.target 1.20 2.30 110.0
 camera.fov 58
 
 environment scenes/sky/daylight.hdr
