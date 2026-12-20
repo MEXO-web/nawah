@@ -92,7 +92,10 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
     std::vector<unsigned char> bufferB;
     bool usingA = true;
     if (maxSize > 0) {
-        while (uploadWidth > maxSize && uploadHeight > maxSize &&
+        // Either side over the cap means the image is over the cap. Requiring
+        // both meant a 4096x512 strip was never reduced at all, because its
+        // height already fitted.
+        while ((uploadWidth > maxSize || uploadHeight > maxSize) &&
                (uploadWidth % 2) == 0 && (uploadHeight % 2) == 0) {
             std::vector<unsigned char>& destination = usingA ? bufferA : bufferB;
             HalveRgba(upload, uploadWidth, uploadHeight, &destination);

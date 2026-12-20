@@ -55,3 +55,21 @@ jobs:
           name: nawah-web-preview
           path: dist
           if-no-files-found: error
+
+  runtime:
+    # The build job proves the page compiles and its references exist. This one
+    # proves the engine runs: it draws a frame, reads the pixels back and checks
+    # something was actually drawn, then checks that a scene naming a file that is
+    # not there fails with the file's name in the output. A pipeline that only
+    # compiles cannot tell a working engine from one that renders nothing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install a GL ES 3 driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1-mesa-dev libgles2-mesa-dev libgl1-mesa-dri
+
+      - name: Build and draw
+        run: ./tools/smoke-test.sh

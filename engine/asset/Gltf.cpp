@@ -476,6 +476,28 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         }
                     }
 
+                    // Every attribute is read with the position count, so an
+                    // attribute with fewer vertices than its siblings would be
+                    // read past its own end on the GPU, where no check can see it.
+                    struct AttributeCount {
+                        const char* name;
+                        int count;
+                    };
+                    const AttributeCount attributeCounts[] = {
+                        {"NORMAL", set.normal.data != nullptr ? set.normal.count : -1},
+                        {"TEXCOORD_0", set.uv.data != nullptr ? set.uv.count : -1},
+                        {"TEXCOORD_1", set.uv1.data != nullptr ? set.uv1.count : -1},
+                        {"JOINTS_0", set.joints.data != nullptr ? set.joints.count : -1},
+                        {"WEIGHTS_0", set.weights.data != nullptr ? set.weights.count : -1},
+                    };
+                    for (const AttributeCount& attribute : attributeCounts) {
+                        if (attribute.count >= 0 && attribute.count != set.position.count) {
+                            return Fail(std::string(attribute.name) + " has " + std::to_string(attribute.count)
+                                        + " vertices but POSITION has " + std::to_string(set.position.count),
+                                        error);
+                        }
+                    }
+
                     vertexSets_.push_back(set);
                     keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor, uv1Accessor, jointsAccessor, weightsAccessor});
                     out.vertexSet = static_cast<int>(vertexSets_.size()) - 1;
