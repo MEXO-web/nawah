@@ -56,6 +56,12 @@ if(EMSCRIPTEN)
         -sMIN_WEBGL_VERSION=2
         -sMAX_WEBGL_VERSION=2
         -sALLOW_MEMORY_GROWTH=1
+        # iOS Safari refuses a WebAssembly.Memory whose declared maximum is over
+        # its own cap, and the refusal arrives as a failed instantiation, which
+        # is a blank page. The default here was 2 GB. This build needs tens of
+        # megabytes for the kit scene, so 512 MB leaves room and asks for
+        # nothing a phone will not give.
+        -sMAXIMUM_MEMORY=536870912
         # The browser cannot block inside a while loop, so the frame loop yields
         # once per pass. Asyncify makes that possible without touching main.cpp.
         -sASYNCIFY=1

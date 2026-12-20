@@ -250,6 +250,39 @@
   var boot = document.getElementById('boot');
   var errorBox = document.getElementById('error');
 
+  // A dead engine has to say so. Without this, a module that never instantiates
+  // leaves the boot spinner turning forever, and the person holding the phone
+  // cannot tell a slow load from a broken one. iOS Safari rejects things
+  // Chromium accepts, so this path is not hypothetical.
+  var fatalShown = false;
+  function showFatal(heading, text){
+    if (fatalShown) return;
+    fatalShown = true;
+    boot.classList.add('done');
+    document.getElementById('errorHeading').textContent = heading;
+    document.getElementById('errorText').textContent = text;
+    document.getElementById('errorDismiss').style.display = 'none';
+    errorBox.classList.add('on');
+  }
+  window.nawahFatal = showFatal;
+
+  window.addEventListener('error', function(event){
+    var target = event.target;
+    if (target && target !== window && target.src) {
+      showFatal('A FILE DID NOT LOAD', target.src + '\n' +
+        'The page cannot start without it. Reload; if it fails again the file is missing on the server.');
+      return;
+    }
+    var where = event.filename ? ' (' + event.filename + ':' + event.lineno + ')' : '';
+    showFatal('THE PAGE HIT AN ERROR', (event.message || 'no message') + where);
+  }, true);
+
+  window.addEventListener('unhandledrejection', function(event){
+    var reason = event.reason;
+    var text = (reason && (reason.stack || reason.message)) ? (reason.stack || reason.message) : String(reason);
+    showFatal('THE PAGE HIT AN ERROR', text);
+  });
+
   function fmt(n){
     if (n === undefined || n === null || isNaN(n)) return '--';
     return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -449,11 +482,43 @@
     ? 'one finger looks · two fingers drive · tap HUB to leave'
     : 'WASD move · drag to look · shift to sprint · R to recenter';
 
+  // The watchdog. A page that has not even loaded the engine module after 25
+  // seconds is not slow, it is broken, and the spinner is lying. Forty-five
+  // seconds in, a module that instantiated but never reported ready gets its
+  // own message: it is alive enough to have loaded and still not running.
+  var bootStarted = Date.now();
+  var watchdog = setInterval(function(){
+    if (ready) { clearInterval(watchdog); return; }
+    var waited = Math.round((Date.now() - bootStarted) / 1000);
+    if (!window.Module && waited >= 25) {
+      showFatal('THE ENGINE DID NOT START',
+        'After ' + waited + ' s this page has not loaded the engine module at all.\n' +
+        'That is index.js and index.wasm not arriving, or this browser refusing to run them.\n' +
+        'Reload the page. If it stops at the same place, this browser cannot run the build.');
+    } else if (waited >= 45) {
+      showFatal('THE ENGINE IS NOT RUNNING',
+        'The module loaded, but the engine has not reported ready after ' + waited + ' s.\n' +
+        'Last thing it said: ' + document.getElementById('bootLabel').textContent +
+        ' / ' + document.getElementById('bootSub').textContent);
+    }
+  }, 1000);
+
   // Until the engine reports, these say so rather than describing a camera that
   // has not started.
   document.getElementById('sideCamera').textContent = '--';
   document.getElementById('sideLight').textContent = '--';
 })();
+</script>
+<script>
+// Emscripten takes an existing Module object as its own, and this is the only
+// way to hear about an abort: without it a failed module ends in a silent page.
+window.Module = window.Module || {};
+Module.onAbort = function(what){
+  if (window.nawahFatal) {
+    window.nawahFatal('THE ENGINE ABORTED',
+      String(what || 'the WebAssembly module stopped without saying why'));
+  }
+};
 </script>
 {{{ SCRIPT }}}
 </body>
