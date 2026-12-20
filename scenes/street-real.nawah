@@ -198,6 +198,23 @@ model scenes/facade/b06-brick-far.glb at -24.30 0.15 -10.0 rot 0
 model scenes/street/lamp-american.glb at 7.0 0.15 -6.0 rot -90
 model scenes/street/lamp-american.glb at -7.0 0.15 -6.0 rot 90
 
+# The two rows only ran from z 41 on the +x side and z 62.7 on the -x side, so
+# south of those points the street had no frontage and what you saw was the
+# exposed flank of the first building in each row: a tall blank wall where a
+# shopfront should be. These are the same kit, laid south from z 6 in cumulative
+# widths so the row runs unbroken to where the existing buildings start.
+model scenes/facade/b00-brick.glb at 9.10 0.15 10.50 rot -90
+model scenes/facade/b01-plaster.glb at 9.45 0.15 17.70 rot -90
+model scenes/facade/b02-stone.glb at 9.20 0.15 25.35 rot -90
+model scenes/facade/b03-brick.glb at 9.60 0.15 33.30 rot -90
+model scenes/facade/b10-plaster.glb at -9.60 0.15 9.60 rot 90
+model scenes/facade/b09-brick.glb at -9.20 0.15 15.30 rot 90
+model scenes/facade/b08-stone.glb at -9.45 0.15 23.25 rot 90
+model scenes/facade/b07-plaster.glb at -9.10 0.15 32.25 rot 90
+model scenes/facade/b06-brick.glb at -9.10 0.15 40.80 rot 90
+model scenes/facade/b05-stone.glb at -9.30 0.15 48.60 rot 90
+model scenes/facade/b04-plaster.glb at -9.40 0.15 57.30 rot 90
+
 # BEGIN VEHICLES
 model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
 model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96

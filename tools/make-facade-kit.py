@@ -190,6 +190,14 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # The fitting itself carries its own light, so there is something in the
     # room that is brighter than the room.
     lamp = piece.material("ceiling-lamp", None, colour=[0.95, 0.90, 0.78, 1.0], roughness=0.5, unlit=True)
+    # A room reads as a room because its surfaces are at different values: the
+    # floor is darker than the wall, the back wall darker than the sides, and
+    # what is in the shop is darker than the wall behind it. One tone for all of
+    # it is a card, however bright.
+    shop_floor = piece.material("shop-floor", None, colour=[0.20, 0.18, 0.16, 1.0], roughness=0.9)
+    shop_back = piece.material("shop-back", None, colour=[0.44, 0.40, 0.34, 1.0], roughness=0.95)
+    stock_a = piece.material("stock-a", None, colour=[0.30, 0.20, 0.12, 1.0], roughness=0.85)
+    stock_b = piece.material("stock-b", None, colour=[0.14, 0.17, 0.21, 1.0], roughness=0.85)
     # The counter and the shelving stay lit by the room's ambient, so they
     # silhouette against the back wall and the room has depth rather than being
     # one flat card.
@@ -274,8 +282,8 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
 
     # The room behind the frontage, seen through the openings.
     room = DEPTH - 1.0
-    acc.quad(interior, [(-half, 0.02, -room), (half, 0.02, -room), (half, 0.02, 0.0), (-half, 0.02, 0.0)], (0, 1, 0), 2.0)
-    acc.quad(interior, [(-half, 0.0, -room), (half, 0.0, -room), (half, height, -room), (-half, height, -room)], (0, 0, 1), 2.0)
+    acc.quad(shop_floor, [(-half, 0.02, -room), (half, 0.02, -room), (half, 0.02, 0.0), (-half, 0.02, 0.0)], (0, 1, 0), 2.0)
+    acc.quad(shop_back, [(-half, 0.0, -room), (half, 0.0, -room), (half, height, -room), (-half, height, -room)], (0, 0, 1), 2.0)
     # Inset from the block's own side walls. They used to sit at exactly the
     # same x, coplanar over seven metres of depth, and the two surfaces fought
     # for the depth buffer: seen through the glass at a grazing angle that is
@@ -292,6 +300,17 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         for k in range(3):
             y = 0.55 + k * 0.55
             acc.box(fitting, (-half * 0.8, y, -4.15), (half * 0.8, y + 0.05, -3.95), 1.0)
+        # Stock on the shelves, two tones and three depths, so the back wall is
+        # broken up and the room has things at different distances in it.
+        for k in range(3):
+            y = 0.55 + k * 0.55
+            for j in range(4):
+                x = -half * 0.7 + j * (half * 0.46)
+                m = stock_a if (k + j) % 2 == 0 else stock_b
+                acc.box(m, (x, y + 0.05, -4.10), (x + half * 0.30, y + 0.42, -3.72), 1.0)
+        # A stack of goods on the floor at the near end, closer than the counter.
+        acc.box(stock_a, (-half * 0.75, 0.0, -1.45), (-half * 0.35, 0.55, -1.10), 1.0)
+        acc.box(stock_b, (-half * 0.72, 0.55, -1.40), (-half * 0.42, 0.95, -1.14), 1.0)
         # A ceiling strip light down the middle of the room.
         acc.box(lamp, (-half * 0.45, gh - 0.10, -2.4), (half * 0.45, gh - 0.04, -1.7), 1.0)
 
