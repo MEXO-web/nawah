@@ -45,7 +45,9 @@ public:
     // turns a repeat distance into a texture coordinate scale.
     float UvPerMetre() const { return uvPerMetre_; }
     const std::vector<Material>& Materials() const { return materials_; }
-    const std::vector<Texture>& Textures() const { return textures_; }
+    // Shared with every other model that names the same image; the texture
+    // cache owns them, so a model never destroys one.
+    const std::vector<Texture*>& Textures() const { return textures_; }
     const Vec3& BoundsMin() const { return boundsMin_; }
     const Vec3& BoundsMax() const { return boundsMax_; }
 
@@ -66,7 +68,7 @@ private:
     std::vector<VertexBuffer> vertexBuffers_;
     std::vector<Mesh> meshes_;
     std::vector<Material> materials_;
-    std::vector<Texture> textures_;
+    std::vector<Texture*> textures_;
     std::vector<DrawCall> drawCalls_;
     std::vector<Mesh> lodMeshes_;   // level 1, one per primitive; empty Count() means none
     std::vector<VertexBuffer> lodVertexBuffers_;

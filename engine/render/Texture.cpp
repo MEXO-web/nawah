@@ -1,5 +1,9 @@
 #include "Texture.h"
 
+#include <map>
+#include <memory>
+#include <vector>
+
 #include <cstdio>
 #include <vector>
 
@@ -101,6 +105,43 @@ void Texture::Destroy() {
 void Texture::Bind(int unit) const {
     glActiveTexture(GL_TEXTURE0 + unit);
     glBindTexture(GL_TEXTURE_2D, id_);
+}
+
+} // namespace nawah
+
+namespace nawah {
+
+namespace {
+std::map<std::string, std::unique_ptr<Texture>>& CacheStore() {
+    static std::map<std::string, std::unique_ptr<Texture>> store;
+    return store;
+}
+} // namespace
+
+Texture* TextureCache::Acquire(const std::string& key, const unsigned char* bytes, size_t size,
+                               bool srgb, int maxSize, std::string* error) {
+    auto& store = CacheStore();
+    auto found = store.find(key);
+    if (found != store.end()) return found->second.get();
+
+    std::unique_ptr<Texture> texture(new Texture());
+    if (!texture->UploadFromMemory(bytes, size, srgb, maxSize, error)) return nullptr;
+    Texture* raw = texture.get();
+    store[key] = std::move(texture);
+    return raw;
+}
+
+long TextureCache::Bytes() {
+    long total = 0;
+    for (const auto& entry : CacheStore()) total += entry.second->Bytes();
+    return total;
+}
+
+int TextureCache::Count() { return static_cast<int>(CacheStore().size()); }
+
+void TextureCache::Clear() {
+    for (auto& entry : CacheStore()) entry.second->Destroy();
+    CacheStore().clear();
 }
 
 } // namespace nawah

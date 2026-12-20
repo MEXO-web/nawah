@@ -30,10 +30,32 @@ public:
     int Height() const { return height_; }
     bool Valid() const { return id_ != 0; }
 
+    // Bytes resident, mip chain included, which is the number that runs out.
+    long Bytes() const { return static_cast<long>(width_) * height_ * 4 + static_cast<long>(width_) * height_ * 4 / 3; }
+
 private:
     GLuint id_;
     int width_;
     int height_;
+};
+
+// One upload per distinct image file, shared by every model that names it.
+//
+// Without this a street of two hundred buildings decodes the same dozen maps two
+// hundred times: on this scene 204 models, 769 MB resident, seventy seconds of
+// startup, and 1024 px textures unreachable because the copies fill the machine.
+// The key is the file the image came from, not the material that uses it, so two
+// materials naming one map still get one upload.
+class TextureCache {
+public:
+    // Returns the shared texture for `key`, uploading it on first use. The cache
+    // owns it for the life of the process; models hold the pointer and never
+    // destroy it.
+    static Texture* Acquire(const std::string& key, const unsigned char* bytes, size_t size,
+                            bool srgb, int maxSize, std::string* error);
+    static long Bytes();
+    static int Count();
+    static void Clear();
 };
 
 } // namespace nawah

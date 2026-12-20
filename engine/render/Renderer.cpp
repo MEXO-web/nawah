@@ -672,8 +672,8 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
                                      ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;
             const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
             const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model->Textures().size() &&
-                                    model->Textures()[static_cast<size_t>(textureIndex)].Valid();
-            if (hasTexture) model->Textures()[static_cast<size_t>(textureIndex)].Bind(0);
+                                    model->Textures()[static_cast<size_t>(textureIndex)] != nullptr && model->Textures()[static_cast<size_t>(textureIndex)]->Valid();
+            if (hasTexture) model->Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
             shadowShader_.SetInt("uAlbedo", 0);
             shadowShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
             shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
@@ -1053,13 +1053,13 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         }
 
         const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model.Textures().size() &&
-                                model.Textures()[static_cast<size_t>(textureIndex)].Valid();
-        if (hasTexture) model.Textures()[static_cast<size_t>(textureIndex)].Bind(0);
+                                model.Textures()[static_cast<size_t>(textureIndex)] != nullptr && model.Textures()[static_cast<size_t>(textureIndex)]->Valid();
+        if (hasTexture) model.Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
 
         const int normalIndex = material != nullptr ? material->normalTexture : -1;
         const bool hasNormalMap = normalIndex >= 0 && static_cast<size_t>(normalIndex) < model.Textures().size() &&
-                                  model.Textures()[static_cast<size_t>(normalIndex)].Valid();
-        if (hasNormalMap) model.Textures()[static_cast<size_t>(normalIndex)].Bind(2);
+                                  model.Textures()[static_cast<size_t>(normalIndex)] != nullptr && model.Textures()[static_cast<size_t>(normalIndex)]->Valid();
+        if (hasNormalMap) model.Textures()[static_cast<size_t>(normalIndex)]->Bind(2);
 
         meshShader_.SetVec4("uBaseColor", baseColor);
         meshShader_.SetFloat("uRoughness", roughness);
@@ -1071,8 +1071,8 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
         const int metalRoughIndex = material != nullptr ? material->metallicRoughnessTexture : -1;
         const bool hasMetalRough = metalRoughIndex >= 0 && static_cast<size_t>(metalRoughIndex) < model.Textures().size() &&
-                                   model.Textures()[static_cast<size_t>(metalRoughIndex)].Valid();
-        if (hasMetalRough) model.Textures()[static_cast<size_t>(metalRoughIndex)].Bind(3);
+                                   model.Textures()[static_cast<size_t>(metalRoughIndex)] != nullptr && model.Textures()[static_cast<size_t>(metalRoughIndex)]->Valid();
+        if (hasMetalRough) model.Textures()[static_cast<size_t>(metalRoughIndex)]->Bind(3);
 
         meshShader_.SetInt("uNormalMap", 2);
         meshShader_.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
@@ -1081,8 +1081,8 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
 
         const int occlusionIndex = material != nullptr ? material->occlusionTexture : -1;
         const bool hasOcclusion = occlusionIndex >= 0 && static_cast<size_t>(occlusionIndex) < model.Textures().size() &&
-                                  model.Textures()[static_cast<size_t>(occlusionIndex)].Valid();
-        if (hasOcclusion) model.Textures()[static_cast<size_t>(occlusionIndex)].Bind(5);
+                                  model.Textures()[static_cast<size_t>(occlusionIndex)] != nullptr && model.Textures()[static_cast<size_t>(occlusionIndex)]->Valid();
+        if (hasOcclusion) model.Textures()[static_cast<size_t>(occlusionIndex)]->Bind(5);
         meshShader_.SetInt("uOcclusion", 5);
         meshShader_.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
         meshShader_.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);

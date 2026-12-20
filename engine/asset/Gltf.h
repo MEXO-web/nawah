@@ -85,6 +85,11 @@ struct Image {
     size_t size = 0;
     std::string mimeType;
     std::string name;
+    // The file this image came from, when it lives beside the .glb. Two models
+    // that name the same file share one upload; the path is what they are keyed
+    // on, not the material, or two materials naming one map would still upload
+    // it twice.
+    std::string path;
 };
 
 struct Instance {

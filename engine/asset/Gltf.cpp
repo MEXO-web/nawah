@@ -226,6 +226,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 externalFiles_.push_back(std::move(file));
                 out.data = externalFiles_.back().data();
                 out.size = externalFiles_.back().size();
+                out.path = full;
                 continue;
             }
             const int viewIndex = image.MemberInt("bufferView", -1);

@@ -251,14 +251,26 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             isColor[static_cast<size_t>(material.baseColorTexture)] = true;
         }
     }
-    textures_.resize(source.Images().size());
+    textures_.assign(source.Images().size(), nullptr);
     for (size_t i = 0; i < source.Images().size(); ++i) {
         const Image& image = source.Images()[i];
         if (image.data == nullptr || image.size == 0) continue;
-        if (!textures_[i].UploadFromMemory(image.data, image.size, isColor[i], maxTextureSize, error)) {
+        // Keyed on the file, and on how it is sampled: the same map as colour
+        // data and as a normal map are two different uploads because one is
+        // sRGB and one is not.
+        // An image packed inside the .glb has no file to share on, so it gets a
+        // key of its own and is uploaded once per model.
+        static unsigned long embeddedSerial = 0;
+        const std::string base = image.path.empty()
+                               ? std::string("embedded:") + std::to_string(embeddedSerial++) + ":" + std::to_string(i)
+                               : image.path;
+        const std::string key = base + (isColor[i] ? "#srgb" : "#linear") + "#" + std::to_string(maxTextureSize);
+        Texture* texture = TextureCache::Acquire(key, image.data, image.size, isColor[i], maxTextureSize, error);
+        if (texture == nullptr) {
             if (error) *error = "texture " + std::to_string(i) + ": " + *error;
             return false;
         }
+        textures_[i] = texture;
     }
 
     // uv density, from the first vertex set that has texture coordinates: the
@@ -335,11 +347,9 @@ long Model::LodTriangleCount(int level) const {
 
 long Model::TextureBytes() const {
     long total = 0;
-    for (const Texture& texture : textures_) {
-        if (!texture.Valid()) continue;
-        // RGBA8 plus the mip chain, which is a third again on top.
-        long bytes = static_cast<long>(texture.Width()) * texture.Height() * 4;
-        total += bytes + bytes / 3;
+    for (const Texture* texture : textures_) {
+        if (texture == nullptr || !texture->Valid()) continue;
+        total += texture->Bytes();
     }
     return total;
 }
@@ -354,7 +364,7 @@ void Model::Destroy() {
     meshes_.clear();
     for (VertexBuffer& buffer : vertexBuffers_) buffer.Destroy();
     vertexBuffers_.clear();
-    for (Texture& texture : textures_) texture.Destroy();
+    // Not destroyed here: every texture is shared and the cache owns it.
     textures_.clear();
     materials_.clear();
     drawCalls_.clear();
