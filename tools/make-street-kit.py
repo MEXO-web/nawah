@@ -267,8 +267,12 @@ def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     z0, z1 = -length * 0.5, length * 0.5
     kerb_width = 0.16
     # Origin at the road edge: the kerb face is the step at x = 0.
-    # The map tiles at 1.5 m, the same as the scored joints, so its own slab
-    # lines land under the joints instead of at a rhythm of their own.
+    # The map tiles at 1.5 m, the same rhythm as the scored joints. Measured,
+    # Concrete040 carries no slab line of its own: its row and column means are
+    # flat across the whole tile and the only structure is the first and last
+    # two pixels, about 40% darker, which is 3 mm of a 1.5 m tile. Because the
+    # tiling starts at the same origin as the joints, that edge falls inside the
+    # scored groove rather than beside it, which is why the two never fight.
     piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
               top_material=top, uv_scale=1.5)
     piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
