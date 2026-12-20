@@ -214,12 +214,11 @@ def road_straight():
 
 def kerb_pavement():
     piece = Piece()
-    # The kerb face is cast concrete and the pavement surface is paving stones,
-    # two different photographed sets, so the top does not read as the same
-    # beige slab as the edge. Both tile at a metre, the real size of a paving
-    # stone and of a shuttering board.
+    # An American sidewalk is poured concrete, not paving stones: the same
+    # photographed concrete set as the kerb face, cooled and greyed with a paint
+    # coat so it does not come out warm, tiled at a metre like a slab.
     concrete = piece.material("concrete", "concrete", roughness=0.9)
-    top = piece.material("pavement-top", "pavers", roughness=0.82)
+    top = piece.material("pavement-top", "concrete", colour=[0.58, 0.59, 0.60, 1.0], roughness=0.88)
     z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
     # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
     piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top, uv_scale=1.0)
@@ -291,7 +290,10 @@ def drain():
     catches light differently from the asphalt around it.
     """
     piece = Piece()
-    iron = piece.material("cast-iron", "metal", roughness=0.72, metallic=0.85)
+    # Cast iron in a gutter is near-black and matte. The sheet-metal map is a
+    # bright galvanised finish and read as white paint, so this is a flat dark
+    # iron instead, with the frame geometry doing the work.
+    iron = piece.material("cast-iron", None, colour=[0.030, 0.028, 0.026, 1.0], roughness=0.80)
     dark = piece.material("drain-dark", None, colour=[0.02, 0.02, 0.022, 1.0], roughness=1.0)
     outer = 0.30
     inner = 0.24
