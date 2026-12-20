@@ -28,8 +28,10 @@ public:
     bool PumpEvents() override;
     void SwapBuffers() override;
 
-    int Width() const override { return width_; }
-    int Height() const override { return height_; }
+    // The render surface is ss_ times the output size; WriteFrame box filters
+    // it down. See the note there.
+    int Width() const override { return width_ * ss_; }
+    int Height() const override { return height_ * ss_; }
     double TimeSeconds() const override;
     bool HasScriptedTime() const override { return true; }
     bool LoadFile(const char* path, std::vector<unsigned char>* out) override;
@@ -40,6 +42,7 @@ private:
 
     void* display_;
     void* context_;
+    int ss_ = 2;
     unsigned int framebuffer_;
     unsigned int colorBuffer_;
     unsigned int depthBuffer_;

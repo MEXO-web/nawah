@@ -87,15 +87,21 @@ bool NativePlatform::Init() {
     display_ = display;
     context_ = context;
 
+    if (const char* ss = std::getenv("NAWAH_SS")) {
+        ss_ = std::atoi(ss);
+        if (ss_ < 1) ss_ = 1;
+        if (ss_ > 4) ss_ = 4;
+    }
+
     glGenFramebuffers(1, &framebuffer_);
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
     glGenRenderbuffers(1, &colorBuffer_);
     glBindRenderbuffer(GL_RENDERBUFFER, colorBuffer_);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, width_, height_);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, Width(), Height());
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, colorBuffer_);
     glGenRenderbuffers(1, &depthBuffer_);
     glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer_);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width_, height_);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, Width(), Height());
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
 
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -103,7 +109,7 @@ bool NativePlatform::Init() {
         return false;
     }
 
-    std::fprintf(stderr, "native: %dx%d on %s\n", width_, height_, reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+    std::fprintf(stderr, "native: %dx%d on %s\n", Width(), Height(), reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
     return true;
 }
 
@@ -167,8 +173,36 @@ bool NativePlatform::LoadFile(const char* path, std::vector<unsigned char>* out)
 }
 
 bool NativePlatform::WriteFrame() {
+    // Supersampled: the frame is drawn at ss_ times the output size and box
+    // filtered down here. Every edge in a 1280x720 frame stair-stepped, and that
+    // is what made the render read as cheap - it is not a geometry, material or
+    // lighting problem. The cost is pixels, and on this renderer the frame cost
+    // is startup, not pixels, so it is nearly free.
+    const int rw = Width();
+    const int rh = Height();
+    std::vector<unsigned char> big(static_cast<size_t>(rw) * static_cast<size_t>(rh) * 4);
+    glReadPixels(0, 0, rw, rh, GL_RGBA, GL_UNSIGNED_BYTE, big.data());
+
     std::vector<unsigned char> pixels(static_cast<size_t>(width_) * static_cast<size_t>(height_) * 4);
-    glReadPixels(0, 0, width_, height_, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    const int taps = ss_ * ss_;
+    for (int y = 0; y < height_; ++y) {
+        for (int x = 0; x < width_; ++x) {
+            int acc[3] = {0, 0, 0};
+            for (int sy = 0; sy < ss_; ++sy) {
+                for (int sx = 0; sx < ss_; ++sx) {
+                    const size_t index = (static_cast<size_t>(y * ss_ + sy) * static_cast<size_t>(rw) + static_cast<size_t>(x * ss_ + sx)) * 4;
+                    acc[0] += big[index];
+                    acc[1] += big[index + 1];
+                    acc[2] += big[index + 2];
+                }
+            }
+            const size_t out = (static_cast<size_t>(y) * static_cast<size_t>(width_) + static_cast<size_t>(x)) * 4;
+            pixels[out] = static_cast<unsigned char>(acc[0] / taps);
+            pixels[out + 1] = static_cast<unsigned char>(acc[1] / taps);
+            pixels[out + 2] = static_cast<unsigned char>(acc[2] / taps);
+            pixels[out + 3] = 255;
+        }
+    }
 
     char path[512];
     std::snprintf(path, sizeof(path), "%s-%04d.ppm", outputPrefix_.c_str(), frame_ + startFrame_);
