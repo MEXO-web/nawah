@@ -94,6 +94,20 @@ model scenes/shop/shop-a.glb at 9.15 0.15 10.50 rot -90
 model scenes/shop/shop-b.glb at 9.25 0.15 17.70 rot -90
 model scenes/shop/shop-c.glb at 9.35 0.15 25.35 rot -90
 model scenes/shop/shop-d.glb at 9.15 0.15 33.30 rot -90
+# Real storefront parts on the shop fronts, from the library's measured props.
+model scenes/props/aircon.glb at 8.96 4.96 7.10 rot -90
+model scenes/props/wall-lamp.glb at 9.08 2.70 14.10 rot -90
+model scenes/props/gutter.glb at 9.05 9.45 10.50 rot -90
+model scenes/props/aircon.glb at 9.06 4.96 16.10 rot -90
+model scenes/props/wall-lamp.glb at 9.18 2.70 19.50 rot -90
+model scenes/props/gutter.glb at 9.15 12.20 17.70 rot -90
+model scenes/props/shutter-door.glb at 9.33 0.70 25.35 rot -90
+model scenes/props/aircon.glb at 9.16 4.96 21.50 rot -90
+model scenes/props/wall-lamp.glb at 9.28 2.70 29.40 rot -90
+model scenes/props/gutter.glb at 9.25 9.85 25.35 rot -90
+model scenes/props/aircon.glb at 8.96 4.96 31.40 rot -90
+model scenes/props/wall-lamp.glb at 9.08 2.70 35.40 rot -90
+model scenes/props/gutter.glb at 9.05 12.65 33.30 rot -90
 # END SHOPS
 # The rest of the block: the facade kit's buildings, filling the left side and
 # continuing past the shops, so the street is continuous until the scans land.
@@ -134,8 +148,8 @@ model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 4.60 1.70 12.0
-camera.target 9.20 1.45 8.0
+camera.position 3.60 1.70 15.5
+camera.target 9.10 1.70 11.0
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr

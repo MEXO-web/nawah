@@ -193,6 +193,7 @@ def shop(name, family, bays, storeys, front, entrance):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     entries = []
+    specs = []
     for line in open(LIST):
         line = line.split("#")[0].strip()
         if not line:
@@ -200,14 +201,26 @@ def main():
         name, family, bays, storeys, front, entrance = line.split()
         path, width, height = shop(name, family, int(bays), int(storeys), front, entrance)
         entries.append((name, width, height))
+        specs.append((name, family, int(bays), int(storeys), front, entrance))
         print("wrote %-14s %5.1f m wide  %5.1f m tall" % (name, width, height))
 
     lines = []
+    extras = []
     z = 6.0
     for i, (name, width, height) in enumerate(entries):
         side = 1.0   # the shops stand in a row on the right; the left is frontage
         setback = 0.05 + 0.10 * (i % 3)
-        lines.append("model scenes/shop/%s.glb at %.2f 0.15 %.2f rot %d" % (name, side * (9.10 + setback), z + width * 0.5, -90 if side > 0 else 90))
+        face = side * (9.10 + setback)
+        lines.append("model scenes/shop/%s.glb at %.2f 0.15 %.2f rot %d" % (name, face, z + width * 0.5, -90 if side > 0 else 90))
+        # Real parts on the front: a roller shutter over the closed shops, an
+        # air conditioning unit on the first floor, a lamp over the door, and a
+        # gutter along the parapet. Each is the photographed Poly Haven part at
+        # its measured size, not a modelled stand-in.
+        if specs[i][4] == "shuttered":
+            extras.append("model scenes/props/shutter-door.glb at %.2f 0.70 %.2f rot %d" % (side * (9.08 + setback), z + width * 0.5, -90 if side > 0 else 90))
+        extras.append("model scenes/props/aircon.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.19), 0.15 + 4.35 + 0.46, z + 1.1, -90 if side > 0 else 90))
+        extras.append("model scenes/props/wall-lamp.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.07), 0.15 + 2.55, z + width - 0.9, -90 if side > 0 else 90))
+        extras.append("model scenes/props/gutter.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.10), 0.15 + height - 0.85, z + width * 0.5, -90 if side > 0 else 90))
         z += width
 
     scene = open(SCENE).read().splitlines()
@@ -220,6 +233,7 @@ def main():
             continue
         if l.startswith("# END SHOPS"):
             inside = False
+            out.extend(["# Real storefront parts on the shop fronts, from the library's measured props."] + extras)
         if not inside:
             out.append(l)
     open(SCENE, "w").write("\n".join(out) + "\n")
