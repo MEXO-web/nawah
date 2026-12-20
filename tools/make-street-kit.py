@@ -33,8 +33,13 @@ SETS = {
     "asphalt": ("Asphalt/Asphalt022", "Asphalt022", True),
     "concrete": ("Concrete/Concrete040", "Concrete040", True),
     "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
-    "stone": ("Stone/PavingStones131", "PavingStones131", True),
+    "pavers": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
 }
+
+# Which file-name convention a set uses. ambientCG writes stem_1K-PNG_Color.png,
+# Poly Haven writes stem_diff_4k.jpg; both are photographed sets and the kit
+# should not care which site they came from.
+POLYHAVEN = "polyhaven"
 
 ROAD_WIDTH = 7.0
 PIECE_LENGTH = 20.0
@@ -111,10 +116,14 @@ class Piece:
             if entry["set"] is None:
                 continue
             folder, stem, has_ao = SETS[entry["set"]]
-            files = [(stem + "_1K-PNG_Color.png", "base")]
-            files.append((stem + "_1K-PNG_NormalGL.png", "normal"))
-            if has_ao:
-                files.append((stem + "_1K-PNG_AmbientOcclusion.png", "occlusion"))
+            if folder.split("/")[0] == "Stone" and "PolyHaven" in folder:
+                files = [(stem + "_diff_4k.jpg", "base"), (stem + "_nor_gl_4k.png", "normal")]
+                if has_ao:
+                    files.append((stem + "_ao_4k.jpg", "occlusion"))
+            else:
+                files = [(stem + "_1K-PNG_Color.png", "base"), (stem + "_1K-PNG_NormalGL.png", "normal")]
+                if has_ao:
+                    files.append((stem + "_1K-PNG_AmbientOcclusion.png", "occlusion"))
             for filename, role in files:
                 key = (entry["set"], role)
                 if key not in image_index:
@@ -206,7 +215,7 @@ def kerb_pavement():
     # beige slab as the edge. Both tile at a metre, the real size of a paving
     # stone and of a shuttering board.
     concrete = piece.material("concrete", "concrete", roughness=0.9)
-    top = piece.material("pavement-top", "concrete", roughness=0.82)
+    top = piece.material("pavement-top", "pavers", roughness=0.82)
     z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
     # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
     piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top, uv_scale=1.0)
