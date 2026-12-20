@@ -218,8 +218,10 @@ def main():
         # its measured size, not a modelled stand-in.
         if specs[i][4] == "shuttered":
             extras.append("model scenes/props/shutter-door.glb at %.2f 0.70 %.2f rot %d" % (side * (9.08 + setback), z + width * 0.5, -90 if side > 0 else 90))
-        extras.append("model scenes/props/aircon.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.19), 0.15 + 4.35 + 0.46, z + 1.1, -90 if side > 0 else 90))
-        extras.append("model scenes/props/wall-lamp.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.07), 0.15 + 2.55, z + width - 0.9, -90 if side > 0 else 90))
+        bay_w = width / specs[i][2]
+        door_z = {"left": z + bay_w * 0.5, "centre": z + width * 0.5, "right": z + width - bay_w * 0.5}[specs[i][5]]
+        extras.append("model scenes/props/aircon.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.19), 0.15 + 4.05, z + width * 0.5 - 0.4, -90 if side > 0 else 90))
+        extras.append("model scenes/props/wall-lamp.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.07), 0.15 + 2.75, door_z + (0.85 if specs[i][5] != "right" else -0.85), -90 if side > 0 else 90))
         extras.append("model scenes/props/gutter.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.10), 0.15 + height - 0.85, z + width * 0.5, -90 if side > 0 else 90))
         z += width
 

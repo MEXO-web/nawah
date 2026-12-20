@@ -89,24 +89,32 @@ model scenes/props/crate-wood.glb at 8.65 0.15 30.0 rot 35
 model scenes/props/crate-plastic.glb at 8.62 0.15 30.6 rot -15
 model scenes/props/barrier.glb at 7.30 0.15 88.0 rot 0
 
+# The scanned Baltimore rowhouses, standing on the left kerb. Scale 0.52 comes
+# from the model's own units against a real storey height, not from the file
+# claiming metres: at 1.0 the houses are 29 units tall, which is 29 m, so the
+# row is scaled until a storey reads as a storey. Rotation 90 turns its frontage
+# from local +z to world +x, which is the street.
+# "Rowhouses on 29th St. Baltimore" by Taylor, CC-BY 4.0, see CREDITS.md.
+model scenes/scan/rowhouses.glb at -26.3 0 0 rot 90 scale 0.52
+
 # BEGIN SHOPS
 model scenes/shop/shop-a.glb at 9.15 0.15 10.50 rot -90
 model scenes/shop/shop-b.glb at 9.25 0.15 17.70 rot -90
 model scenes/shop/shop-c.glb at 9.35 0.15 25.35 rot -90
 model scenes/shop/shop-d.glb at 9.15 0.15 33.30 rot -90
 # Real storefront parts on the shop fronts, from the library's measured props.
-model scenes/props/aircon.glb at 8.96 4.96 7.10 rot -90
-model scenes/props/wall-lamp.glb at 9.08 2.70 14.10 rot -90
+model scenes/props/aircon.glb at 8.96 4.20 10.10 rot -90
+model scenes/props/wall-lamp.glb at 9.08 2.90 8.35 rot -90
 model scenes/props/gutter.glb at 9.05 9.45 10.50 rot -90
-model scenes/props/aircon.glb at 9.06 4.96 16.10 rot -90
-model scenes/props/wall-lamp.glb at 9.18 2.70 19.50 rot -90
+model scenes/props/aircon.glb at 9.06 4.20 17.30 rot -90
+model scenes/props/wall-lamp.glb at 9.18 2.90 18.55 rot -90
 model scenes/props/gutter.glb at 9.15 12.20 17.70 rot -90
 model scenes/props/shutter-door.glb at 9.33 0.70 25.35 rot -90
-model scenes/props/aircon.glb at 9.16 4.96 21.50 rot -90
-model scenes/props/wall-lamp.glb at 9.28 2.70 29.40 rot -90
+model scenes/props/aircon.glb at 9.16 4.20 24.95 rot -90
+model scenes/props/wall-lamp.glb at 9.28 2.90 27.80 rot -90
 model scenes/props/gutter.glb at 9.25 9.85 25.35 rot -90
-model scenes/props/aircon.glb at 8.96 4.96 31.40 rot -90
-model scenes/props/wall-lamp.glb at 9.08 2.70 35.40 rot -90
+model scenes/props/aircon.glb at 8.96 4.20 32.90 rot -90
+model scenes/props/wall-lamp.glb at 9.08 2.90 34.15 rot -90
 model scenes/props/gutter.glb at 9.05 12.65 33.30 rot -90
 # END SHOPS
 # The rest of the block: the facade kit's buildings, filling the left side and
@@ -148,8 +156,8 @@ model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 3.60 1.70 15.5
-camera.target 9.10 1.70 11.0
+camera.position 2.20 1.70 30.0
+camera.target -6.00 2.60 12.0
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr
