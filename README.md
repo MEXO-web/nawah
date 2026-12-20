@@ -72,10 +72,12 @@ NAWAH_OUT=/tmp/frame NAWAH_FRAMES=60 ./build-native/nawah_native
 It writes `frame-000.ppm` … and exits. `NAWAH_WIDTH`, `NAWAH_HEIGHT`,
 `NAWAH_STATIC=1` and `NAWAH_SCENE` are also read.
 
-**Android**: `build.gradle` and `engine/platform/android/` are unchanged from
-phase 1 and have not been built since the platform interface grew two methods
-(`LoadFile`, `GetInput`); the base class gives them no-op defaults, so it should
-still compile, but it has not been run.
+**Android is not usable yet.** The platform layer is a window and nothing else:
+it creates an EGL surface and a GL ES 3 context and implements no asset loading
+and no input, so the APK installs, cannot read a scene file out of its own
+assets, and stops. Do not read this as "unbuilt since the interface grew"; read
+it as "no scene loads on a phone today". The fix is an asset-manager LoadFile and
+key and motion event handling in the platform layer, and it has not been written.
 
 ## What a fresh clone opens
 
@@ -108,6 +110,25 @@ that is not there does not stop the engine, and it does not pass quietly either:
 the load finishes, then one block names every missing file with the path it was
 expected at and what to do about it, the page shows the same block, and the
 process exits **2**. Exit **1** means the engine could not start at all.
+
+## Scene scripts are sandboxed
+
+A scene file can carry a Lua script (`script scenes/x.lua`), and a scene file is
+data that a person may have been handed by someone else. So the script gets
+`base`, `table`, `string`, `math` and `utf8`, plus the engine's own tables
+(`time`, `camera`, `input`, `scene`, `model`, `print`), and nothing else:
+
+* `io`, `os`, `package` and `debug` are not opened. Before this was closed, a
+  script could read any file the process could read, run a shell command and
+  delete files; the same script now fails at the line that reaches for `io` with
+  "attempt to index a nil value".
+* `dofile`, `loadfile`, `load` and `require` are removed from `base`.
+* One call may run for two million VM instructions before it is stopped, so a
+  `while true do end` in `onUpdate` reports "the script ran past its budget"
+  instead of hanging the engine.
+* The Lua state allocates through a limiter with a 64 MB cap, because a single
+  `string.rep("x", 200 MB)` happens inside one instruction where no hook can
+  interrupt it. It reports "not enough memory".
 
 ## What an outside audit found
 
@@ -160,6 +181,9 @@ Deliberately not changed:
 * **Android has not been built.** There is no NDK on the machine it was audited
   on, and the platform code has not been compiled since the platform interface
   grew two methods.
+
+After the loader hardening, the same reviewer ran 250 malformed assets through
+it and recorded no crash.
 
 Checked and not a problem: **index alignment on ARM.** The loader assembles
 32-bit indices byte by byte, so there is no unaligned load to fix.

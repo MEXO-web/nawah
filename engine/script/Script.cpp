@@ -1,6 +1,7 @@
 #include "Script.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 extern "C" {
@@ -148,8 +149,95 @@ void RegisterTableFunction(lua_State* L, const char* table, const char* name, lu
     lua_pop(L, 1);
 }
 
+// A scene file is data that a person may have been handed by someone else, so a
+// script in it gets the libraries it needs to draw and nothing that reaches the
+// host. luaL_openlibs also opens io, os, package and debug, and those are not
+// sandboxes: io reads any file the process can read, os.execute runs a shell,
+// os.remove deletes files, package.loadlib loads native code.
+const luaL_Reg kSafeLibraries[] = {
+    {LUA_GNAME, luaopen_base},
+    {LUA_TABLIBNAME, luaopen_table},
+    {LUA_STRLIBNAME, luaopen_string},
+    {LUA_MATHLIBNAME, luaopen_math},
+    {LUA_UTF8LIBNAME, luaopen_utf8},
+    {nullptr, nullptr},
+};
+
+// Base functions that reach outside the state: dofile and loadfile read files,
+// load compiles arbitrary chunks, require pulls in C modules.
+const char* const kRemovedBaseFunctions[] = {"dofile", "loadfile", "load", "require"};
+
+// How much work one call may do before it is stopped. Two million VM
+// instructions is a few tens of milliseconds, which is a frame or two: enough for
+// any real per-frame script, not enough for a loop that never ends.
+constexpr long long kInstructionBudget = 2000000;
+constexpr int kHookCount = 10000;
+constexpr size_t kMemoryLimitBytes = 64u * 1024u * 1024u;
+
+long long g_instructionsLeft = kInstructionBudget;
+bool g_insideHook = false;
+
+// The hook can only stop work between instructions, and one call like
+// string.rep("x", 200 MB) allocates everything inside a single instruction. The
+// limit has to be enforced where the memory is actually taken.
+struct AllocationState {
+    size_t used = 0;
+    size_t limit = kMemoryLimitBytes;
+};
+
+AllocationState g_allocation;
+
+void* LimitedAlloc(void* user, void* pointer, size_t oldSize, size_t newSize) {
+    AllocationState* state = static_cast<AllocationState*>(user);
+    if (newSize == 0) {
+        if (pointer != nullptr) state->used -= oldSize;
+        std::free(pointer);
+        return nullptr;
+    }
+    const size_t current = state->used - (pointer != nullptr ? oldSize : 0u);
+    if (current + newSize > state->limit) return nullptr;
+    void* grown = std::realloc(pointer, newSize);
+    if (grown != nullptr) state->used = current + newSize;
+    return grown;
+}
+
+void LimitHook(lua_State* L, lua_Debug* debug) {
+    (void)debug;
+    if (g_insideHook) return;
+    g_insideHook = true;
+    g_instructionsLeft -= kHookCount;
+    if (g_instructionsLeft <= 0) {
+        g_insideHook = false;
+        luaL_error(L, "the script ran past its budget of %d instructions; a per-frame script has to finish",
+                   static_cast<int>(kInstructionBudget));
+        return;
+    }
+    const size_t used = static_cast<size_t>(lua_gc(L, LUA_GCCOUNT, 0)) * 1024u;
+    if (used > kMemoryLimitBytes) {
+        g_insideHook = false;
+        luaL_error(L, "the script went past its memory limit of %d MB",
+                   static_cast<int>(kMemoryLimitBytes >> 20));
+        return;
+    }
+    g_insideHook = false;
+}
+
+void ResetBudget(lua_State* L) {
+    g_instructionsLeft = kInstructionBudget;
+    g_insideHook = false;
+    lua_sethook(L, LimitHook, LUA_MASKCOUNT, kHookCount);
+}
+
 void OpenLibraries(lua_State* L) {
-    luaL_openlibs(L);
+    for (const luaL_Reg* library = kSafeLibraries; library->name != nullptr; ++library) {
+        luaL_requiref(L, library->name, library->func, 1);
+        lua_pop(L, 1);
+    }
+    for (const char* name : kRemovedBaseFunctions) {
+        lua_pushnil(L);
+        lua_setglobal(L, name);
+    }
+    ResetBudget(L);
 
     RegisterFunction(L, "print", l_print);
 
@@ -195,11 +283,14 @@ bool ScriptHost::Load(Platform& platform, const std::string& path, std::string* 
     g_context = &context_;
 
     state_ = luaL_newstate();
+    if (state_ != nullptr) lua_setallocf(state_, LimitedAlloc, &g_allocation);
     if (state_ == nullptr) {
         if (error) *error = "could not create a Lua state";
         return false;
     }
     OpenLibraries(state_);
+
+    ResetBudget(state_);
 
     const std::string source(bytes.begin(), bytes.end());
     if (luaL_loadbuffer(state_, source.c_str(), source.size(), path.c_str()) != LUA_OK ||
@@ -227,6 +318,7 @@ bool ScriptHost::ReportError(const char* stage) {
 
 void ScriptHost::Start() {
     if (!active_) return;
+    ResetBudget(state_);
     lua_getglobal(state_, "onStart");
     if (!lua_isfunction(state_, -1)) { lua_pop(state_, 1); return; }
     if (lua_pcall(state_, 0, 0, 0) != LUA_OK) ReportError("onStart");
@@ -234,6 +326,7 @@ void ScriptHost::Start() {
 
 void ScriptHost::Update(double deltaSeconds) {
     if (!active_) return;
+    ResetBudget(state_);
     context_.delta = deltaSeconds;
     context_.time += deltaSeconds;
     lua_getglobal(state_, "onUpdate");
