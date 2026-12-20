@@ -439,6 +439,9 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         }
                         set.normal.count = count;
                         set.normal.stride = stride;
+                        if (set.normal.count != set.position.count) {
+                            return Fail("NORMAL has a different element count than POSITION", error);
+                        }
                     }
                     if (uvAccessor >= 0) {
                         set.uv.data = accessorBytes(uvAccessor, &stride, &count, &componentType);
@@ -447,6 +450,9 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         }
                         set.uv.count = count;
                         set.uv.stride = stride;
+                        if (set.uv.count != set.position.count) {
+                            return Fail("TEXCOORD_0 has a different element count than POSITION", error);
+                        }
                         set.hasUv = true;
                     }
 
@@ -457,6 +463,9 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         }
                         set.uv1.count = count;
                         set.uv1.stride = stride;
+                        if (set.uv1.count != set.position.count) {
+                            return Fail("TEXCOORD_1 has a different element count than POSITION", error);
+                        }
                         set.hasUv1 = true;
                     }
 
@@ -473,28 +482,6 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                             set.weights.stride = stride;
                             set.weights.componentType = componentType;
                             set.hasSkin = set.joints.data != nullptr;
-                        }
-                    }
-
-                    // Every attribute is read with the position count, so an
-                    // attribute with fewer vertices than its siblings would be
-                    // read past its own end on the GPU, where no check can see it.
-                    struct AttributeCount {
-                        const char* name;
-                        int count;
-                    };
-                    const AttributeCount attributeCounts[] = {
-                        {"NORMAL", set.normal.data != nullptr ? set.normal.count : -1},
-                        {"TEXCOORD_0", set.uv.data != nullptr ? set.uv.count : -1},
-                        {"TEXCOORD_1", set.uv1.data != nullptr ? set.uv1.count : -1},
-                        {"JOINTS_0", set.joints.data != nullptr ? set.joints.count : -1},
-                        {"WEIGHTS_0", set.weights.data != nullptr ? set.weights.count : -1},
-                    };
-                    for (const AttributeCount& attribute : attributeCounts) {
-                        if (attribute.count >= 0 && attribute.count != set.position.count) {
-                            return Fail(std::string(attribute.name) + " has " + std::to_string(attribute.count)
-                                        + " vertices but POSITION has " + std::to_string(set.position.count),
-                                        error);
                         }
                     }
 
