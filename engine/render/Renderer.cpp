@@ -52,6 +52,8 @@ uniform bool uHasAlbedo;
 uniform sampler2D uNormalMap;
 uniform bool uHasNormalMap;
 uniform float uNormalScale;
+uniform sampler2D uMetalRough;
+uniform bool uHasMetalRough;
 uniform vec4 uBaseColor;
 uniform float uRoughness;
 uniform float uMetallic;
@@ -165,15 +167,26 @@ void main() {
     float NdotV = max(dot(N, V), 1e-4);
     float NdotH = max(dot(N, H), 0.0);
 
-    float roughness = clamp(uRoughness, 0.04, 1.0);
-    vec3 F0 = mix(vec3(0.04), base.rgb, uMetallic);
+    float roughness = uRoughness;
+    float metallic = uMetallic;
+    if (uHasMetalRough) {
+        // glTF packs both into one map: green is roughness, blue is metalness,
+        // and the material's factors multiply them so a factor-only material is
+        // unchanged.
+        vec4 mr = texture(uMetalRough, vUv);   // 'packed' is a GLSL reserved word
+        roughness *= mr.g;
+        metallic *= mr.b;
+    }
+    roughness = clamp(roughness, 0.04, 1.0);
+    metallic = clamp(metallic, 0.0, 1.0);
+    vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
 
     float D = DistributionGGX(NdotH, roughness);
     float G = GeometrySchlick(NdotV, roughness) * GeometrySchlick(NdotL, roughness);
     vec3 F = FresnelSchlick(max(dot(H, V), 0.0), F0);
 
     vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 1e-4);
-    vec3 diffuse = (vec3(1.0) - F) * (1.0 - uMetallic) * base.rgb / PI;
+    vec3 diffuse = (vec3(1.0) - F) * (1.0 - metallic) * base.rgb / PI;
 
     float shadow = uShadowsOn ? ShadowFactor(vWorldPos, N) : 1.0;
     vec3 direct = (diffuse + specular) * uLightColor * NdotL * shadow;
@@ -487,8 +500,15 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         meshShader_.SetFloat("uRoughness", roughness);
         meshShader_.SetFloat("uMetallic", metallic);
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+        const int metalRoughIndex = material != nullptr ? material->metallicRoughnessTexture : -1;
+        const bool hasMetalRough = metalRoughIndex >= 0 && static_cast<size_t>(metalRoughIndex) < model.Textures().size() &&
+                                   model.Textures()[static_cast<size_t>(metalRoughIndex)].Valid();
+        if (hasMetalRough) model.Textures()[static_cast<size_t>(metalRoughIndex)].Bind(3);
+
         meshShader_.SetInt("uNormalMap", 2);
         meshShader_.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
+        meshShader_.SetInt("uMetalRough", 3);
+        meshShader_.SetInt("uHasMetalRough", hasMetalRough ? 1 : 0);
         meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
         const Mat4 world = model.Placement() * call.world;
         meshShader_.SetMat4("uModel", world);

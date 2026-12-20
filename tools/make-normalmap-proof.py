@@ -9,6 +9,7 @@ Usage: python3 tools/make-normalmap-proof.py /tmp/nmtex/proof.glb
 The textures are copied next to the GLB by the caller; this only writes the file.
 """
 import json
+import os
 import struct
 import sys
 
@@ -60,6 +61,26 @@ def build():
         {"bufferView": idx_view1, "componentType": 5123, "count": 6, "type": "SCALAR"},
     ]
 
+    mode = os.environ.get("PROOF_MODE", "normal")
+    if mode == "metalrough":
+        images = [{"uri": "color.png"}, {"uri": os.environ.get("PROOF_MR_IMAGE", "metalrough.png")}]
+        materials = [
+            {"name": "flat roughness factor", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}},
+            {"name": "metalness map", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 1.0, "roughnessFactor": 1.0,
+                "metallicRoughnessTexture": {"index": 1}}},
+        ]
+    else:
+        images = [{"uri": "color.png"}, {"uri": "normal.png"}]
+        materials = [
+            {"name": "asphalt flat", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}},
+            {"name": "asphalt normal mapped", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9},
+             "normalTexture": {"index": 1, "scale": 1.0}},
+        ]
+
     document = {
         "asset": {"version": "2.0", "generator": "nawah normal map proof"},
         "scene": 0,
@@ -74,16 +95,10 @@ def build():
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],
-        "images": [{"uri": "color.png"}, {"uri": "normal.png"}],
+        "images": images,
         "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
         "textures": [{"sampler": 0, "source": 0}, {"sampler": 0, "source": 1}],
-        "materials": [
-            {"name": "asphalt flat", "pbrMetallicRoughness": {
-                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}},
-            {"name": "asphalt normal mapped", "pbrMetallicRoughness": {
-                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9},
-             "normalTexture": {"index": 1, "scale": 1.0}},
-        ],
+        "materials": materials,
     }
 
     # Each primitive keeps the index accessor written above: 3 for the flat quad,

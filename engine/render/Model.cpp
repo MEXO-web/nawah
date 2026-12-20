@@ -32,13 +32,20 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         triangleCount_ += static_cast<int>(meshes_[i].Count() / 3);
     }
 
-    // Textures. Base colour is colour data, so it is uploaded as sRGB and the
-    // shader receives linear values.
+    // Textures. Only base colour is colour data; normal, metallic-roughness and
+    // occlusion maps hold numbers, so they are uploaded linear. Decoding a normal
+    // map through the sRGB curve bends every normal in the file.
+    std::vector<bool> isColor(source.Images().size(), false);
+    for (const Material& material : source.Materials()) {
+        if (material.baseColorTexture >= 0 && static_cast<size_t>(material.baseColorTexture) < isColor.size()) {
+            isColor[static_cast<size_t>(material.baseColorTexture)] = true;
+        }
+    }
     textures_.resize(source.Images().size());
     for (size_t i = 0; i < source.Images().size(); ++i) {
         const Image& image = source.Images()[i];
         if (image.data == nullptr || image.size == 0) continue;
-        if (!textures_[i].UploadFromMemory(image.data, image.size, true, maxTextureSize, error)) {
+        if (!textures_[i].UploadFromMemory(image.data, image.size, isColor[i], maxTextureSize, error)) {
             if (error) *error = "texture " + std::to_string(i) + ": " + *error;
             return false;
         }

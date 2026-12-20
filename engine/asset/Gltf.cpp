@@ -259,6 +259,13 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 }
                 out.metallicFactor = static_cast<float>(pbr->MemberNumber("metallicFactor", 1.0));
                 out.roughnessFactor = static_cast<float>(pbr->MemberNumber("roughnessFactor", 1.0));
+                // One texture carries both: green is roughness, blue is metalness.
+                if (const json::Value* tex = pbr->Find("metallicRoughnessTexture")) {
+                    const int texture = tex->MemberInt("index", -1);
+                    if (texture >= 0 && static_cast<size_t>(texture) < textureImage.size()) {
+                        out.metallicRoughnessTexture = textureImage[static_cast<size_t>(texture)];
+                    }
+                }
                 if (const json::Value* tex = pbr->Find("baseColorTexture")) {
                     const int texture = tex->MemberInt("index", -1);
                     if (texture >= 0 && static_cast<size_t>(texture) < textureImage.size()) {
