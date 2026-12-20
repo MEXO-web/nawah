@@ -173,7 +173,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         # from a shopfront it cannot walk up to, and it needs no room behind it.
         glass = piece.material("glass", None, colour=[0.34, 0.37, 0.42, 1.0], roughness=0.30)
     else:
-        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.35, alpha=0.95)
+        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.35, alpha=0.70)
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
@@ -196,6 +196,10 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # it is a card, however bright.
     shop_floor = piece.material("shop-floor", None, colour=[0.20, 0.18, 0.16, 1.0], roughness=0.9, unlit=True)
     shop_back = piece.material("shop-back", None, colour=[0.44, 0.40, 0.34, 1.0], roughness=0.95, unlit=True)
+    # An upper room is dim: the street has bright shopfronts at eye level, and
+    # dark rectangles above them are what make the upper floors read as flat. A
+    # dim room with a floor line in it is enough to stop that.
+    upper_room = piece.material("upper-room", None, colour=[0.105, 0.098, 0.090, 1.0], roughness=1.0, unlit=True)
     # A shop with its lights on spills onto its own threshold. There is no bounce
     # in the renderer to gather it, so the pool of light on the pavement in front
     # of the opening is drawn: the first half metre only, and dim, so it reads as
@@ -289,6 +293,14 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     room = DEPTH - 1.0
     acc.quad(shop_floor, [(-half, 0.02, -room), (half, 0.02, -room), (half, 0.02, 0.0), (-half, 0.02, 0.0)], (0, 1, 0), 2.0)
     acc.quad(shop_back, [(-half, 0.0, -room), (half, 0.0, -room), (half, height, -room), (-half, height, -room)], (0, 0, 1), 2.0)
+    # A slab at each storey line, and a dim back wall a couple of metres in, so
+    # an upper window has a floor above it and a ceiling below it instead of one
+    # shaft from the pavement to the roof.
+    for k in range(1, storeys):
+        y = gh + (k - 1) * storey
+        acc.quad(upper_room, [(-half, y, -room), (half, y, -room), (half, y, 0.0), (-half, y, 0.0)], (0, 1, 0), 2.0)
+        acc.quad(upper_room, [(-half, y, -2.4), (half, y, -2.4), (half, y + storey, -2.4), (-half, y + storey, -2.4)], (0, 0, 1), 2.0)
+
     # Inset from the block's own side walls. They used to sit at exactly the
     # same x, coplanar over seven metres of depth, and the two surfaces fought
     # for the depth buffer: seen through the glass at a grazing angle that is
