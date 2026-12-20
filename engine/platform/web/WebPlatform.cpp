@@ -55,7 +55,11 @@ bool WebPlatform::Init() {
     attributes.stencil = EM_FALSE;
     attributes.antialias = EM_TRUE;
     attributes.alpha = EM_FALSE;
-    attributes.preserveDrawingBuffer = EM_FALSE;
+    // True, not false. With it false the browser is free to clear the drawing
+    // buffer as soon as the frame is composited, and then canvas.toDataURL()
+    // hands back an empty image: a project's own thumbnail comes out blank even
+    // though the frame was drawn. The cost is one buffer that is not recycled.
+    attributes.preserveDrawingBuffer = EM_TRUE;
     attributes.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE;
 
     context_ = emscripten_webgl_create_context("#canvas", &attributes);
