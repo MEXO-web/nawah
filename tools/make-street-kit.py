@@ -244,7 +244,7 @@ def kerb_pavement():
               top_material=top, uv_scale=1.0)
     piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
     y = KERB_HEIGHT + 0.006
-    half = 0.02
+    half = 0.04
     z = z0
     while z <= z1 - 0.75:
         piece.quad([(kerb_width, y, z - half), (PAVEMENT_WIDTH, y, z - half),
