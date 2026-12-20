@@ -115,9 +115,19 @@ public:
     float LodNearScale() const { return lodNearScale_; }
     float LodFarScale() const { return lodFarScale_; }
     int ShadowMapSize() const { return shadowSize_; }
+    // How much of the ambient light the occlusion term is allowed to remove.
+    void SetAmbientOcclusion(float strength) { aoStrength_ = strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength); }
 
 private:
     bool InitShadowMap(int size);
+    // Ambient occlusion from the depth buffer. A surface that cannot see much
+    // of the sky is a surface the sky does not light, and that is the whole
+    // point: it darkens the ambient term only, so the sun still reaches into a
+    // corner the sky cannot. It is built from a depth prepass at half the
+    // frame's resolution and applied during the main pass.
+    bool InitAmbientOcclusion(int width, int height);
+    void BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
+                               const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
     bool InitProbe(int size);
     void RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                          const Vec3& boundsMin, const Vec3& boundsMax);
@@ -134,9 +144,17 @@ private:
     Shader meshShader_;
     Shader skyShader_;
     Shader shadowShader_;
+    Shader depthShader_;
     GLuint emptyVao_;
     GLuint shadowFramebuffer_;
     GLuint shadowTexture_;
+    GLuint aoFramebuffer_ = 0;
+    GLuint aoDepthTexture_ = 0;
+    GLuint aoTexture_ = 0;
+    int aoWidth_ = 0;
+    int aoHeight_ = 0;
+    bool aoReady_ = false;
+    float aoStrength_ = 0.85f;
     GLuint probeFramebuffer_;
     GLuint probeTexture_;
     GLuint probeColor_;

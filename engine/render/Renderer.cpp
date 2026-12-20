@@ -111,6 +111,10 @@ uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
 uniform float uEnvIntensity;
 uniform float uSpecularScale;
+uniform sampler2D uAoMap;
+uniform vec2 uFrameSize;
+uniform float uAoStrength;
+uniform int uHasAo;
 
 uniform samplerCube uEnvCube;
 uniform bool uHasEnvCube;
@@ -366,6 +370,16 @@ void main() {
         ambient *= mix(1.0, ao, uOcclusionStrength);
     }
 
+    // Ambient occlusion: what the sky cannot see, the sky does not light. It is
+    // applied to the ambient term alone and never to `direct`, because the sun
+    // already knows what it can reach through the shadow map, and darkening
+    // both would double-count. The unlit materials returned long before this
+    // line, so a shop interior keeps its own light.
+    if (uHasAo == 1) {
+        float occlusion = texture(uAoMap, gl_FragCoord.xy / uFrameSize).r;
+        ambient *= mix(1.0, occlusion, uAoStrength);
+    }
+
     vec3 color = direct + ambient;
 
     // Distance haze. It also hides the far clip plane, which matters in a city
@@ -460,6 +474,40 @@ void main() {
 }
 )";
 
+// Depth into colour, packed into four bytes.
+//
+// glReadPixels of GL_DEPTH_COMPONENT from a framebuffer object is not
+// dependable across GL ES drivers - on this one it came back as zeros, which
+// reads as "every pixel is one centimetre from the eye" and quietly produced an
+// occlusion map of pure white. Packing the distance into the colour buffer is
+// portable, and it hands back metres from the eye, which is what the occlusion
+// test wants anyway: the depth buffer is non-linear and comparing in its units
+// needs a bias that changes with distance.
+const char* kDepthVertexShader = R"(#version 300 es
+in vec3 aPos;
+uniform mat4 uModel;
+uniform mat4 uViewProjection;
+out float vDepth;
+void main() {
+    vec4 clip = uViewProjection * uModel * vec4(aPos, 1.0);
+    gl_Position = clip;
+    vDepth = clip.w;
+}
+)";
+
+const char* kDepthFragmentShader = R"(#version 300 es
+precision highp float;
+in float vDepth;
+out vec4 fragColor;
+uniform float uDepthRange;
+void main() {
+    float d = clamp(vDepth / uDepthRange, 0.0, 1.0);
+    vec4 enc = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * d);
+    enc -= enc.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+    fragColor = enc;
+}
+)";
+
 const char* kShadowFragmentShader = R"(#version 300 es
 precision mediump float;
 in vec2 vUv;
@@ -488,6 +536,10 @@ bool Renderer::Init() {
     }
     if (!skyShader_.Build(kSkyVertexShader, kSkyFragmentShader)) {
         std::fprintf(stderr, "renderer: sky shader build failed\n");
+        return false;
+    }
+    if (!depthShader_.Build(kDepthVertexShader, kDepthFragmentShader)) {
+        std::fprintf(stderr, "renderer: depth shader build failed\n");
         return false;
     }
     if (!shadowShader_.Build(kShadowVertexShader, kShadowFragmentShader)) {
@@ -636,6 +688,211 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
 }
 
+bool Renderer::InitAmbientOcclusion(int width, int height) {
+    if (width <= 0 || height <= 0) return false;
+    aoWidth_ = width;
+    aoHeight_ = height;
+
+    if (aoDepthTexture_ == 0) glGenTextures(1, &aoDepthTexture_);
+    glBindTexture(GL_TEXTURE_2D, aoDepthTexture_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    if (aoTexture_ == 0) glGenTextures(1, &aoTexture_);
+    glBindTexture(GL_TEXTURE_2D, aoTexture_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    if (aoFramebuffer_ == 0) glGenFramebuffers(1, &aoFramebuffer_);
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, aoFramebuffer_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, aoDepthTexture_, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, aoTexture_, 0);
+    const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    aoReady_ = complete;
+    if (!complete) std::fprintf(stderr, "renderer: ambient occlusion buffer could not be created\n");
+    return complete;
+}
+
+void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
+                                     const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
+    // Half the frame's resolution, which is where a soft term belongs: at full
+    // resolution it costs four times as much to compute a value that gets
+    // bilinearly filtered anyway.
+    const int wantedWidth = frameWidth_ > 1 ? frameWidth_ / 2 : 0;
+    const int wantedHeight = frameHeight_ > 1 ? frameHeight_ / 2 : 0;
+    if (wantedWidth <= 0 || wantedHeight <= 0) return;
+    if (!aoReady_ || aoWidth_ != wantedWidth || aoHeight_ != wantedHeight) {
+        if (!InitAmbientOcclusion(wantedWidth, wantedHeight)) return;
+    }
+
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    GLint previousViewport[4];
+    glGetIntegerv(GL_VIEWPORT, previousViewport);
+
+    // Depth only: the same geometry, from the camera, with colour writes off.
+    glBindFramebuffer(GL_FRAMEBUFFER, aoFramebuffer_);
+    glViewport(0, 0, aoWidth_, aoHeight_);
+    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+
+    depthShader_.Use();
+    depthShader_.SetMat4("uViewProjection", viewProjection);
+    depthShader_.SetFloat("uDepthRange", 400.0f);
+    for (const Model* modelPtr : models) {
+        if (modelPtr == nullptr) continue;
+        const Model& model = *modelPtr;
+        for (const DrawCall& call : model.DrawCalls()) {
+            const Mat4 world = model.Placement() * call.world;
+            const Vec3 center = world.TransformPoint(model.LocalCenter());
+            const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+            if (LevelFor(model, center, eye, worldScale) == 2) continue;
+            depthShader_.SetMat4("uModel", world);
+            model.MeshAt(call.mesh, 0).Draw();
+        }
+    }
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
+    std::vector<unsigned char> packed(static_cast<size_t>(aoWidth_) * static_cast<size_t>(aoHeight_) * 4u, 0u);
+    glReadPixels(0, 0, aoWidth_, aoHeight_, GL_RGBA, GL_UNSIGNED_BYTE, packed.data());
+    std::vector<float> depth(static_cast<size_t>(aoWidth_) * static_cast<size_t>(aoHeight_), 0.0f);
+    for (size_t i = 0; i < depth.size(); ++i) {
+        const float r = packed[i * 4u + 0u] / 255.0f;
+        const float g = packed[i * 4u + 1u] / 255.0f;
+        const float b = packed[i * 4u + 2u] / 255.0f;
+        const float a = packed[i * 4u + 3u] / 255.0f;
+        depth[i] = (r + g / 255.0f + b / 65025.0f + a / 16581375.0f) * 400.0f;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+
+    // World position per pixel, so a sample can be compared against what is
+    // actually stored there. The depth buffer is non-linear, so everything here
+    // is done in metres from the eye instead of in depth units.
+    const Mat4 inverseViewProjection = Inverse(viewProjection);
+    const int count = aoWidth_ * aoHeight_;
+    std::vector<float> position(static_cast<size_t>(count) * 3u, 0.0f);
+    std::vector<float> distance(static_cast<size_t>(count), 0.0f);
+    for (int y = 0; y < aoHeight_; ++y) {
+        for (int x = 0; x < aoWidth_; ++x) {
+            const int i = y * aoWidth_ + x;
+            const float d = depth[static_cast<size_t>(i)];
+            if (d <= 0.0f) { distance[static_cast<size_t>(i)] = -1.0f; continue; }   // nothing drawn
+            const float ndcZ = -1.0f;
+            const Vec3 ndc((static_cast<float>(x) + 0.5f) / aoWidth_ * 2.0f - 1.0f,
+                           (static_cast<float>(y) + 0.5f) / aoHeight_ * 2.0f - 1.0f, ndcZ);
+            const float w[4] = {inverseViewProjection.m[3] * ndc.x + inverseViewProjection.m[7] * ndc.y + inverseViewProjection.m[11] * ndc.z + inverseViewProjection.m[15], 0.0f, 0.0f, 0.0f};
+            const float px = inverseViewProjection.m[0] * ndc.x + inverseViewProjection.m[4] * ndc.y + inverseViewProjection.m[8] * ndc.z + inverseViewProjection.m[12];
+            const float py = inverseViewProjection.m[1] * ndc.x + inverseViewProjection.m[5] * ndc.y + inverseViewProjection.m[9] * ndc.z + inverseViewProjection.m[13];
+            const float pz = inverseViewProjection.m[2] * ndc.x + inverseViewProjection.m[6] * ndc.y + inverseViewProjection.m[10] * ndc.z + inverseViewProjection.m[14];
+            const float iw = (w[0] != 0.0f) ? 1.0f / w[0] : 1.0f;
+            // The near plane's world point is the ray; step `d` metres down it.
+            const Vec3 rayDir = Normalize(Vec3(px * iw, py * iw, pz * iw) - eye);
+            const Vec3 worldPoint = eye + rayDir * d;
+            position[static_cast<size_t>(i) * 3u + 0u] = worldPoint.x;
+            position[static_cast<size_t>(i) * 3u + 1u] = worldPoint.y;
+            position[static_cast<size_t>(i) * 3u + 2u] = worldPoint.z;
+            distance[static_cast<size_t>(i)] = Length(worldPoint - eye);
+        }
+    }
+
+    const Vec3 taps[8] = {
+        Vec3(0.42f, 0.05f, 0.28f), Vec3(-0.35f, 0.30f, 0.41f), Vec3(0.10f, -0.44f, 0.33f),
+        Vec3(-0.28f, -0.12f, -0.45f), Vec3(0.38f, 0.36f, -0.22f), Vec3(-0.44f, 0.18f, -0.15f),
+        Vec3(0.16f, 0.46f, 0.12f), Vec3(-0.12f, -0.40f, -0.28f)
+    };
+
+    std::vector<unsigned char> ao(static_cast<size_t>(count) * 4u, 255u);
+    const float radius = 0.55f;
+    for (int y = 0; y < aoHeight_; ++y) {
+        for (int x = 0; x < aoWidth_; ++x) {
+            const int i = y * aoWidth_ + x;
+            if (distance[static_cast<size_t>(i)] < 0.0f) continue;      // sky: no occlusion
+            const Vec3 p(position[static_cast<size_t>(i) * 3u + 0u],
+                         position[static_cast<size_t>(i) * 3u + 1u],
+                         position[static_cast<size_t>(i) * 3u + 2u]);
+            // A normal from the neighbours' world positions. Depth alone gives
+            // it: three points that are not collinear define the surface.
+            const int xl = (x > 0) ? i - 1 : i, xr = (x + 1 < aoWidth_) ? i + 1 : i;
+            const int yd = (y > 0) ? i - aoWidth_ : i, yu = (y + 1 < aoHeight_) ? i + aoWidth_ : i;
+            const Vec3 left(position[static_cast<size_t>(xl) * 3u + 0u], position[static_cast<size_t>(xl) * 3u + 1u], position[static_cast<size_t>(xl) * 3u + 2u]);
+            const Vec3 right(position[static_cast<size_t>(xr) * 3u + 0u], position[static_cast<size_t>(xr) * 3u + 1u], position[static_cast<size_t>(xr) * 3u + 2u]);
+            const Vec3 down(position[static_cast<size_t>(yd) * 3u + 0u], position[static_cast<size_t>(yd) * 3u + 1u], position[static_cast<size_t>(yd) * 3u + 2u]);
+            const Vec3 up(position[static_cast<size_t>(yu) * 3u + 0u], position[static_cast<size_t>(yu) * 3u + 1u], position[static_cast<size_t>(yu) * 3u + 2u]);
+            Vec3 normal = Normalize(Cross(right - left, up - down));
+            if (Length(normal) < 0.5f) normal = Normalize(eye - p);
+            if (Dot(normal, eye - p) < 0.0f) normal = -normal;
+
+            // A basis around the normal, rotated per pixel so eight samples
+            // read as a surface rather than as eight dots.
+            const Vec3 helper = (normal.y > 0.9f || normal.y < -0.9f) ? Vec3(1.0f, 0.0f, 0.0f) : Vec3(0.0f, 1.0f, 0.0f);
+            const Vec3 tangent = Normalize(Cross(helper, normal));
+            const Vec3 bitangent = Cross(normal, tangent);
+            const float spin = static_cast<float>((x * 37 + y * 17) % 16) * (6.2831853f / 16.0f);
+            const float c = std::cos(spin), s2 = std::sin(spin);
+
+            int occluded = 0;
+            for (int k = 0; k < 8; ++k) {
+                const Vec3& t = taps[k];
+                const Vec3 dir = Normalize(tangent * (t.x * c - t.z * s2) + bitangent * (t.x * s2 + t.z * c) + normal * std::fabs(t.y));
+                const Vec3 q = p + dir * radius;
+                const float qx = viewProjection.m[0] * q.x + viewProjection.m[4] * q.y + viewProjection.m[8] * q.z + viewProjection.m[12];
+                const float qy = viewProjection.m[1] * q.x + viewProjection.m[5] * q.y + viewProjection.m[9] * q.z + viewProjection.m[13];
+                const float qz = viewProjection.m[2] * q.x + viewProjection.m[6] * q.y + viewProjection.m[10] * q.z + viewProjection.m[14];
+                const float qw = viewProjection.m[3] * q.x + viewProjection.m[7] * q.y + viewProjection.m[11] * q.z + viewProjection.m[15];
+                if (qw <= 0.0001f) continue;
+                const float ndcX = qx / qw, ndcY = qy / qw, ndcZ = qz / qw;
+                if (ndcX < -1.0f || ndcX > 1.0f || ndcY < -1.0f || ndcY > 1.0f || ndcZ > 1.0f) continue;
+                const int sx = static_cast<int>((ndcX * 0.5f + 0.5f) * aoWidth_);
+                const int sy = static_cast<int>((ndcY * 0.5f + 0.5f) * aoHeight_);
+                if (sx < 0 || sy < 0 || sx >= aoWidth_ || sy >= aoHeight_) continue;
+                const float stored = distance[static_cast<size_t>(sy * aoWidth_ + sx)];
+                if (stored < 0.0f) continue;                                  // sky is not an occluder
+                // In metres from the eye, with a bias that grows with distance:
+                // the same surface must not occlude itself.
+                const float bias = 0.035f + Length(q - eye) * 0.02f;
+                if (stored < Length(q - eye) - bias) occluded += 1;
+            }
+            const float value = 1.0f - (static_cast<float>(occluded) / 8.0f) * 0.9f;
+            const unsigned char byte = static_cast<unsigned char>(Clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
+            ao[static_cast<size_t>(i) * 4u + 0u] = byte;
+            ao[static_cast<size_t>(i) * 4u + 1u] = byte;
+            ao[static_cast<size_t>(i) * 4u + 2u] = byte;
+            ao[static_cast<size_t>(i) * 4u + 3u] = 255u;
+        }
+    }
+
+    glBindTexture(GL_TEXTURE_2D, aoTexture_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, aoWidth_, aoHeight_, 0, GL_RGBA, GL_UNSIGNED_BYTE, ao.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    {
+        int geometryPixels = 0;
+        double sum = 0.0;
+        for (int i = 0; i < count; ++i) {
+            if (distance[static_cast<size_t>(i)] < 0.0f) continue;
+            geometryPixels += 1;
+            sum += ao[static_cast<size_t>(i) * 4u];
+        }
+        static bool reported = false;
+        if (!reported) {
+            reported = true;
+            std::fprintf(stderr, "nawah: ambient occlusion %dx%d, %d px with geometry, mean %.1f\n",
+                         aoWidth_, aoHeight_, geometryPixels, geometryPixels > 0 ? sum / geometryPixels : 0.0);
+        }
+    }
+}
+
 void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLight& light) {
     DrawSkyWithViewProjection(camera.ViewProjection(), camera.Position(), sky, light);
 }
@@ -709,6 +966,9 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     if (!anyGeometry) return;
 
     if (shadowPass) RenderShadowMap(models, eye, light, boundsMin, boundsMax);
+    if (shadowPass && !inProbe_ && aoStrength_ > 0.0f) {
+        BuildAmbientOcclusion(models, viewProjection, eye, light, boundsMin, boundsMax);
+    }
 
     meshShader_.Use();
     meshShader_.SetMat4("uViewProjection", viewProjection);
@@ -729,6 +989,15 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetInt("uShadowsOn", 1);
     meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
     meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
+    meshShader_.SetInt("uHasAo", aoReady_ ? 1 : 0);
+    meshShader_.SetFloat("uAoStrength", aoStrength_);
+    meshShader_.SetVec2("uFrameSize", static_cast<float>(frameWidth_ > 0 ? frameWidth_ : 1),
+                        static_cast<float>(frameHeight_ > 0 ? frameHeight_ : 1));
+    if (aoReady_) {
+        glActiveTexture(GL_TEXTURE7);
+        glBindTexture(GL_TEXTURE_2D, aoTexture_);
+        meshShader_.SetInt("uAoMap", 7);
+    }
     if (environment_.Valid()) environment_.ApplyTo(meshShader_);
     const int envMips = environment_.Valid() ? environment_.BindCube(4) : 0;
     meshShader_.SetInt("uEnvCube", 4);
