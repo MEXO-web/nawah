@@ -186,9 +186,9 @@ model scenes/street/kerb-pavement-20.glb at -30 0 -5.5 rot 90
 model scenes/street/kerb-pavement-20.glb at -10 0 -5.5 rot 90
 model scenes/street/kerb-pavement-20.glb at 10 0 -5.5 rot 90
 model scenes/street/kerb-pavement-20.glb at 30 0 -5.5 rot 90
-model scenes/facade/b00-brick-far.glb at -15.30 0.15 -10.0 rot 0
+model scenes/facade/b04-plaster-far.glb at -15.30 0.15 -10.0 rot 0
 model scenes/facade/b09-brick-far.glb at -7.80 0.15 -10.0 rot 0
-model scenes/facade/b04-plaster-far.glb at 0.60 0.15 -10.0 rot 0
+model scenes/facade/b00-brick-far.glb at 0.60 0.15 -10.0 rot 0
 model scenes/facade/b08-stone-far.glb at 10.95 0.15 -10.0 rot 0
 model scenes/facade/b01-plaster-far.glb at 18.60 0.15 -10.0 rot 0
 model scenes/facade/b07-plaster-far.glb at 25.35 0.15 -10.0 rot 0
