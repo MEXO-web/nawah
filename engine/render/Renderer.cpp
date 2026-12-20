@@ -364,7 +364,7 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Directio
     for (const Model* model : models) {
         if (model == nullptr) continue;
         for (const DrawCall& call : model->DrawCalls()) {
-            shadowShader_.SetMat4("uModel", call.world);
+            shadowShader_.SetMat4("uModel", model->Placement() * call.world);
             model->MeshAt(call.mesh).Draw();
         }
     }
@@ -458,8 +458,9 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         meshShader_.SetFloat("uRoughness", roughness);
         meshShader_.SetFloat("uMetallic", metallic);
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
-        meshShader_.SetMat4("uModel", call.world);
-        meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(call.world));
+        const Mat4 world = model.Placement() * call.world;
+        meshShader_.SetMat4("uModel", world);
+        meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
 
         if (doubleSided) glDisable(GL_CULL_FACE);
         const Mesh& mesh = model.MeshAt(call.mesh);

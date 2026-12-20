@@ -12,10 +12,21 @@ class Platform;
 // A scene is a small text file, not a binary asset: one line per setting, `#`
 // for comments. It is deliberately boring so it can be read, diffed and edited
 // by hand while the editor does not exist yet.
+// One model line in a scene: a file, and where that file sits in the world.
+// The transform is an instance transform, so the same file can appear many
+// times without copying it: a road block repeated down a street, six of the
+// same tree along a kerb.
+struct ModelPlacement {
+    std::string path;
+    Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
+    float rotationYDegrees = 0.0f;
+    float scale = 1.0f;
+};
+
 struct SceneDescription {
     std::string name = "Untitled";
     // A scene can hold as many models as it likes; each one is a separate file.
-    std::vector<std::string> modelPaths;
+    std::vector<ModelPlacement> models;
     std::string pathPath;
     std::string environmentPath;   // optional HDRI for image-based lighting
     std::string scriptPath;        // optional Lua script, called once per frame

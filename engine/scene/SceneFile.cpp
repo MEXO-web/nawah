@@ -34,10 +34,23 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             std::getline(line, out->name);
             while (!out->name.empty() && (out->name.front() == ' ' || out->name.front() == '\t')) out->name.erase(out->name.begin());
         } else if (key == "model") {
-            std::string path;
-            line >> path;
-            ok = !path.empty();
-            if (ok) out->modelPaths.push_back(path);
+            ModelPlacement placement;
+            line >> placement.path;
+            ok = !placement.path.empty();
+            // Optional instance transform: at x y z, rot degrees, scale s.
+            std::string word;
+            while (ok && (line >> word)) {
+                if (word == "at") {
+                    ok = ReadVec3(line, &placement.position);
+                } else if (word == "rot") {
+                    ok = static_cast<bool>(line >> placement.rotationYDegrees);
+                } else if (word == "scale") {
+                    ok = static_cast<bool>(line >> placement.scale);
+                } else {
+                    ok = false;
+                }
+            }
+            if (ok) out->models.push_back(placement);
         } else if (key == "environment.intensity") {
             ok = static_cast<bool>(line >> out->environmentIntensity);
         } else if (key == "script") {
@@ -84,7 +97,7 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
         }
     }
 
-    if (out->modelPaths.empty()) {
+    if (out->models.empty()) {
         if (error) *error = "the scene does not name a model";
         return false;
     }

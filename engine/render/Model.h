@@ -30,6 +30,11 @@ public:
     const Vec3& BoundsMin() const { return boundsMin_; }
     const Vec3& BoundsMax() const { return boundsMax_; }
 
+    // Where this copy of the file sits in the world. Identity until a scene
+    // says otherwise, so a single-model scene behaves exactly as before.
+    void SetPlacement(const Mat4& placement) { placement_ = placement; }
+    const Mat4& Placement() const { return placement_; }
+
     int TriangleCount() const { return triangleCount_; }
     int VertexCount() const { return vertexCount_; }
     int TextureCount() const { return static_cast<int>(textures_.size()); }
@@ -41,6 +46,7 @@ private:
     std::vector<Material> materials_;
     std::vector<Texture> textures_;
     std::vector<DrawCall> drawCalls_;
+    Mat4 placement_;
 
     Vec3 boundsMin_;
     Vec3 boundsMax_;

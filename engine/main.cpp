@@ -104,7 +104,8 @@ int RunEngine(nawah::Platform& platform) {
     bool haveBounds = false;
     int skipped = 0;
 
-    for (const std::string& modelPath : description.modelPaths) {
+    for (const nawah::ModelPlacement& placement : description.models) {
+        const std::string& modelPath = placement.path;
         std::vector<unsigned char> fileBytes;
         if (!platform.LoadFile(modelPath.c_str(), &fileBytes)) {
             std::fprintf(stderr, "engine: skipping '%s': could not be read\n", modelPath.c_str());
@@ -132,13 +133,34 @@ int RunEngine(nawah::Platform& platform) {
         }
         gltf.ReleaseSource();
 
+        // Where the scene put this copy. Rotation is about Y, the only axis a
+        // kit piece or a parked car needs; scale is uniform.
+        const nawah::Mat4 instance =
+            nawah::Mat4::Translation(placement.position) *
+            nawah::Mat4::RotationY(placement.rotationYDegrees * 3.14159265358979323846f / 180.0f) *
+            nawah::Mat4::Scale(nawah::Vec3(placement.scale, placement.scale, placement.scale));
+        model->SetPlacement(instance);
+
+        // The shadow map is fitted to the scene's bounds, so those bounds have
+        // to be the placed bounds, not the file's own.
+        nawah::Vec3 placedMin(1e30f, 1e30f, 1e30f);
+        nawah::Vec3 placedMax(-1e30f, -1e30f, -1e30f);
+        for (int corner = 0; corner < 8; ++corner) {
+            const nawah::Vec3 local((corner & 1) ? model->BoundsMax().x : model->BoundsMin().x,
+                                    (corner & 2) ? model->BoundsMax().y : model->BoundsMin().y,
+                                    (corner & 4) ? model->BoundsMax().z : model->BoundsMin().z);
+            const nawah::Vec3 world = instance.TransformPoint(local);
+            placedMin = nawah::Min(placedMin, world);
+            placedMax = nawah::Max(placedMax, world);
+        }
+
         if (!haveBounds) {
-            boundsMin = model->BoundsMin();
-            boundsMax = model->BoundsMax();
+            boundsMin = placedMin;
+            boundsMax = placedMax;
             haveBounds = true;
         } else {
-            boundsMin = nawah::Min(boundsMin, model->BoundsMin());
-            boundsMax = nawah::Max(boundsMax, model->BoundsMax());
+            boundsMin = nawah::Min(boundsMin, placedMin);
+            boundsMax = nawah::Max(boundsMax, placedMax);
         }
         models.push_back(model.get());
         ownedModels.push_back(std::move(model));
