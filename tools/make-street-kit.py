@@ -34,6 +34,7 @@ SETS = {
     "concrete": ("Concrete/Concrete040", "Concrete040", True),
     "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
     "pavers": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
+    "brick": ("Brick/Bricks101", "Bricks101", True),
 }
 
 # Which file-name convention a set uses. ambientCG writes stem_1K-PNG_Color.png,
@@ -41,15 +42,18 @@ SETS = {
 # should not care which site they came from.
 POLYHAVEN = "polyhaven"
 
-ROAD_WIDTH = 7.0
+ROAD_WIDTH = 5.5   # half width: 11 m kerb to kerb, a two-way street with parking
 PIECE_LENGTH = 20.0
-PAVEMENT_WIDTH = 2.0
+PAVEMENT_WIDTH = 4.0
 KERB_HEIGHT = 0.15
-LANE_WIDTH = 3.5
+LANE_WIDTH = 2.6
 TILE_METRES = 4.0          # one texture tile every 4 m
 MARK_WIDTH = 0.15
 MARK_ON = 3.0
-MARK_OFF = 6.0
+# The dash cycle has to divide the 20 m piece exactly, or the gap at every
+# join is a different size from the gaps inside the piece and the line reads as
+# irregular. 3 m of paint and 7 m of gap is a 10 m cycle, two per piece.
+MARK_OFF = 7.0
 
 
 class Piece:
@@ -212,17 +216,43 @@ def road_straight():
     return piece.save(os.path.join(OUT_DIR, "road-straight-20.glb"))
 
 
-def kerb_pavement():
+def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
+    """Kerb stone, pavement, and the joints that stop it reading as a grey band.
+
+    The kerb is its own stone with its own material, set five millimetres proud
+    of the pavement behind it, so its top edge catches the light and its face
+    reads as a vertical plane rather than as the side of a slab. The pavement is
+    scored with transverse joints every 1.5 m plus one longitudinal joint, which
+    is what a poured concrete sidewalk actually has.
+    """
     piece = Piece()
     # An American sidewalk is poured concrete, not paving stones: the same
     # photographed concrete set as the kerb face, cooled and greyed with a paint
     # coat so it does not come out warm, tiled at a metre like a slab.
     concrete = piece.material("concrete", "concrete", roughness=0.9)
-    top = piece.material("pavement-top", "concrete", colour=[0.58, 0.59, 0.60, 1.0], roughness=0.88)
-    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
-    # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
-    piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top, uv_scale=1.0)
-    return piece.save(os.path.join(OUT_DIR, "kerb-pavement-20.glb"))
+    # The photographed concrete is warm; American sidewalk concrete is a cool
+    # grey, so the tint pulls the hue back towards blue-grey.
+    top = piece.material("pavement-top", "concrete", colour=[0.40, 0.50, 0.62, 1.0], roughness=0.88)
+    kerb = piece.material("kerb-stone", "concrete", colour=[0.66, 0.66, 0.64, 1.0], roughness=0.62)
+    # A scored joint is a groove, so it is near-black: at this sun intensity a
+    # mid grey reads as a light line, which looks drawn rather than cut.
+    joint = piece.material("pavement-joint", None, colour=[0.035, 0.035, 0.038, 1.0], roughness=0.95)
+    z0, z1 = -length * 0.5, length * 0.5
+    kerb_width = 0.16
+    # Origin at the road edge: the kerb face is the step at x = 0.
+    piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
+              top_material=top, uv_scale=1.0)
+    piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
+    y = KERB_HEIGHT + 0.006
+    half = 0.04
+    z = z0
+    while z <= z1 - 0.75:
+        piece.quad([(kerb_width, y, z - half), (PAVEMENT_WIDTH, y, z - half),
+                    (PAVEMENT_WIDTH, y, z + half), (kerb_width, y, z + half)], TILE_METRES, joint)
+        z += 1.5
+    piece.quad([(1.20, y, z0), (1.20 + half * 2.0, y, z0),
+                (1.20 + half * 2.0, y, z1), (1.20, y, z1)], TILE_METRES, joint)
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
 def junction():
@@ -253,18 +283,33 @@ def junction():
     return piece.save(os.path.join(OUT_DIR, "junction-4way.glb"))
 
 
-def centre_markings():
+def centre_markings(length=PIECE_LENGTH, name="markings-centre-20.glb"):
     piece = Piece()
     white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
-    z = -PIECE_LENGTH * 0.5
+    z = -length * 0.5
     y = 0.006
     half = MARK_WIDTH * 0.5
-    while z < PIECE_LENGTH * 0.5:
-        end = min(z + MARK_ON, PIECE_LENGTH * 0.5)
+    while z < length * 0.5:
+        end = min(z + MARK_ON, length * 0.5)
         if end > z:
             piece.quad([(-half, y, z), (half, y, z), (half, y, end), (-half, y, end)], TILE_METRES, white)
         z += MARK_ON + MARK_OFF
-    return piece.save(os.path.join(OUT_DIR, "markings-centre-20.glb"))
+    return piece.save(os.path.join(OUT_DIR, name))
+
+
+def edge_markings(length=PIECE_LENGTH, name="markings-edge-20.glb"):
+    """The solid line that separates the parking lane from the travel lane.
+
+    It runs the full length of the piece with no gap, because that is what the
+    line does on a real street: the dash cycle belongs to the centre line only.
+    """
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
+    half = MARK_WIDTH * 0.5
+    y = 0.006
+    z0, z1 = -length * 0.5, length * 0.5
+    piece.quad([(-half, y, z0), (half, y, z0), (half, y, z1), (-half, y, z1)], TILE_METRES, white)
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
 def zebra():
@@ -280,6 +325,18 @@ def zebra():
                     (x + stripe * 0.5, y, depth * 0.5), (x - stripe * 0.5, y, depth * 0.5)], TILE_METRES, white)
         x += stripe * 2.0
     return piece.save(os.path.join(OUT_DIR, "markings-zebra.glb"))
+
+
+def stop_bar():
+    """The solid bar a car stops behind at the stop line, across the carriageway."""
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.88, 0.88, 0.85), roughness=0.6)
+    y = 0.006
+    depth = 0.45
+    half = ROAD_WIDTH * 0.5
+    piece.quad([(-half, y, -depth * 0.5), (half, y, -depth * 0.5),
+                (half, y, depth * 0.5), (-half, y, depth * 0.5)], TILE_METRES, white)
+    return piece.save(os.path.join(OUT_DIR, "stop-bar-11.glb"))
 
 
 def drain():
@@ -326,6 +383,33 @@ def drain():
     return piece.save(os.path.join(OUT_DIR, "drain-manhole.glb"))
 
 
+def american_lamp():
+    """An American street light: a plain dark green steel pole with a single
+    cobra arm and a shoebox head, not a Victorian lantern. That difference is
+    what country the street reads as."""
+    piece = Piece()
+    paint = piece.material("lamp-paint", None, colour=[0.055, 0.075, 0.062, 1.0], roughness=0.55, metallic=0.25)
+    glass = piece.material("lamp-glass", None, colour=[0.90, 0.86, 0.72, 1.0], roughness=0.30)
+    height = 8.4
+    piece.box((-0.16, 0.0, -0.16), (0.16, 0.55, 0.16), paint, uv_scale=1.0)
+    piece.box((-0.11, 0.55, -0.11), (0.11, height, 0.11), paint, uv_scale=1.0)
+    piece.box((-0.09, height, -0.09), (0.09, height + 0.16, 0.09), paint, uv_scale=1.0)
+    piece.box((-0.06, height + 0.10, 0.0), (0.06, height + 0.22, 1.10), paint, uv_scale=1.0)
+    piece.box((-0.06, height + 0.02, 1.10), (0.06, height + 0.22, 2.10), paint, uv_scale=1.0)
+    piece.box((-0.20, height - 0.14, 1.85), (0.20, height + 0.04, 2.75), paint, uv_scale=1.0)
+    piece.box((-0.17, height - 0.18, 1.90), (0.17, height - 0.14, 2.70), glass, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, "lamp-american.glb"))
+
+
+def party_wall():
+    """A plain brick party wall: the end of a terrace, so a cut end of a scan or
+    a row of buildings reads as a wall instead of a shell."""
+    piece = Piece()
+    brick = piece.material("brick", "brick", roughness=0.85)
+    piece.box((-0.18, 0.0, -4.0), (0.18, 12.0, 4.0), brick, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, "party-wall.glb"))
+
+
 def scene():
     lines = [
         "# A short street laid out from the generated pieces in scenes/street.",
@@ -339,6 +423,8 @@ def scene():
         z = index * PIECE_LENGTH + PIECE_LENGTH * 0.5
         lines.append("model scenes/street/road-straight-20.glb at 0 0 %g" % z)
         lines.append("model scenes/street/markings-centre-20.glb at 0 0 %g" % z)
+        lines.append("model scenes/street/markings-edge-20.glb at %g 0 %g" % (LANE_WIDTH, z))
+        lines.append("model scenes/street/markings-edge-20.glb at %g 0 %g" % (-LANE_WIDTH, z))
         lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g" % (ROAD_WIDTH * 0.5, z))
         lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g rot 180" % (-ROAD_WIDTH * 0.5, z))
     lines.append("")
@@ -366,6 +452,12 @@ def scene():
 
 
 if __name__ == "__main__":
-    for maker in (road_straight, kerb_pavement, junction, centre_markings, zebra, drain):
+    for maker in (road_straight, kerb_pavement,
+                  lambda: kerb_pavement(11.0, "kerb-pavement-11.glb"),
+                  junction, centre_markings,
+                  lambda: centre_markings(11.0, "markings-centre-11.glb"),
+                  edge_markings,
+                  lambda: edge_markings(11.0, "markings-edge-11.glb"),
+                  zebra, stop_bar, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

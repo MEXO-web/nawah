@@ -374,6 +374,9 @@ uniform vec3 uHorizon;
 uniform vec3 uGround;
 uniform vec3 uSunDirection;
 uniform vec3 uSunColor;
+uniform samplerCube uSkyEnv;
+uniform bool uHasSkyEnv;
+uniform float uSkyEnvStrength;
 
 out vec4 fragColor;
 
@@ -389,6 +392,18 @@ void main() {
     float height = direction.y;
     vec3 sky = mix(uHorizon, uZenith, clamp(pow(max(height, 0.0), 0.55), 0.0, 1.0));
     sky = mix(sky, uGround, clamp(-height * 2.5, 0.0, 1.0));
+
+    // With an HDRI loaded, the photographed sky is the visible sky: it has
+    // cloud, a horizon and a real gradient, which a two-colour ramp cannot give.
+    // Haze: the last few degrees above the horizon wash toward the fog colour,
+    // so distance and sky meet without a seam.
+    float haze = exp(-max(height, 0.0) * 9.0);
+    sky = mix(sky, uHorizon * 1.10, haze * 0.55);
+
+    if (uHasSkyEnv && uSkyEnvStrength > 0.0) {
+        vec3 photo = texture(uSkyEnv, direction).rgb;
+        sky = photo;
+    }
 
     // A sun disc plus a wide glow, so the light direction is readable.
     float sun = pow(max(dot(direction, uSunDirection), 0.0), 800.0);
@@ -603,6 +618,10 @@ void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLi
     skyShader_.SetVec3("uGround", sky.ground);
     skyShader_.SetVec3("uSunDirection", Normalize(-light.direction));
     skyShader_.SetVec3("uSunColor", light.color * (light.intensity * 0.25f));
+    const int skyEnvMips = environment_.Valid() ? environment_.BindCube(3) : 0;
+    skyShader_.SetInt("uSkyEnv", 3);
+    skyShader_.SetInt("uHasSkyEnv", skyEnvMips > 0 ? 1 : 0);
+    skyShader_.SetFloat("uSkyEnvStrength", sky.envVisible ? 1.0f : 0.0f);
 
     glBindVertexArray(emptyVao_);
     glDrawArrays(GL_TRIANGLES, 0, 3);

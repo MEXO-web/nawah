@@ -106,6 +106,10 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             ok = ReadVec3(line, &out->sky.ground);
         } else if (key == "sky.fog") {
             ok = static_cast<bool>(line >> out->sky.fogDensity);
+        } else if (key == "sky.envvisible") {
+            int v = 1;
+            ok = static_cast<bool>(line >> v);
+            out->sky.envVisible = v != 0;
         } else {
             if (error) *error = "line " + std::to_string(lineNumber) + ": unknown key '" + key + "'";
             return false;

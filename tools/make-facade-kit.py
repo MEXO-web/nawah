@@ -45,7 +45,7 @@ WALL_T = 0.30
 DEPTH = 8.0
 SILL_Y = 0.90
 WIN_H = 1.45
-REVEAL = 0.18
+REVEAL = 0.22
 
 
 class Acc:
@@ -104,8 +104,14 @@ def window_bay(acc, m, x0, x1, base, top, sill, win_top, tile, trim_tile):
     acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, sill, 0.0)], (0, 1, 0), trim_tile)
     acc.quad(glass, [(x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x0, win_top, -REVEAL)], (0, 0, 1), 1.0)
     # Sill and lintel project past the wall face.
-    acc.box(trim, (x0 - 0.10, sill - 0.07, 0.0), (x1 + 0.10, sill + 0.02, 0.13), 1.0)
-    acc.box(trim, (x0 - 0.10, win_top, 0.0), (x1 + 0.10, win_top + 0.15, 0.10), 1.0)
+    # A sill that projects and drips, a lintel above, and a frame inside the
+    # opening: the wall has to show its thickness, not just a hole.
+    acc.box(trim, (x0 - 0.14, sill - 0.09, 0.0), (x1 + 0.14, sill + 0.03, 0.20), 1.0)
+    acc.box(trim, (x0 - 0.12, sill - 0.13, 0.02), (x1 + 0.12, sill - 0.09, 0.16), 1.0)
+    acc.box(trim, (x0 - 0.14, win_top, 0.0), (x1 + 0.14, win_top + 0.18, 0.16), 1.0)
+    acc.box(trim, (x0, sill, -0.05), (x0 + 0.05, win_top, 0.02), 1.0)
+    acc.box(trim, (x1 - 0.05, sill, -0.05), (x1, win_top, 0.02), 1.0)
+    acc.box(trim, (x0, win_top - 0.05, -0.05), (x1, win_top, 0.02), 1.0)
 
 
 def building(name, family, bays, storeys, ground, acc_note=""):

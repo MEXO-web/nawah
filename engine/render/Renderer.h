@@ -25,6 +25,11 @@ struct Sky {
     Vec3 horizon = Vec3(0.72f, 0.78f, 0.86f);
     Vec3 ground = Vec3(0.16f, 0.15f, 0.14f);
     float fogDensity = 0.00016f;
+    // An HDRI of a street is photographed from a real street, so its own
+    // buildings sit at the horizon at their own scale. On an 11 m street that
+    // backdrop dwarfs the row in front of it. The map still lights the scene;
+    // this decides whether it is also the visible sky.
+    bool envVisible = true;
 };
 
 // A per-material surface tweak, named in the scene. Photographed ground maps

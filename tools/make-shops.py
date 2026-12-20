@@ -93,8 +93,8 @@ def shop(name, family, bays, storeys, front, entrance):
     piece = fk.Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    glass = piece.material("glass", None, colour=[0.012, 0.015, 0.016, 1.0], roughness=0.22)
-    interior = piece.material("interior", None, colour=[0.030, 0.026, 0.022, 1.0], roughness=0.9)
+    glass = piece.material("glass", None, colour=[0.05, 0.07, 0.08, 1.0], roughness=0.12)
+    interior = piece.material("interior", None, colour=[0.26, 0.23, 0.19, 1.0], roughness=0.85)
     metal = piece.material("metal", None, colour=[0.16, 0.17, 0.18, 1.0], roughness=0.45)
     sign = piece.material("sign", None, colour=[0.10, 0.11, 0.12, 1.0], roughness=0.6)
     # Painted steel, not bare galvanising: a dark green coat multiplying the
@@ -147,6 +147,11 @@ def shop(name, family, bays, storeys, front, entrance):
             acc.box(metal, (px0, STALL, -0.10), (px0 + 0.05, SHOP_HEAD, 0.0), 1.0)
         acc.box(metal, (half - 0.20, STALL, -0.10), (half - 0.15, SHOP_HEAD, 0.0), 1.0)
         acc.box(metal, (-half + 0.15, SHOP_HEAD - 0.12, -0.10), (half - 0.15, SHOP_HEAD, 0.0), 1.0)
+        # Transom light: a shallow band of glass above the main glazing, which
+        # is what makes a shopfront read as a shopfront and not a garage door.
+        acc.quad(glass, (-half + 0.15, SHOP_HEAD - 0.45, -0.09), (half - 0.15, SHOP_HEAD - 0.45, -0.09),
+                 (half - 0.15, SHOP_HEAD - 0.13, -0.09), (-half + 0.15, SHOP_HEAD - 0.13, -0.09), (0, 0, 1), 1.0)
+        acc.box(metal, (-half + 0.15, SHOP_HEAD - 0.48, -0.09), (half - 0.15, SHOP_HEAD - 0.43, 0.0), 1.0)
         # Entrance: a dark reveal with a metal frame, so it reads as a way in.
         acc.quad(glass, (dx0, 0.0, -0.16), (dx1, 0.0, -0.16), (dx1, SHOP_HEAD - 0.15, -0.16), (dx0, SHOP_HEAD - 0.15, -0.16), (0, 0, 1), 1.0)
         acc.quad(trim, (dx0, 0.0, 0.0), (dx0, 0.0, -0.16), (dx0, SHOP_HEAD - 0.15, -0.16), (dx0, SHOP_HEAD - 0.15, 0.0), (1, 0, 0), trim_tile)
@@ -157,6 +162,12 @@ def shop(name, family, bays, storeys, front, entrance):
 
     # Wall either side of the fascia up to the first floor.
     acc.quad(body, (-half, FASCIA_TOP, 0.0), (half, FASCIA_TOP, 0.0), (half, gh + storey, 0.0), (-half, gh + storey, 0.0), (0, 0, 1), tile)
+
+    # A string course at every floor line: flat bands are what make a box read
+    # as a box.
+    for s_band in range(1, storeys):
+        by = gh + (s_band - 1) * storey
+        acc.box(trim, (-half - 0.10, by - 0.09, 0.0), (half + 0.10, by + 0.09, 0.12), trim_tile)
 
     # --- upper storeys ------------------------------------------------------
     for s in range(1, storeys):
@@ -193,6 +204,7 @@ def shop(name, family, bays, storeys, front, entrance):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     entries = []
+    specs = []
     for line in open(LIST):
         line = line.split("#")[0].strip()
         if not line:
@@ -200,14 +212,28 @@ def main():
         name, family, bays, storeys, front, entrance = line.split()
         path, width, height = shop(name, family, int(bays), int(storeys), front, entrance)
         entries.append((name, width, height))
+        specs.append((name, family, int(bays), int(storeys), front, entrance))
         print("wrote %-14s %5.1f m wide  %5.1f m tall" % (name, width, height))
 
     lines = []
+    extras = []
     z = 6.0
     for i, (name, width, height) in enumerate(entries):
         side = 1.0   # the shops stand in a row on the right; the left is frontage
         setback = 0.05 + 0.10 * (i % 3)
-        lines.append("model scenes/shop/%s.glb at %.2f 0.15 %.2f rot %d" % (name, side * (9.10 + setback), z + width * 0.5, -90 if side > 0 else 90))
+        face = side * (9.10 + setback)
+        lines.append("model scenes/shop/%s.glb at %.2f 0.15 %.2f rot %d" % (name, face, z + width * 0.5, -90 if side > 0 else 90))
+        # Real parts on the front: a roller shutter over the closed shops, an
+        # air conditioning unit on the first floor, a lamp over the door, and a
+        # gutter along the parapet. Each is the photographed Poly Haven part at
+        # its measured size, not a modelled stand-in.
+        if specs[i][4] == "shuttered":
+            extras.append("model scenes/props/shutter-door.glb at %.2f 0.70 %.2f rot %d" % (side * (9.08 + setback), z + width * 0.5, -90 if side > 0 else 90))
+        bay_w = width / specs[i][2]
+        door_z = {"left": z + bay_w * 0.5, "centre": z + width * 0.5, "right": z + width - bay_w * 0.5}[specs[i][5]]
+        extras.append("model scenes/props/aircon.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.19), 0.15 + 4.05, z + width * 0.5 - 0.4, -90 if side > 0 else 90))
+        extras.append("model scenes/props/wall-lamp.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.07), 0.15 + 2.75, door_z + (0.85 if specs[i][5] != "right" else -0.85), -90 if side > 0 else 90))
+        extras.append("model scenes/props/gutter.glb at %.2f %.2f %.2f rot %d" % (side * (9.10 + setback - 0.10), 0.15 + height - 0.85, z + width * 0.5, -90 if side > 0 else 90))
         z += width
 
     scene = open(SCENE).read().splitlines()
@@ -220,6 +246,7 @@ def main():
             continue
         if l.startswith("# END SHOPS"):
             inside = False
+            out.extend(["# Real storefront parts on the shop fronts, from the library's measured props."] + extras)
         if not inside:
             out.append(l)
     open(SCENE, "w").write("\n".join(out) + "\n")
