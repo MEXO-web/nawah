@@ -126,6 +126,9 @@ private:
     float environmentIntensity_ = 1.0f;
     float lodNearScale_ = 6.0f;
     float lodFarScale_ = 20.0f;
+    // Floors in metres, so a small prop is not culled a few paces away.
+    float lodNearMetres_ = 40.0f;
+    float lodFarMetres_ = 220.0f;
     bool ready_;
     Stats stats_;
 };

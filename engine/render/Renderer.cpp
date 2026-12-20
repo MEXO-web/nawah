@@ -605,8 +605,14 @@ int Renderer::LevelFor(const Model& model, const Vec3& center, const Vec3& eye, 
     // later than the same tree at unit scale.
     const float radius = model.Radius() * (worldScale > 0.0f ? worldScale : 1.0f);
     const float distance = Length(center - eye);
-    if (distance > radius * lodFarScale_) return 2;   // too far to be worth a draw
-    return distance > radius * lodNearScale_ ? 1 : 0;
+    // A distance taken straight from the radius makes small things vanish: a
+    // 0.3 m drain would be culled at 6 m. The floors keep a prop visible until
+    // it is genuinely far away, so detail still falls with distance but nothing
+    // disappears in front of the camera.
+    const float nearDistance = radius * lodNearScale_ > lodNearMetres_ ? radius * lodNearScale_ : lodNearMetres_;
+    const float farDistance = radius * lodFarScale_ > lodFarMetres_ ? radius * lodFarScale_ : lodFarMetres_;
+    if (distance > farDistance) return 2;
+    return distance > nearDistance ? 1 : 0;
 }
 
 void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,

@@ -1,0 +1,5 @@
+# Walks toward a drain from 20 m to arm's length.
+# time  camera x y z    target x y z   fov
+0.0     2.40 1.65 -10.0   2.40 0.02 10.0   55
+2.5     2.40 1.20   4.0   2.40 0.02 10.0   55
+4.0     2.40 0.90   8.6   2.40 0.02 10.0   55
