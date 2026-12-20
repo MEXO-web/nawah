@@ -210,11 +210,14 @@ model scenes/facade/b06-brick.glb at 7.65 0.15 78.50 rot -90
 model scenes/facade/b05-stone.glb at 6.2 0.15 86.30 rot -90
 model scenes/facade/b04-plaster.glb at 7.5 0.15 95.00 rot -90
 model scenes/facade/b03-brick.glb at 8 0.15 103.40 rot -90
-model scenes/facade/b05-stone.glb at 7.9 0.15 109.6 rot -90
-# The joint between the last building of the row and the corner store: a party
-# wall filling the gap, so Balboa's south face is built against its neighbour
-# instead of standing exposed with the scan's cut edge showing.
-model scenes/street/party-wall-4.glb at 13.5 0.15 113.45 rot 90
+# The corner lot: one storey, 7.14 m of frontage, meeting Balboa's south face.
+# It is deliberately low, so a metre of Balboa's pale end wall shows above its
+# roof the way the end of a taller corner store does over a neighbour.
+model scenes/facade/b12-corner-brick.glb at 8.0 0.15 109.97 rot -90
+# The joint between the neighbour and the corner store: a party wall in the
+# 0.36 m between the neighbour's south face at z 113.54 and Balboa's at 113.90,
+# so neither end is an exposed cut edge.
+model scenes/street/party-wall-4.glb at 13.5 0.15 113.72 rot 90
 
 
 # Density: props on a cadence down both pavements. Everything here is a

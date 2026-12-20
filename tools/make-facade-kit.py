@@ -122,12 +122,21 @@ def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_ti
     acc.box(trim, (x0, win_top - 0.05, -0.05), (x1, win_top, 0.02), 1.0)
 
 
-def building(name, family, bays, storeys, ground, acc_note=""):
+def building(name, family, bays, storeys, ground, acc_note="", width=None, storey_h=None):
     """One building: solid block, its own ground floor, party walls, cornice and
     parapet. Width runs along local x, the front face sits on local z = 0 and
     faces +z; the street placement rotates it."""
     f = FAMILY[family]
     bay, storey, tile, win_f = f["bay"], f["storey"], f["tile"], f["win"]
+    # A lot is as wide as the lot, and a low neighbour is as tall as it is.
+    # Passing a width splits it into the same number of bays, so the last
+    # building of a row can be cut to the gap it has to fill instead of the row
+    # being laid out around the kit's bay widths; passing a storey height lets
+    # one building be deliberately low without scaling the whole family.
+    if storey_h is not None:
+        storey = storey_h
+    if width is not None:
+        bay = width / bays
     win_w = bay * win_f
     trim_tile = 1.0
 
@@ -273,6 +282,14 @@ def main():
         path, width, height = building(name, family, bays, storeys, ground)
         rows.append((i, name, width, height, SETBACK[i]))
         print("wrote %-22s %5.1f m wide  %5.1f m tall  %-6s" % (name, width, height, ground))
+
+    # The corner lot: the gap between the end of the row and Balboa's south
+    # face is 7.14 m of frontage. Built as a single-storey neighbour so a metre
+    # of Balboa's pale end wall still shows above its roof, and cut to that exact
+    # width rather than a bay multiple because it has to meet the corner store
+    # flush.
+    path, width, height = building("b12-corner-brick.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70)
+    print("wrote %-22s %5.1f m wide  %5.1f m tall  corner" % ("b12-corner-brick.glb", width, height))
 
     # Frontage placement, right side then left, so the scene file is generated
     # from the same numbers the models were built from.
