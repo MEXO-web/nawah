@@ -1,11 +1,14 @@
 #include "Model.h"
 
 #include <map>
+#include <set>
+#include <tuple>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <unordered_map>
 
 namespace nawah {
@@ -385,17 +388,176 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         }
     }
 
+    // Batching, second pass: the kit models are not indexed, and each primitive
+    // carries its own four-vertex set, so the index merge above has nothing to
+    // join. Here the vertex buffers themselves are concatenated: every opaque
+    // primitive with the same material and the same attribute layout goes into
+    // one vertex buffer and one index buffer, which is one draw instead of one
+    // per patch. Same vertices, same material, same triangles, one state change.
+    {
+        struct Group {
+            std::vector<float> position, normal, uv, uv1;
+            std::vector<unsigned int> indices;
+            std::vector<int> primitives;
+            bool hasNormal = false;
+            bool hasUv = false;
+            bool hasUv1 = false;
+            bool valid = true;
+        };
+        // Keyed by material and by attribute layout: a primitive without UVs cannot
+        // share a vertex buffer with one that has them, so the layout is part of
+        // the key rather than a reason to abandon the whole material.
+        std::map<std::tuple<int, int, int, int>, Group> groups;
+        for (size_t i = 0; i < source.Primitives().size(); ++i) {
+            const Primitive& primitive = source.Primitives()[i];
+            if (primitive.vertexSet < 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: no vertex set\n", i); continue; }
+            if (primitiveMesh[i] != static_cast<int>(i)) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: batched by index merge\n", i); continue; }
+            const bool blended = primitive.material >= 0 &&
+                static_cast<size_t>(primitive.material) < source.Materials().size() &&
+                source.Materials()[static_cast<size_t>(primitive.material)].alphaMode == 2;
+            if (blended) continue;
+            const VertexSet& set = source.VertexSets()[static_cast<size_t>(primitive.vertexSet)];
+            if (set.position.data == nullptr || set.position.count <= 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: no position data\n", i); continue; }
+            if (set.position.componentType != 5126 && set.position.componentType != 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: position type %d\n", i, set.position.componentType); continue; }
+            if (set.normal.count > 0 && set.normal.componentType != 5126 && set.normal.componentType != 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: normal type %d\n", i, set.normal.componentType); continue; }
+            if (set.hasUv && set.uv.componentType != 5126 && set.uv.componentType != 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: uv type %d\n", i, set.uv.componentType); continue; }
+            if (set.hasSkin) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: skin\n", i); continue; }
+
+            Group& group = groups[std::make_tuple(primitive.material, set.normal.count > 0 ? 1 : 0,
+                                                  set.hasUv ? 1 : 0, set.hasUv1 ? 1 : 0)];
+            if (group.primitives.empty()) {
+                group.hasNormal = set.normal.count > 0;
+                group.hasUv = set.hasUv;
+                group.hasUv1 = set.hasUv1;
+            }
+
+            const unsigned int base = static_cast<unsigned int>(group.position.size() / 3u);
+            for (int v = 0; v < set.position.count; ++v) {
+                const float* pos = reinterpret_cast<const float*>(set.position.data + static_cast<size_t>(v) * set.position.stride);
+                group.position.push_back(pos[0]); group.position.push_back(pos[1]); group.position.push_back(pos[2]);
+                if (group.hasNormal) {
+                    const float* nor = reinterpret_cast<const float*>(set.normal.data + static_cast<size_t>(v) * set.normal.stride);
+                    group.normal.push_back(nor[0]); group.normal.push_back(nor[1]); group.normal.push_back(nor[2]);
+                }
+                if (group.hasUv) {
+                    const float* tex = reinterpret_cast<const float*>(set.uv.data + static_cast<size_t>(v) * set.uv.stride);
+                    group.uv.push_back(tex[0]); group.uv.push_back(tex[1]);
+                }
+                if (group.hasUv1) {
+                    const float* tex = reinterpret_cast<const float*>(set.uv1.data + static_cast<size_t>(v) * set.uv1.stride);
+                    group.uv1.push_back(tex[0]); group.uv1.push_back(tex[1]);
+                }
+            }
+
+            if (primitive.indexSet >= 0) {
+                const IndexSet& source2 = source.IndexSets()[static_cast<size_t>(primitive.indexSet)];
+                for (int k = 0; k < source2.count; ++k) {
+                    unsigned int value = 0;
+                    if (source2.componentType == 5125) {
+                        std::memcpy(&value, source2.data + static_cast<size_t>(k) * 4u, 4u);
+                    } else {
+                        unsigned short small = 0;
+                        std::memcpy(&small, source2.data + static_cast<size_t>(k) * 2u, 2u);
+                        value = small;
+                    }
+                    group.indices.push_back(base + value);
+                }
+            } else {
+                for (int v = 0; v < set.position.count; ++v) {
+                    group.indices.push_back(base + static_cast<unsigned int>(v));
+                }
+            }
+            group.primitives.push_back(static_cast<int>(i));
+        }
+
+        int mergedGroups = 0;
+        int mergedPrimitives = 0;
+        if (std::getenv("NAWAH_BATCH_DEBUG") != nullptr) {
+            std::fprintf(stderr, "nawah: batch debug: %zu primitive(s) in %zu group(s)\n",
+                         source.Primitives().size(), groups.size());
+            for (const auto& entry : groups) {
+                std::fprintf(stderr, "nawah:   group material %d normal %d uv %d uv1 %d: %zu primitive(s)\n",
+                             std::get<0>(entry.first), std::get<1>(entry.first), std::get<2>(entry.first),
+                             std::get<3>(entry.first), entry.second.primitives.size());
+            }
+        }
+        for (auto& entry : groups) {
+            Group& group = entry.second;
+            if (!group.valid || group.primitives.size() < 2 || group.indices.empty()) continue;
+
+            VertexSet merged;
+            merged.position.data = reinterpret_cast<const unsigned char*>(group.position.data());
+            merged.position.count = static_cast<int>(group.position.size() / 3u);
+            merged.position.stride = 12;
+            merged.position.componentType = 5126;
+            if (group.hasNormal) {
+                merged.normal.data = reinterpret_cast<const unsigned char*>(group.normal.data());
+                merged.normal.count = merged.position.count;
+                merged.normal.stride = 12;
+                merged.normal.componentType = 5126;
+            }
+            if (group.hasUv) {
+                merged.uv.data = reinterpret_cast<const unsigned char*>(group.uv.data());
+                merged.uv.count = merged.position.count;
+                merged.uv.stride = 8;
+                merged.uv.componentType = 5126;
+                merged.hasUv = true;
+            }
+            if (group.hasUv1) {
+                merged.uv1.data = reinterpret_cast<const unsigned char*>(group.uv1.data());
+                merged.uv1.count = merged.position.count;
+                merged.uv1.stride = 8;
+                merged.uv1.componentType = 5126;
+                merged.hasUv1 = true;
+            }
+            IndexSet combinedIndices;
+            combinedIndices.data = reinterpret_cast<const unsigned char*>(group.indices.data());
+            combinedIndices.count = static_cast<int>(group.indices.size());
+            combinedIndices.componentType = 5125;
+
+            VertexBuffer buffer;
+            std::string bufferError;
+            if (!buffer.Upload(merged, &combinedIndices, &bufferError)) {
+                std::fprintf(stderr, "nawah: %zu primitive(s) could not be batched: %s\n",
+                             group.primitives.size(), bufferError.c_str());
+                continue;
+            }
+            Mesh mesh;
+            if (!mesh.Build(buffer, &combinedIndices)) {
+                std::fprintf(stderr, "nawah: %zu primitive(s) could not be batched: index upload failed\n",
+                             group.primitives.size());
+                continue;
+            }
+            vertexBuffers_.push_back(std::move(buffer));
+            meshes_.push_back(std::move(mesh));
+            const int meshIndex = static_cast<int>(meshes_.size()) - 1;
+            for (int primitiveIndex : group.primitives) {
+                primitiveMesh[static_cast<size_t>(primitiveIndex)] = meshIndex;
+            }
+            ++mergedGroups;
+            mergedPrimitives += static_cast<int>(group.primitives.size());
+        }
+        if (mergedGroups > 0) {
+            std::fprintf(stderr, "nawah: batched %d primitive(s) into %d draw(s) by merging vertex buffers\n",
+                         mergedPrimitives, mergedGroups);
+        }
+    }
+
     materials_ = source.Materials();
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
     boundsMax_ = source.BoundsMax();
 
     for (const Instance& instance : source.Instances()) {
+        // Primitives that were batched now share one mesh and one material, so the
+        // instance needs one draw for them, not one per primitive they came from.
+        std::set<std::pair<int, int>> drawn;
         for (int primitiveIndex : source.Meshes()[static_cast<size_t>(instance.mesh)].primitives) {
             DrawCall call;
             call.mesh = primitiveMesh[static_cast<size_t>(primitiveIndex)];
             call.material = source.Primitives()[static_cast<size_t>(primitiveIndex)].material;
             call.world = instance.world;
+            if (!drawn.insert({call.mesh, call.material}).second) continue;
             drawCalls_.push_back(call);
         }
     }
