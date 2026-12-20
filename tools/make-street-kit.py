@@ -179,7 +179,6 @@ class Piece:
             # room behind it is what a window shows, not a black rectangle.
             if entry.get("alpha", 1.0) < 1.0:
                 material["alphaMode"] = "BLEND"
-                material["doubleSided"] = True
             materials.append(material)
 
         document = {
