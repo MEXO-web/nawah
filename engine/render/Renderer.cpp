@@ -62,6 +62,10 @@ uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
 uniform float uEnvIntensity;
 
+uniform samplerCube uEnvCube;
+uniform bool uHasEnvCube;
+uniform float uEnvMipCount;
+
 uniform sampler2D uShadowMap;
 uniform mat4 uLightViewProjection;
 uniform float uShadowTexelWorld;
@@ -201,6 +205,22 @@ void main() {
     } else {
         float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
         ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * 0.40;
+    }
+
+    // Specular image-based lighting: the reflection direction samples the
+    // prefiltered cube, and the mip is chosen by roughness, so a mirror takes
+    // level 0 and a rough surface takes a blurred level. Karis' analytic fit
+    // stands in for the split-sum BRDF lookup table.
+    if (uHasEnvCube) {
+        vec3 R = reflect(-V, N);
+        float lod = clamp(roughness, 0.0, 1.0) * uEnvMipCount;
+        vec3 prefiltered = textureLod(uEnvCube, R, lod).rgb;
+        vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+        vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+        vec4 rr = roughness * c0 + c1;
+        float a004 = min(rr.x * rr.x, exp2(-9.28 * NdotV)) * rr.x + rr.y;
+        vec2 ab = vec2(-1.04, 1.04) * a004 + rr.zw;
+        ambient += prefiltered * (F0 * ab.x + ab.y) * uEnvIntensity;
     }
 
     vec3 color = direct + ambient;
@@ -465,6 +485,10 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
     meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
     meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
     if (environment_.Valid()) environment_.ApplyTo(meshShader_);
+    const int envMips = environment_.Valid() ? environment_.BindCube(4) : 0;
+    meshShader_.SetInt("uEnvCube", 4);
+    meshShader_.SetInt("uHasEnvCube", envMips > 0 ? 1 : 0);
+    meshShader_.SetFloat("uEnvMipCount", envMips > 1 ? static_cast<float>(envMips - 1) : 1.0f);
     glActiveTexture(GL_TEXTURE0);
 
     for (const Model* modelPtr : models) {

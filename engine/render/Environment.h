@@ -17,8 +17,11 @@ class Shader;
 // nine dot products. Ramamoorthi and Hanrahan showed that this is enough for
 // diffuse light to within a percent, and it costs nothing per frame.
 //
-// Specular image-based lighting (a prefiltered cubemap) is the next step; the
-// sun's specular term is still analytic.
+// Specular image-based lighting comes from a cubemap built from the same pixels:
+// six faces, then a mip chain that stands in for a prefilter, so a rough surface
+// samples a blurrier level and a mirror samples the sharpest one. It is an
+// approximation of a GGX prefilter (box-filtered mips rather than importance
+// sampling), and it is what makes metal read as metal.
 class Environment {
 public:
     bool LoadFromHdr(Platform& platform, const std::string& path, std::string* error);
@@ -40,6 +43,14 @@ public:
 
     void ApplyTo(Shader& shader) const;
 
+    // Binds the prefiltered environment cubemap and returns its mip count, or 0
+    // when there is no environment.
+    int BindCube(int unit) const;
+
+    // CPU side: the equirect pixels are turned into six faces and their mips.
+    void BuildCube(const float* pixels, int width, int height);
+    int CubeSize() const { return cubeSize_; }
+
 private:
     Vec3 coefficients_[9];
     Vec3 skyColor_ = Vec3(0.2f, 0.3f, 0.5f);
@@ -48,6 +59,10 @@ private:
     float brightestLuminance_ = 0.0f;
     std::string path_;
     bool valid_ = false;
+
+    unsigned int cubeTexture_ = 0;
+    int cubeSize_ = 0;
+    int cubeMips_ = 0;
 };
 
 } // namespace nawah

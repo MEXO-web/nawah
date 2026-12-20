@@ -13,6 +13,49 @@ namespace nawah {
 
 namespace {
 
+// Bilinear read of the equirectangular image in the direction of `d`.
+Vec3 SampleEquirect(const float* pixels, int width, int height, const Vec3& d) {
+    const float twoPi = 2.0f * kPi;
+    float u = std::atan2(d.z, d.x) / twoPi + 0.5f;
+    float v = std::acos(d.y > 1.0f ? 1.0f : (d.y < -1.0f ? -1.0f : d.y)) / kPi;
+    u = u - std::floor(u);
+    if (v < 0.0f) v = 0.0f;
+    if (v > 1.0f) v = 1.0f;
+
+    const float fx = u * static_cast<float>(width) - 0.5f;
+    const float fy = v * static_cast<float>(height) - 0.5f;
+    const int x0 = static_cast<int>(std::floor(fx));
+    const int y0 = static_cast<int>(std::floor(fy));
+    const float tx = fx - static_cast<float>(x0);
+    const float ty = fy - static_cast<float>(y0);
+
+    Vec3 result(0.0f, 0.0f, 0.0f);
+    for (int j = 0; j < 2; ++j) {
+        const int y = (y0 + j) < 0 ? 0 : ((y0 + j) >= height ? height - 1 : (y0 + j));
+        for (int i = 0; i < 2; ++i) {
+            int x = (x0 + i) % width;
+            if (x < 0) x += width;
+            const size_t index = (static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)) * 3;
+            const float weight = (i == 0 ? 1.0f - tx : tx) * (j == 0 ? 1.0f - ty : ty);
+            result += Vec3(pixels[index], pixels[index + 1], pixels[index + 2]) * weight;
+        }
+    }
+    return result;
+}
+
+// Direction of a cube texel. s and t run -1..1 across the face with t pointing
+// down, which is the layout GL_TEXTURE_CUBE_MAP expects.
+Vec3 CubeDirection(int face, float s, float t) {
+    switch (face) {
+    case 0: return Vec3(1.0f, -t, -s);
+    case 1: return Vec3(-1.0f, -t, s);
+    case 2: return Vec3(s, 1.0f, t);
+    case 3: return Vec3(s, -1.0f, -t);
+    case 4: return Vec3(s, -t, 1.0f);
+    default: return Vec3(-s, -t, -1.0f);
+    }
+}
+
 // Real spherical harmonics up to l = 2, in the order the shader expects:
 // 0: Y00, 1: Y1-1(y), 2: Y10(z), 3: Y11(x), 4: Y2-2(xy), 5: Y2-1(yz),
 // 6: Y20, 7: Y21(xz), 8: Y22.
@@ -82,6 +125,7 @@ bool Environment::LoadFromHdr(Platform& platform, const std::string& path, std::
         }
     }
 
+    BuildCube(pixels, width, height);
     stbi_image_free(pixels);
 
     if (skyWeight > 0.0) skyColor_ = sky / static_cast<float>(skyWeight);
@@ -114,6 +158,81 @@ bool Environment::LoadFromHdr(Platform& platform, const std::string& path, std::
     path_ = path;
     valid_ = true;
     return true;
+}
+
+// Six faces of the equirect image, then a mip chain that blurs as it shrinks.
+// A box-filtered chain is not a true GGX prefilter, but it is monotonic in
+// roughness, it costs one pass at load time instead of a shader per mip, and a
+// mirror still samples level 0 exactly.
+void Environment::BuildCube(const float* pixels, int width, int height) {
+    cubeSize_ = 128;
+    int mips = 0;
+    for (int size = cubeSize_; size >= 1; size >>= 1) ++mips;
+    cubeMips_ = mips;
+
+    if (cubeTexture_ == 0) glGenTextures(1, &cubeTexture_);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, cubeTexture_);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+
+    std::vector<std::vector<float>> faces(6);
+    int size = cubeSize_;
+    for (int face = 0; face < 6; ++face) {
+        std::vector<float>& data = faces[static_cast<size_t>(face)];
+        data.resize(static_cast<size_t>(size) * size * 3);
+        for (int y = 0; y < size; ++y) {
+            for (int x = 0; x < size; ++x) {
+                const float s = (static_cast<float>(x) + 0.5f) / size * 2.0f - 1.0f;
+                const float t = (static_cast<float>(y) + 0.5f) / size * 2.0f - 1.0f;
+                const Vec3 value = SampleEquirect(pixels, width, height, Normalize(CubeDirection(face, s, t)));
+                const size_t index = (static_cast<size_t>(y) * size + x) * 3;
+                data[index] = value.x;
+                data[index + 1] = value.y;
+                data[index + 2] = value.z;
+            }
+        }
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGB16F, size, size, 0, GL_RGB, GL_FLOAT, data.data());
+    }
+
+    for (int level = 1; level < cubeMips_; ++level) {
+        const int next = size >> 1;
+        if (next < 1) break;
+        for (int face = 0; face < 6; ++face) {
+            const std::vector<float>& source = faces[static_cast<size_t>(face)];
+            std::vector<float> down(static_cast<size_t>(next) * next * 3);
+            for (int y = 0; y < next; ++y) {
+                for (int x = 0; x < next; ++x) {
+                    Vec3 sum(0.0f, 0.0f, 0.0f);
+                    for (int dy = 0; dy < 2; ++dy) {
+                        for (int dx = 0; dx < 2; ++dx) {
+                            const size_t index = (static_cast<size_t>(y * 2 + dy) * size + (x * 2 + dx)) * 3;
+                            sum += Vec3(source[index], source[index + 1], source[index + 2]);
+                        }
+                    }
+                    sum = sum * 0.25f;
+                    const size_t index = (static_cast<size_t>(y) * next + x) * 3;
+                    down[index] = sum.x;
+                    down[index + 1] = sum.y;
+                    down[index + 2] = sum.z;
+                }
+            }
+            faces[static_cast<size_t>(face)] = down;
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, level, GL_RGB16F, next, next, 0, GL_RGB, GL_FLOAT, down.data());
+        }
+        size = next;
+    }
+
+    glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+}
+
+int Environment::BindCube(int unit) const {
+    if (!valid_ || cubeTexture_ == 0) return 0;
+    glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, cubeTexture_);
+    return cubeMips_;
 }
 
 void Environment::ApplyTo(Shader& shader) const {
