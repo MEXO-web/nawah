@@ -41,11 +41,37 @@ std::string g_missingReport;
 // The page can name a scene with ?scene=; the browser has no environment.
 std::string g_sceneOverride;
 
-void NoteMissing(const char* kind, const std::string& path) {
-    for (const MissingFile& entry : g_missing) {
-        if (entry.kind == kind && entry.path == path) return;
+// "scenes/lib/../../Assets/Library/x.png" is the same file as
+// "Assets/Library/x.png", and the second one is the one a person can act on.
+std::string TidyPath(const std::string& path) {
+    std::vector<std::string> parts;
+    std::string current;
+    for (size_t i = 0; i <= path.size(); ++i) {
+        if (i == path.size() || path[i] == '/') {
+            if (current == "..") {
+                if (!parts.empty()) parts.pop_back();
+            } else if (!current.empty() && current != ".") {
+                parts.push_back(current);
+            }
+            current.clear();
+        } else {
+            current.push_back(path[i]);
+        }
     }
-    g_missing.push_back({kind, path});
+    std::string tidy;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (i != 0) tidy.push_back('/');
+        tidy += parts[i];
+    }
+    return tidy;
+}
+
+void NoteMissing(const char* kind, const std::string& path) {
+    const std::string tidy = TidyPath(path);
+    for (const MissingFile& entry : g_missing) {
+        if (entry.kind == kind && entry.path == tidy) return;
+    }
+    g_missing.push_back({kind, tidy});
 }
 
 // Lets the glTF reader pull a texture that sits next to the model file.
