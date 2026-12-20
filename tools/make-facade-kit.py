@@ -227,12 +227,16 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # which is the brightest thing in a street-level frame. 0.80 keeps the
     # reflection and puts the room behind it where it belongs.
     if far:
-        # The row across the junction is read at 40 m, where a dark pane is a
-        # black rectangle and nothing else: nine of them across the mouth of the
-        # street, in the most-examined part of the frame. An opaque pale pane
-        # reads as daylight on glass at that distance, which is all the eye needs
-        # from a shopfront it cannot walk up to, and it needs no room behind it.
-        glass = piece.material("glass", None, colour=[0.34, 0.37, 0.42, 1.0], roughness=0.30, specular=0.35)
+        # The row across the junction used to get an opaque pale pane, on the
+        # reasoning that at forty metres a dark window is a black rectangle and
+        # nothing else. It is not: an opaque pale pane makes every window a flat
+        # rectangle with a frame, uniformly bright, with no reveal and no room -
+        # which reads as a different material set from the rows either side of
+        # it, because it is one. At forty metres what a window needs is value
+        # variation, and the only thing that gives it is the room behind it. The
+        # far row gets the same glass as the near rows, a little more reflective
+        # because it is read against the sky.
+        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.10, alpha=0.40, specular=0.45)
     else:
         # A pane's look is what it reflects and what shows through it. At
         # roughness 0.35 the reflection was a blurred average of the sky, the
@@ -284,7 +288,8 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # window in a dark wall, not a room. Without it the far row's whole ground
     # floor was a black band, because the only thing behind its glass was a room
     # too far away to resolve.
-    shop_lit = piece.material("shop-lit", None, colour=[0.30, 0.27, 0.22, 1.0], roughness=1.0, unlit=True)
+    shop_lit = piece.material("shop-lit", None, colour=[0.58, 0.54, 0.46, 1.0], roughness=1.0, unlit=True)
+    shop_shut = piece.material("shop-shut", None, colour=[0.075, 0.070, 0.065, 1.0], roughness=1.0, unlit=True)
     # A lobby behind a residential door is a dark box with one lit opening at
     # the back of it. Both of its walls being pale was why the doorway read as a
     # flat pale rectangle: the depth was there and had nothing to say.
@@ -365,7 +370,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
                 # shut, is all the eye needs at that range - and without it the
                 # far row's whole ground floor was one black band.
                 if v % 3 == 0:
-                    acc.quad(upper_room, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
+                    acc.quad(shop_shut, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
                 else:
                     acc.quad(shop_lit, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
             elif b != door_bay:
