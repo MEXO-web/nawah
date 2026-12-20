@@ -181,7 +181,15 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # daylight is a bright warm box seen through a dark pane. Unlit is the honest
     # way to say that - the surface carries its own light - and it means the
     # interior reads from the street instead of being a hole.
-    interior = piece.material("interior", None, colour=[0.46, 0.42, 0.35, 1.0], roughness=0.95, unlit=True)
+    # The room is painted white and lit from above, which is what a shop is. A
+    # lit material rather than an unlit one, because the sky ambient already
+    # falls on it by normal: the floor sees the whole sky and comes up bright,
+    # the walls see half of it, the ceiling sees the ground and stays dim. That
+    # shading is the room, and it costs nothing.
+    interior = piece.material("interior", None, colour=[0.80, 0.76, 0.70, 1.0], roughness=0.95)
+    # The fitting itself carries its own light, so there is something in the
+    # room that is brighter than the room.
+    lamp = piece.material("ceiling-lamp", None, colour=[0.95, 0.90, 0.78, 1.0], roughness=0.5, unlit=True)
     # The counter and the shelving stay lit by the room's ambient, so they
     # silhouette against the back wall and the room has depth rather than being
     # one flat card.
@@ -276,8 +284,16 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     acc.quad(interior, [(-room_in, 0.0, -room), (-room_in, 0.0, 0.0), (-room_in, height, 0.0), (-room_in, height, -room)], (1, 0, 0), 2.0)
     acc.quad(interior, [(room_in, 0.0, 0.0), (room_in, 0.0, -room), (room_in, height, -room), (room_in, height, 0.0)], (-1, 0, 0), 2.0)
     if ground == "shop":
+        # Counter at the front, shelving against the back wall.
         acc.box(fitting, (-half * 0.55, 0.0, -2.6), (half * 0.55, 1.05, -1.9), 1.0)
         acc.box(fitting, (-half * 0.85, 0.0, -4.7), (half * 0.85, 2.10, -4.2), 1.0)
+        # Shelves on the back wall, so the room has something in it at eye
+        # height rather than a flat back wall behind a counter.
+        for k in range(3):
+            y = 0.55 + k * 0.55
+            acc.box(fitting, (-half * 0.8, y, -4.15), (half * 0.8, y + 0.05, -3.95), 1.0)
+        # A ceiling strip light down the middle of the room.
+        acc.box(lamp, (-half * 0.45, gh - 0.10, -2.4), (half * 0.45, gh - 0.04, -1.7), 1.0)
 
     # Sides, back and roof, so the block is solid in the gaps and at the ends.
     acc.quad(body, (-half, 0.0, -DEPTH), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -DEPTH), (-1, 0, 0), tile)
