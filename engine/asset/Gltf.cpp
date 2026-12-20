@@ -516,7 +516,47 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
     if (const json::Value* nodes = doc.Find("nodes")) {
         const size_t n = nodes->Size();
         std::vector<int> nodeMesh(n, -1);
-        for (size_t i = 0; i < n; ++i) nodeMesh[i] = (*nodes)[i].MemberInt("mesh", -1);
+
+        // Keep the hierarchy itself, not only the flattened result: a skin is a
+        // set of nodes, and posing it means walking from a joint up through its
+        // parents. The local transform of every node is read once here.
+        nodes_.resize(n);
+        for (size_t i = 0; i < n; ++i) {
+            const json::Value& node = (*nodes)[i];
+            nodeMesh[i] = node.MemberInt("mesh", -1);
+            nodes_[i].name = node.MemberString("name", "");
+            nodes_[i].parent = -1;
+
+            Mat4 local;
+            if (const json::Value* matrix = node.Find("matrix")) {
+                if (matrix->Size() == 16) {
+                    for (int k = 0; k < 16; ++k) local.m[k] = static_cast<float>((*matrix)[static_cast<size_t>(k)].Number());
+                }
+            } else {
+                Vec3 t(0.0f, 0.0f, 0.0f), s(1.0f, 1.0f, 1.0f);
+                float qx = 0.0f, qy = 0.0f, qz = 0.0f, qw = 1.0f;
+                if (const json::Value* tr = node.Find("translation")) {
+                    t = Vec3(static_cast<float>((*tr)[0].Number()), static_cast<float>((*tr)[1].Number()), static_cast<float>((*tr)[2].Number()));
+                }
+                if (const json::Value* rot = node.Find("rotation")) {
+                    qx = static_cast<float>((*rot)[0].Number());
+                    qy = static_cast<float>((*rot)[1].Number());
+                    qz = static_cast<float>((*rot)[2].Number());
+                    qw = static_cast<float>((*rot)[3].Number());
+                }
+                if (const json::Value* sc = node.Find("scale")) {
+                    s = Vec3(static_cast<float>((*sc)[0].Number()), static_cast<float>((*sc)[1].Number()), static_cast<float>((*sc)[2].Number()));
+                }
+                local = Mat4::Translation(t) * Mat4::FromQuaternion(qx, qy, qz, qw) * Mat4::Scale(s);
+            }
+            nodes_[i].local = local;
+            if (const json::Value* children = node.Find("children")) {
+                for (size_t c = 0; c < children->Size(); ++c) {
+                    const int child = (*children)[c].Int(-1);
+                    if (child >= 0 && static_cast<size_t>(child) < n) nodes_[static_cast<size_t>(child)].parent = static_cast<int>(i);
+                }
+            }
+        }
 
         std::vector<int> roots;
         const json::Value* scenes = doc.Find("scenes");
@@ -551,29 +591,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             if (item.depth > 256) return Fail("node hierarchy is deeper than 256", error);
 
             const json::Value& node = (*nodes)[static_cast<size_t>(item.node)];
-            Mat4 local;
-            if (const json::Value* matrix = node.Find("matrix")) {
-                if (matrix->Size() == 16) {
-                    for (int k = 0; k < 16; ++k) local.m[k] = static_cast<float>((*matrix)[static_cast<size_t>(k)].Number());
-                }
-            } else {
-                Vec3 t(0.0f, 0.0f, 0.0f), s(1.0f, 1.0f, 1.0f);
-                float qx = 0.0f, qy = 0.0f, qz = 0.0f, qw = 1.0f;
-                if (const json::Value* tr = node.Find("translation")) {
-                    t = Vec3(static_cast<float>((*tr)[0].Number()), static_cast<float>((*tr)[1].Number()), static_cast<float>((*tr)[2].Number()));
-                }
-                if (const json::Value* rot = node.Find("rotation")) {
-                    qx = static_cast<float>((*rot)[0].Number());
-                    qy = static_cast<float>((*rot)[1].Number());
-                    qz = static_cast<float>((*rot)[2].Number());
-                    qw = static_cast<float>((*rot)[3].Number());
-                }
-                if (const json::Value* sc = node.Find("scale")) {
-                    s = Vec3(static_cast<float>((*sc)[0].Number()), static_cast<float>((*sc)[1].Number()), static_cast<float>((*sc)[2].Number()));
-                }
-                local = Mat4::Translation(t) * Mat4::FromQuaternion(qx, qy, qz, qw) * Mat4::Scale(s);
-            }
-
+            const Mat4 local = nodes_[static_cast<size_t>(item.node)].local;
             const Mat4 world = item.parent * local;
             const int mesh = nodeMesh[static_cast<size_t>(item.node)];
             if (mesh >= 0 && static_cast<size_t>(mesh) < meshes_.size()) {

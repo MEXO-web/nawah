@@ -84,6 +84,14 @@ struct Instance {
     Mat4 world;
 };
 
+// One node of the scene graph: its own transform and who its parent is. A joint
+// is just a node index, so posing a skin means walking this list.
+struct Node {
+    std::string name;
+    Mat4 local;
+    int parent = -1;
+};
+
 // The joints a skinned primitive is bound to, plus the matrices that undo the
 // bind pose. Both are needed: the joint palette at runtime is
 // world(joint) * inverseBindMatrix(joint).
@@ -145,6 +153,7 @@ public:
     const std::vector<Image>& Images() const { return images_; }
     const std::vector<MeshInfo>& Meshes() const { return meshes_; }
     const std::vector<Instance>& Instances() const { return instances_; }
+    const std::vector<Node>& Nodes() const { return nodes_; }
     const std::vector<Skin>& Skins() const { return skins_; }
     const std::vector<Animation>& Animations() const { return animations_; }
 
@@ -174,6 +183,7 @@ private:
     std::vector<Image> images_;
     std::vector<MeshInfo> meshes_;
     std::vector<Instance> instances_;
+    std::vector<Node> nodes_;
     std::vector<Skin> skins_;
     std::vector<Animation> animations_;
 
