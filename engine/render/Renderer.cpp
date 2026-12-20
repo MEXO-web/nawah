@@ -463,10 +463,15 @@ void main() {
         sky = photo;
     }
 
-    // A sun disc plus a wide glow, so the light direction is readable.
-    float sun = pow(max(dot(direction, uSunDirection), 0.0), 800.0);
-    float glow = pow(max(dot(direction, uSunDirection), 0.0), 12.0);
-    sky += uSunColor * (sun * 4.0 + glow * 0.35);
+    // A tight disc with a small glow. The glow used to fall off as the twelfth
+    // power of the angle to the sun, which is wide enough to wash the whole
+    // upper sky toward white: the gradient survived only in the corners of the
+    // frame and the sun was a smear rather than a disc. The sun sits behind the
+    // buildings on the right in this scene, so what is left is the glow that
+    // reaches past the roof line, and the sky keeps its colour beside it.
+    float sun = pow(max(dot(direction, uSunDirection), 0.0), 2400.0);
+    float glow = pow(max(dot(direction, uSunDirection), 0.0), 120.0);
+    sky += uSunColor * (sun * 8.0 + glow * 0.10);
 
     fragColor = vec4(pow(ToneMap(sky), vec3(1.0 / 2.2)), 1.0);
 }
