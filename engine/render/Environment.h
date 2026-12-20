@@ -26,6 +26,11 @@ class Environment {
 public:
     bool LoadFromHdr(Platform& platform, const std::string& path, std::string* error);
     bool Valid() const { return valid_; }
+
+    // Frees the cube texture. Called by the renderer that owns this copy; the
+    // class deliberately has no destructor, because SetEnvironment copies one and
+    // two destructors freeing one name is worse than a leak.
+    void Destroy();
     const std::string& Path() const { return path_; }
 
     // Nine RGB coefficients, already scaled by the cosine-lobe convolution, so

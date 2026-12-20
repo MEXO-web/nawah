@@ -259,6 +259,19 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
         int stride = view.byteStride != 0 ? view.byteStride : (a.byteStride != 0 ? a.byteStride : elementSize);
         if (stride < elementSize) stride = elementSize;
 
+        // The data is read through a float pointer, so the address has to be
+        // aligned for one. A POSITION accessor at byteOffset 1 loads and draws and
+        // says nothing, which is undefined behaviour and a fault waiting for a
+        // stricter CPU. Checked here, where the address is computed.
+        const size_t alignment = static_cast<size_t>(ComponentSize(a.componentType));
+        if (alignment > 0 && ((view.byteOffset + a.byteOffset) % alignment) != 0) {
+            if (error != nullptr) {
+                *error = "accessor " + std::to_string(index) + " starts at byte "
+                         + std::to_string(view.byteOffset + a.byteOffset) + ", which is not aligned for a "
+                         + std::to_string(alignment) + "-byte component";
+            }
+            return nullptr;
+        }
         if (a.byteOffset > view.byteLength) return nullptr;
         const unsigned char* base = binChunk + view.byteOffset + a.byteOffset;
         const size_t available = view.byteLength - a.byteOffset;
@@ -438,7 +451,13 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 if (prim.Find("indices") != nullptr) {
                     int stride = 0, count = 0, componentType = 0;
                     const unsigned char* data = accessorBytes(prim.Find("indices")->Int(-1), &stride, &count, &componentType);
-                    if (data == nullptr) return Fail("index data runs past its bufferView", error);
+                    if (data == nullptr) {
+                        // accessorBytes knows why it refused: a bad range or a
+                        // misaligned start. Say that rather than a generic range
+                        // message that sends the reader looking in the wrong place.
+                        return Fail((error != nullptr && !error->empty())
+                                        ? *error : std::string("index data runs past its bufferView"), error);
+                    }
                     if (componentType != kUnsignedByte && componentType != kUnsignedShort && componentType != kUnsignedInt) {
                         return Fail("index accessor uses an unsupported component type", error);
                     }
@@ -467,7 +486,12 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                     VertexSet set;
                     int stride = 0, count = 0, componentType = 0;
                     set.position.data = accessorBytes(positionAccessor, &stride, &count, &componentType);
-                    if (set.position.data == nullptr || componentType != kFloat) {
+                    if (set.position.data == nullptr) {
+                        return Fail((error != nullptr && !error->empty())
+                                        ? *error : std::string("POSITION must be a float VEC3 inside its bufferView"),
+                                    error);
+                    }
+                    if (componentType != kFloat) {
                         return Fail("POSITION must be a float VEC3 inside its bufferView", error);
                     }
                     set.position.count = count;

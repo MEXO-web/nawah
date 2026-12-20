@@ -36,4 +36,21 @@ NAWAH_SCENE="$out/missing.nawah" NAWAH_WIDTH=64 NAWAH_HEIGHT=36 NAWAH_FRAMES=1 N
 [ "$status" = "1" ] || { echo "a scene with no loadable models exited $status, expected 1"; exit 1; }
 grep -q "does-not-exist.glb" "$out/m.log" || { echo "the missing file was not named in the output"; exit 1; }
 
+echo "--- a misaligned accessor is refused by name ---"
+status=0
+NAWAH_SCENE=tests/assets/misaligned.nawah NAWAH_WIDTH=64 NAWAH_HEIGHT=36 NAWAH_FRAMES=1 NAWAH_STATIC=1 \
+    NAWAH_OUT="$out/align" ./build-native/nawah_native 2> "$out/align.log" || status=$?
+[ "$status" = "1" ] || { echo "a misaligned accessor exited $status, expected 1"; exit 1; }
+grep -q "not aligned for" "$out/align.log" || { echo "the misalignment was not named:"; cat "$out/align.log"; exit 1; }
+
+echo "--- a renderer created and destroyed four times leaks nothing ---"
+cmake --build build-native -j"$(nproc 2>/dev/null || echo 4)" --target nawah_leakloop > /dev/null
+./build-native/nawah_leakloop scenes/packed/models/b00-brick-far.glb 4 > "$out/leak.log" 2>&1
+# The census prints a header then one row per cycle. Every cycle has to report
+# the same live texture count: a cache holds a fixed set, a leak grows.
+counts=$(awk '/^cycle/{next} NF==6{print $2}' "$out/leak.log" | sort -u | tr '\n' ' ')
+distinct=$(awk '/^cycle/{next} NF==6{print $2}' "$out/leak.log" | sort -u | wc -l)
+[ "$distinct" = "1" ] || { echo "live texture count changed between cycles: $counts"; cat "$out/leak.log"; exit 1; }
+echo "live textures across every cycle: $counts"
+
 echo "runtime check passed"

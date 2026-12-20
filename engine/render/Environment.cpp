@@ -89,6 +89,14 @@ void EvaluateBasis(const Vec3& d, float* y) {
 
 } // namespace
 
+void Environment::Destroy() {
+    if (cubeTexture_ != 0) {
+        glDeleteTextures(1, &cubeTexture_);
+        cubeTexture_ = 0;
+    }
+    valid_ = false;
+}
+
 bool Environment::LoadFromHdr(Platform& platform, const std::string& path, std::string* error) {
     std::vector<unsigned char> bytes;
     if (!platform.LoadFile(path.c_str(), &bytes)) {

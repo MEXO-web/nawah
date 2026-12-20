@@ -95,6 +95,15 @@ else()
     # Offscreen build for a development machine: EGL with no window, frames read
     # back to disk. This is how the C++ is checked without a browser or a phone.
     add_executable(nawah_native ${NAWAH_CORE} engine/platform/native/NativePlatform.cpp)
+
+    # The leak census: create and destroy a renderer in a loop and count live GL
+    # names between cycles. It brings its own main, so it builds the engine core
+    # without engine/main.cpp.
+    set(NAWAH_ENGINE ${NAWAH_CORE})
+    list(REMOVE_ITEM NAWAH_ENGINE engine/main.cpp)
+    add_executable(nawah_leakloop tools/leakloop.cpp ${NAWAH_ENGINE})
+    target_include_directories(nawah_leakloop PRIVATE engine engine/third_party/khronos)
+    target_link_libraries(nawah_leakloop PRIVATE nawah_lua)
     target_include_directories(nawah_native PRIVATE engine engine/third_party/khronos)
     target_link_libraries(nawah_native PRIVATE nawah_lua)
     target_compile_definitions(nawah_native PRIVATE NAWAH_NATIVE)
@@ -106,5 +115,6 @@ else()
         message(FATAL_ERROR "EGL or GLESv2 not found: install libegl1 and libgles2 (or mesa)")
     endif()
     target_link_libraries(nawah_native PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
+    target_link_libraries(nawah_leakloop PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
 
 endif()

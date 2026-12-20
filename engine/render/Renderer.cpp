@@ -626,8 +626,15 @@ void Renderer::Shutdown() {
     if (aoDepthTexture_ != 0) { glDeleteTextures(1, &aoDepthTexture_); aoDepthTexture_ = 0; }
     if (probeFramebuffer_ != 0) { glDeleteFramebuffers(1, &probeFramebuffer_); probeFramebuffer_ = 0; }
     if (probeTexture_ != 0) { glDeleteTextures(1, &probeTexture_); probeTexture_ = 0; }
-    if (probeColor_ != 0) { glDeleteRenderbuffers(1, &probeColor_); probeColor_ = 0; }
+    // probeColor_ is a texture (glGenTextures + glFramebufferTexture2D), not a
+    // renderbuffer. Deleting it as one is a no-op that leaves the texture alive,
+    // which is the second of the two a create/destroy cycle was leaking.
+    if (probeColor_ != 0) { glDeleteTextures(1, &probeColor_); probeColor_ = 0; }
     if (probeDepth_ != 0) { glDeleteRenderbuffers(1, &probeDepth_); probeDepth_ = 0; }
+    // The environment owns a cube texture that nothing else frees: Environment has
+    // no destructor, and a destructor would double-free as soon as SetEnvironment
+    // copied one. So the renderer releases it explicitly.
+    environment_.Destroy();
     aoKeyValid_ = false;
     meshShader_.Destroy();
     skyShader_.Destroy();

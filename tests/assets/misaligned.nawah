@@ -1,0 +1,4 @@
+name Misaligned accessor
+model tests/assets/misaligned.glb
+camera.position 0 0 3
+camera.target 0 0 0

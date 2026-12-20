@@ -167,7 +167,17 @@ Fixed, with how each was proved:
 * **The JSON reader accepted C's number grammar and lone surrogates**: `+5`,
   `01`, `1.`, a bare `1e`, raw control characters in strings, and half a
   surrogate pair. Strict now, with the byte offset in the error.
-* **Renderer::Shutdown leaked the occlusion and probe objects.**
+* **Renderer::Shutdown leaked, and it leaked more every cycle.** The occlusion
+  depth texture was never freed, the probe's colour attachment is a *texture* and
+  was being deleted as a renderbuffer (a no-op), and the environment's cube
+  texture had no owner at all. A create/load/frame/destroy loop counted 5, 7, 9,
+  11, 13, 15 live textures across six cycles before this; it now reports the same
+  count every cycle, which is the seven textures the process-wide cache holds for
+  one textured model.
+* **An accessor could start at a byte offset its type cannot be read from.** A
+  POSITION accessor at byteOffset 1 loaded, drew, and said nothing; it is now
+  refused by name: "accessor 1 starts at byte 37, which is not aligned for a
+  2-byte component".
 * **The probe pass left `glDepthFunc(GL_LESS)` behind.** The engine draws with
   `GL_LEQUAL` because the road markings sit exactly on the road, so after the
   first probe the markings were being lost for the rest of the session. This one
@@ -184,6 +194,15 @@ Deliberately not changed:
 
 After the loader hardening, the same reviewer ran 250 malformed assets through
 it and recorded no crash.
+
+## What the runtime check covers
+
+`tools/smoke-test.sh` runs on every push in CI, and covers four things a compile
+cannot: the packed corner draws a frame with more than fifty distinct colours in
+it; a scene naming a file that is not there exits non-zero and names the file; the
+crafted misaligned accessor in `tests/assets/` is refused with the misalignment
+named; and `nawah_leakloop`, built from `tools/leakloop.cpp`, creates and destroys
+a renderer four times and reports the same live texture count every cycle.
 
 Checked and not a problem: **index alignment on ARM.** The loader assembles
 32-bit indices byte by byte, so there is no unaligned load to fix.
