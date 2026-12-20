@@ -98,11 +98,24 @@ void WebPlatform::ResizeIfNeeded() {
     const int w = static_cast<int>(cssW * ratio);
     const int h = static_cast<int>(cssH * ratio);
     if (w < 1 || h < 1) return;
-    if (w == width_ && h == height_) return;
+    // Compare against the canvas itself, not only against the size we last set.
+    // The Emscripten runtime resizes the element to css x deviceRatio on a resize
+    // or a zoom, which silently undoes the cap: a phone at ratio 3 then draws nine
+    // times the pixels while this function believes nothing has changed.
+    int elementW = 0, elementH = 0;
+    if (emscripten_get_canvas_element_size("#canvas", &elementW, &elementH) != EMSCRIPTEN_RESULT_SUCCESS) {
+        elementW = width_;
+        elementH = height_;
+    }
+    if (w == elementW && h == elementH && w == width_ && h == height_) return;
 
     width_ = w;
     height_ = h;
     emscripten_set_canvas_element_size("#canvas", width_, height_);
+    // Say it once per change: a drawing buffer at the wrong size is the difference
+    // between a phone frame and a slideshow, and it is invisible in the picture.
+    std::fprintf(stderr, "web: canvas %dx%d from %.0fx%.0f css at ratio %.2f (device says %.2f)\n",
+                 w, h, cssW, cssH, ratio, emscripten_get_device_pixel_ratio());
 }
 
 bool WebPlatform::PumpEvents() {
