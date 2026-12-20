@@ -216,7 +216,7 @@ def road_straight():
     return piece.save(os.path.join(OUT_DIR, "road-straight-20.glb"))
 
 
-def kerb_pavement():
+def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     """Kerb stone, pavement, and the joints that stop it reading as a grey band.
 
     The kerb is its own stone with its own material, set five millimetres proud
@@ -237,7 +237,7 @@ def kerb_pavement():
     # A scored joint is a groove, so it is near-black: at this sun intensity a
     # mid grey reads as a light line, which looks drawn rather than cut.
     joint = piece.material("pavement-joint", None, colour=[0.035, 0.035, 0.038, 1.0], roughness=0.95)
-    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
+    z0, z1 = -length * 0.5, length * 0.5
     kerb_width = 0.16
     # Origin at the road edge: the kerb face is the step at x = 0.
     piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
@@ -252,7 +252,7 @@ def kerb_pavement():
         z += 1.5
     piece.quad([(1.20, y, z0), (1.20 + half * 2.0, y, z0),
                 (1.20 + half * 2.0, y, z1), (1.20, y, z1)], TILE_METRES, joint)
-    return piece.save(os.path.join(OUT_DIR, "kerb-pavement-20.glb"))
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
 def junction():
@@ -283,21 +283,21 @@ def junction():
     return piece.save(os.path.join(OUT_DIR, "junction-4way.glb"))
 
 
-def centre_markings():
+def centre_markings(length=PIECE_LENGTH, name="markings-centre-20.glb"):
     piece = Piece()
     white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
-    z = -PIECE_LENGTH * 0.5
+    z = -length * 0.5
     y = 0.006
     half = MARK_WIDTH * 0.5
-    while z < PIECE_LENGTH * 0.5:
-        end = min(z + MARK_ON, PIECE_LENGTH * 0.5)
+    while z < length * 0.5:
+        end = min(z + MARK_ON, length * 0.5)
         if end > z:
             piece.quad([(-half, y, z), (half, y, z), (half, y, end), (-half, y, end)], TILE_METRES, white)
         z += MARK_ON + MARK_OFF
-    return piece.save(os.path.join(OUT_DIR, "markings-centre-20.glb"))
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
-def edge_markings():
+def edge_markings(length=PIECE_LENGTH, name="markings-edge-20.glb"):
     """The solid line that separates the parking lane from the travel lane.
 
     It runs the full length of the piece with no gap, because that is what the
@@ -307,9 +307,9 @@ def edge_markings():
     white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
     half = MARK_WIDTH * 0.5
     y = 0.006
-    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
+    z0, z1 = -length * 0.5, length * 0.5
     piece.quad([(-half, y, z0), (half, y, z0), (half, y, z1), (-half, y, z1)], TILE_METRES, white)
-    return piece.save(os.path.join(OUT_DIR, "markings-edge-20.glb"))
+    return piece.save(os.path.join(OUT_DIR, name))
 
 
 def zebra():
@@ -325,6 +325,18 @@ def zebra():
                     (x + stripe * 0.5, y, depth * 0.5), (x - stripe * 0.5, y, depth * 0.5)], TILE_METRES, white)
         x += stripe * 2.0
     return piece.save(os.path.join(OUT_DIR, "markings-zebra.glb"))
+
+
+def stop_bar():
+    """The solid bar a car stops behind at the stop line, across the carriageway."""
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.88, 0.88, 0.85), roughness=0.6)
+    y = 0.006
+    depth = 0.45
+    half = ROAD_WIDTH * 0.5
+    piece.quad([(-half, y, -depth * 0.5), (half, y, -depth * 0.5),
+                (half, y, depth * 0.5), (-half, y, depth * 0.5)], TILE_METRES, white)
+    return piece.save(os.path.join(OUT_DIR, "stop-bar-11.glb"))
 
 
 def drain():
@@ -440,6 +452,12 @@ def scene():
 
 
 if __name__ == "__main__":
-    for maker in (road_straight, kerb_pavement, junction, centre_markings, edge_markings, zebra, drain, american_lamp, party_wall):
+    for maker in (road_straight, kerb_pavement,
+                  lambda: kerb_pavement(11.0, "kerb-pavement-11.glb"),
+                  junction, centre_markings,
+                  lambda: centre_markings(11.0, "markings-centre-11.glb"),
+                  edge_markings,
+                  lambda: edge_markings(11.0, "markings-edge-11.glb"),
+                  zebra, stop_bar, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

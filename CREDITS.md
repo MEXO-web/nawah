@@ -22,6 +22,14 @@ Rowhouses on 29th St. Baltimore
   Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/
   File: rowhouses_29th_baltimore.glb (987,024 triangles, 1 x 8192 texture)
 
+Rerun of Brick Building Corner - Balboa Island
+  Author: jtressle
+  Source: https://sketchfab.com/3d-models/rerun-of-brick-building-corner-balboa-island-8a8e514f99474f088e2131afc1e56a73
+  Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+  File: balboa_brick_corner.glb (545,150 triangles, 6 textures)
+  Changes: repacked to scenes/scan/balboa-corner.glb with its textures embedded,
+  placed at the end of the block as the corner building.
+
 Small Red Gas Station
   Author: RYBY_DLA_DEBIL
   Source: https://sketchfab.com/3d-models/1a0feafb044148e585bfe588afe617b8

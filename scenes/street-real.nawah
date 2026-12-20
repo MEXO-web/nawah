@@ -99,13 +99,60 @@ model scenes/street/lamp-american.glb at -6.55 0.15 143 rot 90
 # Party walls closing the ends of the scanned row, so an end reads as a wall
 # instead of the scan's shell.
 
-# The Balboa corner is packed and verified at scenes/scan/balboa-corner.glb but
-# not placed yet: it needs the building line cleared where it goes, because at
-# 16 m deep it lands behind the shop row otherwise.
+# Balboa is the corner store at the end of the right-hand row. Measured from its
+# own vertices it is 16.32 m across the frontage and 9.35 m deep; rotated -90 the
+# frontage runs along Z and the front face lands at x 9.65, just behind the
+# pavement's inner edge at 9.5. Its north face stops at z 130.3, a kerb's width
+# short of the cross street.
 
 # Vehicles: the ordinary cars that make an empty street read as a street.
 # Each is measured against its own bounds, wheels on the asphalt in the parking
 # lane, parallel to the kerb and facing the direction of travel on its side.
+# Balboa on the corner where the row ends: 16 m of frontage cleared for it,
+# the cross street beyond, and its own row starting on the far side.
+model scenes/scan/balboa-corner.glb at 9.0 0.1 121.0 rot -90
+
+# The block ends at a T junction: Balboa sits on the corner, the cross street
+# runs across the end of the view, and its far row closes the vanishing point.
+# Main street pavement runs on to the corner, then the junction's corner fillets
+# turn into the cross street's own pavement.
+model scenes/street/kerb-pavement-11.glb at 5.5 0 125.5
+model scenes/street/kerb-pavement-11.glb at -5.5 0 125.5 rot 180
+model scenes/street/markings-edge-11.glb at 2.6 0 125.5
+model scenes/street/markings-edge-11.glb at -2.6 0 125.5 rot 180
+model scenes/street/markings-centre-11.glb at 0 0 125.5
+model scenes/street/junction-4way.glb at 0 0.152 136.5
+model scenes/street/markings-zebra.glb at 0 0.006 129.2
+model scenes/street/stop-bar-11.glb at 0 0.006 126.5
+# The cross street's carriageway runs along X, 11 m kerb to kerb, z 131 to 142,
+# with a solid edge line at each parking lane.
+model scenes/street/markings-edge-20.glb at -30 0 133.9 rot 90
+model scenes/street/markings-edge-20.glb at -10 0 133.9 rot 90
+model scenes/street/markings-edge-20.glb at 10 0 133.9 rot 90
+model scenes/street/markings-edge-20.glb at 30 0 133.9 rot 90
+model scenes/street/markings-edge-20.glb at -30 0 139.1 rot 90
+model scenes/street/markings-edge-20.glb at -10 0 139.1 rot 90
+model scenes/street/markings-edge-20.glb at 10 0 139.1 rot 90
+model scenes/street/markings-edge-20.glb at 30 0 139.1 rot 90
+model scenes/street/markings-centre-20.glb at -30 0 136.5 rot 90
+model scenes/street/markings-centre-20.glb at 30 0 136.5 rot 90
+# Far pavement, 4 m wide behind a kerb face at z 142.
+model scenes/street/kerb-pavement-20.glb at -30 0 142 rot -90
+model scenes/street/kerb-pavement-20.glb at -10 0 142 rot -90
+model scenes/street/kerb-pavement-20.glb at 10 0 142 rot -90
+model scenes/street/kerb-pavement-20.glb at 30 0 142 rot -90
+# The cross street's own row, facing us across the junction, so the view ends on
+# a wall of buildings instead of running out into sky.
+model scenes/facade/b03-brick.glb at -28 0.15 147.8 rot 180
+model scenes/facade/b06-brick.glb at -21 0.15 147.8 rot 180
+model scenes/facade/b00-brick.glb at -14 0.15 147.8 rot 180
+model scenes/facade/b09-brick.glb at -7 0.15 147.8 rot 180
+model scenes/facade/b04-plaster.glb at 0 0.15 147.8 rot 180
+model scenes/facade/b08-stone.glb at 7 0.15 147.8 rot 180
+model scenes/facade/b01-plaster.glb at 14 0.15 147.8 rot 180
+model scenes/facade/b07-plaster.glb at 21 0.15 147.8 rot 180
+model scenes/facade/b10-plaster.glb at 28 0.15 147.8 rot 180
+
 # BEGIN VEHICLES
 model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
 model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96
@@ -148,9 +195,7 @@ model scenes/facade/b06-brick.glb at 7.65 0.15 78.50 rot -90
 model scenes/facade/b05-stone.glb at 6.2 0.15 86.30 rot -90
 model scenes/facade/b04-plaster.glb at 7.5 0.15 95.00 rot -90
 model scenes/facade/b03-brick.glb at 8 0.15 103.40 rot -90
-model scenes/facade/b02-stone.glb at 9.2 0.15 111.35 rot -90
-model scenes/facade/b01-plaster.glb at 7.85 0.15 119.00 rot -90
-model scenes/facade/b00-brick.glb at 7.5 0.15 126.20 rot -90
+model scenes/facade/b05-stone.glb at 7.9 0.15 109.0 rot -90
 
 
 # Density: props on a cadence down both pavements. Everything here is a
