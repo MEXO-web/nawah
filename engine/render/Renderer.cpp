@@ -80,6 +80,31 @@ uniform float uDetailRotation;
 uniform vec3 uDetailTint;
 uniform float uDetailRoughnessFloor;
 
+// Wear on a road surface, all of it procedural and all of it cheap: a slow
+// tonal variation along the road, darker repair patches, and the two smoother
+// bands per lane where the wheels actually run. Real asphalt is patchy from age
+// and repairs, and the wheel tracks are what makes it look used.
+uniform float uWearToneScale;      // metres per noise cell for the tonal variation
+uniform float uWearToneAmount;     // how far the tone is allowed to fall
+uniform float uWearPatchAmount;    // strength of the repair patches
+uniform float uWearTrackOffset;    // metres from the centre line to a lane
+uniform float uWearTrackWidth;     // metres across each track
+
+float WearHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float WearNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = WearHash(i);
+    float b = WearHash(i + vec2(1.0, 0.0));
+    float c = WearHash(i + vec2(0.0, 1.0));
+    float d = WearHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
 uniform float uEnvIntensity;
@@ -173,6 +198,21 @@ void main() {
             vec3 b = texture(uAlbedo, uvB).rgb;
             base = vec4(mix(a, b, 0.5) * uDetailTint, 1.0) * uBaseColor;
         }
+        // Wear, in world space so it does not travel with the texture repeat.
+        vec2 ground = vWorldPos.xz;
+        float tone = WearNoise(ground / uWearToneScale) * 0.65 + WearNoise(ground / (uWearToneScale * 0.37)) * 0.35;
+        base.rgb *= mix(1.0 - uWearToneAmount, 1.0, tone);
+
+        float patchNoise = WearNoise(ground / 6.5 + 11.3) * 0.6 + WearNoise(ground / 2.3 + 3.7) * 0.4;
+        float repair = smoothstep(0.60, 0.68, patchNoise);
+        base.rgb *= mix(1.0, 0.66, repair * uWearPatchAmount);
+
+        float x = ground.x;
+        float track = max(max(1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(x - (uWearTrackOffset - 0.8))),
+                              1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(x - (uWearTrackOffset + 0.8)))),
+                          max(1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(x + (uWearTrackOffset - 0.8))),
+                              1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(x + (uWearTrackOffset + 0.8)))));
+        base.rgb *= mix(1.0, 0.60, track);
         detailUv = uvA;
     } else if (uHasAlbedo) {
         base *= texture(uAlbedo, vUv);
@@ -227,7 +267,16 @@ void main() {
         roughness *= mr.g;
         metallic *= mr.b;
     }
-    if (uDetailOn == 1) roughness = max(roughness, uDetailRoughnessFloor);
+    if (uDetailOn == 1) {
+        roughness = max(roughness, uDetailRoughnessFloor);
+        // The wheel tracks are polished by traffic, so they are smoother as well
+        // as darker, which is what makes them read as tracks and not as stripes.
+        float trackBand = max(max(1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(vWorldPos.x - (uWearTrackOffset - 0.8))),
+                                  1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(vWorldPos.x - (uWearTrackOffset + 0.8)))),
+                              max(1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(vWorldPos.x + (uWearTrackOffset - 0.8))),
+                                  1.0 - smoothstep(uWearTrackWidth * 0.5, uWearTrackWidth * 0.5 + 0.22, abs(vWorldPos.x + (uWearTrackOffset + 0.8)))));
+        roughness *= mix(1.0, 0.90, trackBand);
+    }
     roughness = clamp(roughness, 0.04, 1.0);
     metallic = clamp(metallic, 0.0, 1.0);
     vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
@@ -670,6 +719,11 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
             meshShader_.SetFloat("uDetailRotation", materialDetail_.rotationRadians);
             meshShader_.SetVec3("uDetailTint", materialDetail_.tint);
             meshShader_.SetFloat("uDetailRoughnessFloor", materialDetail_.roughnessFloor);
+            meshShader_.SetFloat("uWearToneScale", materialDetail_.toneScaleMetres);
+            meshShader_.SetFloat("uWearToneAmount", materialDetail_.toneAmount);
+            meshShader_.SetFloat("uWearPatchAmount", materialDetail_.patchAmount);
+            meshShader_.SetFloat("uWearTrackOffset", materialDetail_.trackOffsetMetres);
+            meshShader_.SetFloat("uWearTrackWidth", materialDetail_.trackWidthMetres);
         }
 
         const int alphaMode = material != nullptr ? material->alphaMode : 0;

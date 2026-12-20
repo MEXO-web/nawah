@@ -31,6 +31,24 @@ model scenes/street/markings-centre-20.glb at 0 0 110
 model scenes/street/drain-manhole.glb at 2.4 0 9.0
 model scenes/street/markings-zebra.glb at 0 0 7.0
 
+# Drains along both kerbs, set back from the kerb line and staggered
+# so the two sides are not mirrors of each other.
+model scenes/street/drain-manhole.glb at 3.0 0 8
+model scenes/street/drain-manhole.glb at -3.0 0 30
+model scenes/street/drain-manhole.glb at 3.0 0 52
+model scenes/street/drain-manhole.glb at -3.0 0 74
+model scenes/street/drain-manhole.glb at 3.0 0 96
+model scenes/street/drain-manhole.glb at -3.0 0 118
+model scenes/street/drain-manhole.glb at -3.0 0 19
+model scenes/street/drain-manhole.glb at 3.0 0 41
+model scenes/street/drain-manhole.glb at -3.0 0 63
+model scenes/street/drain-manhole.glb at 3.0 0 85
+model scenes/street/drain-manhole.glb at -3.0 0 107
+model scenes/street/drain-manhole.glb at 3.0 0 129
+# One at the crossing corner, where water actually collects.
+model scenes/street/drain-manhole.glb at 2.6 0 5.5
+model scenes/street/drain-manhole.glb at -2.6 0 12.5
+
 camera.position 0.9 1.65 -6.0
 camera.target 0.2 1.55 30
 camera.fov 58

@@ -40,6 +40,13 @@ struct MaterialDetail {
     float secondScale = 0.37f;      // its scale relative to the first
     Vec3 tint = Vec3(0.62f, 0.61f, 0.59f);
     float roughnessFloor = 0.55f;
+
+    // Wear: tonal variation along the road, repair patches, wheel tracks.
+    float toneScaleMetres = 55.0f;
+    float toneAmount = 0.12f;
+    float patchAmount = 1.0f;
+    float trackOffsetMetres = 1.75f;   // centre of each lane
+    float trackWidthMetres = 0.40f;
 };
 
 // Owns the GPU side of a frame: the programs, the shadow map, the clear, the
