@@ -94,7 +94,9 @@ function send(method, params = {}) {
 }
 
 async function evaluate(expression) {
-  const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  // No awaitPromise: the engine's frame loop keeps the page busy, and an awaited
+  // evaluation can sit behind it for the whole timeout. A plain evaluate runs.
+  const result = await send('Runtime.evaluate', { expression, returnByValue: true });
   if (result.exceptionDetails) {
     const d = result.exceptionDetails;
     throw new Error(d.exception?.description || d.text || 'evaluate failed');
