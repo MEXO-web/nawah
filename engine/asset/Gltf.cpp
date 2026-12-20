@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include <cstdio>
 #include <cstring>
 
 #include "Json.h"
@@ -19,23 +20,41 @@ enum ComponentType {
     kUnsignedShort = 5123, kUnsignedInt = 5125, kFloat = 5126,
 };
 
+// Lookup tables, not branches: the values are the glTF spec's, the table is the
+// place they are written, and a wrong one is visible next to its neighbours
+// instead of buried in a switch.
+struct ComponentTypeSize {
+    int componentType;
+    int bytes;
+};
+
+const ComponentTypeSize kComponentSizes[] = {
+    {kByte, 1}, {kUnsignedByte, 1},
+    {kShort, 2}, {kUnsignedShort, 2},
+    {kUnsignedInt, 4}, {kFloat, 4},
+};
+
+struct TypeComponentCount {
+    const char* type;
+    int components;
+};
+
+const TypeComponentCount kTypeComponents[] = {
+    {"SCALAR", 1}, {"VEC2", 2}, {"VEC3", 3}, {"VEC4", 4},
+    {"MAT2", 4}, {"MAT3", 9}, {"MAT4", 16},
+};
+
 int ComponentSize(int componentType) {
-    switch (componentType) {
-        case kByte: case kUnsignedByte: return 1;
-        case kShort: case kUnsignedShort: return 2;
-        case kUnsignedInt: case kFloat: return 4;
-        default: return 0;
+    for (const ComponentTypeSize& entry : kComponentSizes) {
+        if (entry.componentType == componentType) return entry.bytes;
     }
+    return 0;
 }
 
 int TypeComponents(const std::string& type) {
-    if (type == "SCALAR") return 1;
-    if (type == "VEC2") return 2;
-    if (type == "VEC3") return 3;
-    if (type == "VEC4") return 4;
-    if (type == "MAT2") return 4;
-    if (type == "MAT3") return 9;
-    if (type == "MAT4") return 16;
+    for (const TypeComponentCount& entry : kTypeComponents) {
+        if (type == entry.type) return entry.components;
+    }
     return 0;
 }
 
@@ -352,7 +371,10 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             const json::Value& mesh = (*list)[i];
             meshes_[i].name = mesh.MemberString("name", "");
             const json::Value* prims = mesh.Find("primitives");
-            if (prims == nullptr) continue;
+            if (prims == nullptr) {
+                std::fprintf(stderr, "nawah: mesh %zu has no primitives; nothing to draw for it\n", i);
+                continue;
+            }
 
             for (size_t p = 0; p < prims->Size(); ++p) {
                 const json::Value& prim = (*prims)[p];
@@ -510,21 +532,33 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
 
                     const int inputAccessor = samplerValue.MemberInt("input", -1);
                     const int outputAccessor = samplerValue.MemberInt("output", -1);
-                    if (inputAccessor < 0 || outputAccessor < 0) continue;
+                    if (inputAccessor < 0 || outputAccessor < 0) {
+                        std::fprintf(stderr, "nawah: animation '%s' sampler %zu has no input or output accessor; it is dropped\n",
+                                     animation.name.c_str(), s);
+                        continue;
+                    }
                     if (static_cast<size_t>(outputAccessor) < accessors.size()) {
                         sampler.components = accessors[static_cast<size_t>(outputAccessor)].components;
                     }
 
                     int stride = 0, count = 0, componentType = 0;
                     const unsigned char* times = accessorBytes(inputAccessor, &stride, &count, &componentType);
-                    if (times == nullptr || componentType != kFloat) continue;
+                    if (times == nullptr || componentType != kFloat) {
+                        std::fprintf(stderr, "nawah: animation '%s' sampler %zu has no readable float times; it is dropped\n",
+                                     animation.name.c_str(), s);
+                        continue;
+                    }
                     sampler.times.resize(static_cast<size_t>(count));
                     for (int t = 0; t < count; ++t) {
                         sampler.times[static_cast<size_t>(t)] = reinterpret_cast<const float*>(times + static_cast<size_t>(t) * stride)[0];
                     }
 
                     const unsigned char* values = accessorBytes(outputAccessor, &stride, &count, &componentType);
-                    if (values == nullptr || componentType != kFloat) continue;
+                    if (values == nullptr || componentType != kFloat) {
+                        std::fprintf(stderr, "nawah: animation '%s' sampler %zu has no readable float values; it is dropped\n",
+                                     animation.name.c_str(), s);
+                        continue;
+                    }
                     sampler.values.resize(static_cast<size_t>(count) * static_cast<size_t>(sampler.components));
                     for (int v = 0; v < count; ++v) {
                         const float* value = reinterpret_cast<const float*>(values + static_cast<size_t>(v) * stride);

@@ -248,7 +248,14 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
 
         PackedMesh packed;
         if (!Decimate(set, indices, &packed)) continue;
-        if (!lodVertexBuffers_[i].Upload(packed.set, &packed.indexSet, error)) continue;
+        if (!lodVertexBuffers_[i].Upload(packed.set, &packed.indexSet, error)) {
+            // The far level is optional: the renderer draws the full mesh when a
+            // primitive has no decimated copy. Optional is not the same as silent,
+            // so the reason goes out and the primitive index goes with it.
+            std::fprintf(stderr, "nawah: primitive %zu has no distance level: %s\n", i,
+                         (error != nullptr && !error->empty()) ? error->c_str() : "vertex upload failed");
+            continue;
+        }
         if (!lodMeshes_[i].Build(lodVertexBuffers_[i], &packed.indexSet)) continue;
         lodTriangles_ += static_cast<long>(lodMeshes_[i].Count() / 3);
         ++decimated;

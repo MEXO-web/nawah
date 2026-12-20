@@ -45,15 +45,31 @@ Vec3 SampleEquirect(const float* pixels, int width, int height, const Vec3& d) {
 
 // Direction of a cube texel. s and t run -1..1 across the face with t pointing
 // down, which is the layout GL_TEXTURE_CUBE_MAP expects.
+// One row per cube face, in the order GL_TEXTURE_CUBE_MAP_POSITIVE_X + face:
+// the face normal, and the axes s and t run along with their signs. A table
+// rather than a switch, so the six faces sit next to each other and an
+// asymmetry between them is visible.
+struct CubeFace {
+    Vec3 normal;
+    Vec3 sAxis;
+    Vec3 tAxis;
+};
+
+const CubeFace kCubeFaces[6] = {
+    {Vec3(1.0f, 0.0f, 0.0f),  Vec3(0.0f, 0.0f, -1.0f), Vec3(0.0f, -1.0f, 0.0f)},
+    {Vec3(-1.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, 1.0f),  Vec3(0.0f, -1.0f, 0.0f)},
+    {Vec3(0.0f, 1.0f, 0.0f),  Vec3(1.0f, 0.0f, 0.0f),  Vec3(0.0f, 0.0f, 1.0f)},
+    {Vec3(0.0f, -1.0f, 0.0f), Vec3(1.0f, 0.0f, 0.0f),  Vec3(0.0f, 0.0f, -1.0f)},
+    {Vec3(0.0f, 0.0f, 1.0f),  Vec3(1.0f, 0.0f, 0.0f),  Vec3(0.0f, -1.0f, 0.0f)},
+    {Vec3(0.0f, 0.0f, -1.0f), Vec3(-1.0f, 0.0f, 0.0f), Vec3(0.0f, -1.0f, 0.0f)},
+};
+
 Vec3 CubeDirection(int face, float s, float t) {
-    switch (face) {
-    case 0: return Vec3(1.0f, -t, -s);
-    case 1: return Vec3(-1.0f, -t, s);
-    case 2: return Vec3(s, 1.0f, t);
-    case 3: return Vec3(s, -1.0f, -t);
-    case 4: return Vec3(s, -t, 1.0f);
-    default: return Vec3(-s, -t, -1.0f);
-    }
+    if (face < 0 || face > 5) face = 5;
+    const CubeFace& f = kCubeFaces[face];
+    return Vec3(f.normal.x + f.sAxis.x * s + f.tAxis.x * t,
+                f.normal.y + f.sAxis.y * s + f.tAxis.y * t,
+                f.normal.z + f.sAxis.z * s + f.tAxis.z * t);
 }
 
 // Real spherical harmonics up to l = 2, in the order the shader expects:
