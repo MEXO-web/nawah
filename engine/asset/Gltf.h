@@ -24,6 +24,7 @@ struct VertexStream {
     const unsigned char* data = nullptr;   // points into the model's file bytes or a packed copy
     int count = 0;
     int stride = 0;                        // bytes between consecutive elements
+    int componentType = 0;                 // 5121 uint8, 5123 uint16, 5126 float
 };
 
 struct VertexSet {
@@ -31,8 +32,14 @@ struct VertexSet {
     VertexStream normal;
     VertexStream uv;
     VertexStream uv1;          // TEXCOORD_1, used by occlusion maps
+    // Skinning inputs. JOINTS_0 is four joint indices per vertex, WEIGHTS_0 the
+    // four weights that go with them. They are read as they sit in the file and
+    // converted when the vertex buffer is built.
+    VertexStream joints;
+    VertexStream weights;
     bool hasUv = false;
     bool hasUv1 = false;
+    bool hasSkin = false;
 };
 
 struct IndexSet {
@@ -73,7 +80,40 @@ struct Image {
 
 struct Instance {
     int mesh = -1;
+    int skin = -1;             // index into Skins(), -1 for a static mesh
     Mat4 world;
+};
+
+// The joints a skinned primitive is bound to, plus the matrices that undo the
+// bind pose. Both are needed: the joint palette at runtime is
+// world(joint) * inverseBindMatrix(joint).
+struct Skin {
+    std::string name;
+    std::vector<int> joints;                 // node indices
+    std::vector<Mat4> inverseBindMatrices;   // one per joint
+    int skeleton = -1;
+};
+
+// One sampler: keyframe times and the values they map to. A rotation value is a
+// quaternion (4 floats), a translation or scale is 3.
+struct AnimationSampler {
+    std::vector<float> times;
+    std::vector<float> values;
+    int components = 3;
+    int interpolation = 0;     // 0 LINEAR, 1 STEP, 2 CUBICSPLINE
+};
+
+struct AnimationChannel {
+    int node = -1;
+    int path = 0;              // 0 translation, 1 rotation, 2 scale
+    int sampler = -1;
+};
+
+struct Animation {
+    std::string name;
+    std::vector<AnimationSampler> samplers;
+    std::vector<AnimationChannel> channels;
+    float duration = 0.0f;
 };
 
 struct MeshInfo {
@@ -105,6 +145,8 @@ public:
     const std::vector<Image>& Images() const { return images_; }
     const std::vector<MeshInfo>& Meshes() const { return meshes_; }
     const std::vector<Instance>& Instances() const { return instances_; }
+    const std::vector<Skin>& Skins() const { return skins_; }
+    const std::vector<Animation>& Animations() const { return animations_; }
 
     Vec3 BoundsMin() const { return boundsMin_; }
     Vec3 BoundsMax() const { return boundsMax_; }
@@ -132,6 +174,8 @@ private:
     std::vector<Image> images_;
     std::vector<MeshInfo> meshes_;
     std::vector<Instance> instances_;
+    std::vector<Skin> skins_;
+    std::vector<Animation> animations_;
 
     // Buffers this class had to build itself (strided accessors, missing normals).
     std::vector<std::vector<unsigned char>> packed_;

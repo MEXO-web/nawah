@@ -265,6 +265,21 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
     std::fprintf(stderr, "nawah: uploaded %d draw(s), %d triangles, %d vertices, %d texture(s), %.1f MB of textures\n",
                  DrawCount(), triangleCount_, vertexCount_, TextureCount(),
                  static_cast<double>(TextureBytes()) / (1024.0 * 1024.0));
+    if (!source.Skins().empty() || !source.Animations().empty()) {
+        int skinnedInstances = 0;
+        for (const Instance& instance : source.Instances()) if (instance.skin >= 0) ++skinnedInstances;
+        int joints = 0;
+        for (const Skin& skin : source.Skins()) joints += static_cast<int>(skin.joints.size());
+        std::fprintf(stderr, "nawah: file carries %d skin(s) with %d joint(s), %d animation(s), %d skinned instance(s)\n",
+                     static_cast<int>(source.Skins().size()), joints,
+                     static_cast<int>(source.Animations().size()), skinnedInstances);
+        for (const Animation& animation : source.Animations()) {
+            std::fprintf(stderr, "nawah:   animation '%s', %d channel(s), %d sampler(s), %.2f s\n",
+                         animation.name.c_str(), static_cast<int>(animation.channels.size()),
+                         static_cast<int>(animation.samplers.size()), static_cast<double>(animation.duration));
+        }
+    }
+
     if (Levels() > 1) {
         std::fprintf(stderr, "nawah: distance level built, %ld triangles (%.0f%% of full), model %.1f m across\n",
                      lodTriangles_,

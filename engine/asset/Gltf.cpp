@@ -1,5 +1,7 @@
 #include "Gltf.h"
 
+#include <algorithm>
+
 #include <cstring>
 
 #include "Json.h"
@@ -302,7 +304,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
     // share one GPU vertex buffer. A city with six material parts and a single
     // vertex array is the normal case, and uploading it six times would waste
     // 150 MB of the phone's memory.
-    struct VertexKey { int position, normal, uv, uv1; };
+    struct VertexKey { int position, normal, uv, uv1, joints, weights; };
     std::vector<VertexKey> keys;
 
     if (const json::Value* list = doc.Find("meshes")) {
@@ -326,6 +328,8 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 const int normalAccessor = attributes->Find("NORMAL") ? attributes->Find("NORMAL")->Int(-1) : -1;
                 const int uvAccessor = attributes->Find("TEXCOORD_0") ? attributes->Find("TEXCOORD_0")->Int(-1) : -1;
                 const int uv1Accessor = attributes->Find("TEXCOORD_1") ? attributes->Find("TEXCOORD_1")->Int(-1) : -1;
+                const int jointsAccessor = attributes->Find("JOINTS_0") ? attributes->Find("JOINTS_0")->Int(-1) : -1;
+                const int weightsAccessor = attributes->Find("WEIGHTS_0") ? attributes->Find("WEIGHTS_0")->Int(-1) : -1;
 
                 // Indices. A primitive without them draws its vertices in order,
                 // which the renderer handles by counting up to the vertex count.
@@ -348,7 +352,8 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 int existing = -1;
                 for (size_t k = 0; k < keys.size(); ++k) {
                     if (keys[k].position == positionAccessor && keys[k].normal == normalAccessor &&
-                        keys[k].uv == uvAccessor && keys[k].uv1 == uv1Accessor) {
+                        keys[k].uv == uvAccessor && keys[k].uv1 == uv1Accessor &&
+                        keys[k].joints == jointsAccessor && keys[k].weights == weightsAccessor) {
                         existing = static_cast<int>(k);
                         break;
                     }
@@ -394,14 +399,115 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         set.hasUv1 = true;
                     }
 
+                    if (jointsAccessor >= 0 && weightsAccessor >= 0) {
+                        set.joints.data = accessorBytes(jointsAccessor, &stride, &count, &componentType);
+                        if (set.joints.data != nullptr) {
+                            set.joints.count = count;
+                            set.joints.stride = stride;
+                            set.joints.componentType = componentType;
+                        }
+                        set.weights.data = accessorBytes(weightsAccessor, &stride, &count, &componentType);
+                        if (set.weights.data != nullptr) {
+                            set.weights.count = count;
+                            set.weights.stride = stride;
+                            set.weights.componentType = componentType;
+                            set.hasSkin = set.joints.data != nullptr;
+                        }
+                    }
+
                     vertexSets_.push_back(set);
-                    keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor, uv1Accessor});
+                    keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor, uv1Accessor, jointsAccessor, weightsAccessor});
                     out.vertexSet = static_cast<int>(vertexSets_.size()) - 1;
                     vertexCount_ += static_cast<size_t>(set.position.count);
                 }
 
                 primitives_.push_back(out);
                 meshes_[i].primitives.push_back(static_cast<int>(primitives_.size()) - 1);
+            }
+        }
+    }
+
+    // --- skins: joints and the matrices that undo the bind pose --------------
+    if (const json::Value* list = doc.Find("skins")) {
+        skins_.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& skinValue = (*list)[i];
+            Skin& skin = skins_[i];
+            skin.name = skinValue.MemberString("name", "");
+            skin.skeleton = skinValue.MemberInt("skeleton", -1);
+            if (const json::Value* joints = skinValue.Find("joints")) {
+                skin.joints.resize(joints->Size());
+                for (size_t j = 0; j < joints->Size(); ++j) skin.joints[j] = (*joints)[j].Int(-1);
+            }
+            const int bindAccessor = skinValue.MemberInt("inverseBindMatrices", -1);
+            if (bindAccessor >= 0) {
+                int stride = 0, count = 0, componentType = 0;
+                const unsigned char* data = accessorBytes(bindAccessor, &stride, &count, &componentType);
+                if (data != nullptr && componentType == kFloat) {
+                    skin.inverseBindMatrices.resize(static_cast<size_t>(count));
+                    for (int m = 0; m < count; ++m) {
+                        const float* matrix = reinterpret_cast<const float*>(data + static_cast<size_t>(m) * stride);
+                        for (int k = 0; k < 16; ++k) skin.inverseBindMatrices[static_cast<size_t>(m)].m[k] = matrix[k];
+                    }
+                }
+            }
+        }
+    }
+
+    // --- animations: channels, samplers, keyframes ---------------------------
+    if (const json::Value* list = doc.Find("animations")) {
+        animations_.resize(list->Size());
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& animationValue = (*list)[i];
+            Animation& animation = animations_[i];
+            animation.name = animationValue.MemberString("name", "");
+            if (const json::Value* samplers = animationValue.Find("samplers")) {
+                animation.samplers.resize(samplers->Size());
+                for (size_t s = 0; s < samplers->Size(); ++s) {
+                    const json::Value& samplerValue = (*samplers)[s];
+                    AnimationSampler& sampler = animation.samplers[s];
+                    const std::string interpolation = samplerValue.MemberString("interpolation", "LINEAR");
+                    sampler.interpolation = interpolation == "STEP" ? 1 : (interpolation == "CUBICSPLINE" ? 2 : 0);
+
+                    const int inputAccessor = samplerValue.MemberInt("input", -1);
+                    const int outputAccessor = samplerValue.MemberInt("output", -1);
+                    if (inputAccessor < 0 || outputAccessor < 0) continue;
+                    if (static_cast<size_t>(outputAccessor) < accessors.size()) {
+                        sampler.components = accessors[static_cast<size_t>(outputAccessor)].components;
+                    }
+
+                    int stride = 0, count = 0, componentType = 0;
+                    const unsigned char* times = accessorBytes(inputAccessor, &stride, &count, &componentType);
+                    if (times == nullptr || componentType != kFloat) continue;
+                    sampler.times.resize(static_cast<size_t>(count));
+                    for (int t = 0; t < count; ++t) {
+                        sampler.times[static_cast<size_t>(t)] = reinterpret_cast<const float*>(times + static_cast<size_t>(t) * stride)[0];
+                    }
+
+                    const unsigned char* values = accessorBytes(outputAccessor, &stride, &count, &componentType);
+                    if (values == nullptr || componentType != kFloat) continue;
+                    sampler.values.resize(static_cast<size_t>(count) * static_cast<size_t>(sampler.components));
+                    for (int v = 0; v < count; ++v) {
+                        const float* value = reinterpret_cast<const float*>(values + static_cast<size_t>(v) * stride);
+                        for (int c = 0; c < sampler.components; ++c) {
+                            sampler.values[static_cast<size_t>(v) * static_cast<size_t>(sampler.components) + static_cast<size_t>(c)] = value[c];
+                        }
+                    }
+                    if (!sampler.times.empty()) animation.duration = std::max(animation.duration, sampler.times.back());
+                }
+            }
+            if (const json::Value* channels = animationValue.Find("channels")) {
+                animation.channels.resize(channels->Size());
+                for (size_t c = 0; c < channels->Size(); ++c) {
+                    const json::Value& channelValue = (*channels)[c];
+                    AnimationChannel& channel = animation.channels[c];
+                    if (const json::Value* target = channelValue.Find("target")) {
+                        channel.node = target->MemberInt("node", -1);
+                        const std::string path = target->MemberString("path", "");
+                        channel.path = path == "rotation" ? 1 : (path == "scale" ? 2 : 0);
+                    }
+                    channel.sampler = channelValue.MemberInt("sampler", -1);
+                }
             }
         }
     }
@@ -473,6 +579,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             if (mesh >= 0 && static_cast<size_t>(mesh) < meshes_.size()) {
                 Instance instance;
                 instance.mesh = mesh;
+                instance.skin = node.MemberInt("skin", -1);
                 instance.world = world;
                 instances_.push_back(instance);
             }
