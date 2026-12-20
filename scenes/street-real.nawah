@@ -75,6 +75,26 @@ model Assets/Library/Models/City/CityKitRoads/road-sign-street.glb at 8.4 0 104 
 model Assets/Library/Models/City/CityKitRoads/road-sign-stop.glb at -8.4 0 122 rot 90 scale 3.2
 model Assets/Library/Models/City/CityKitRoads/traffic-light.glb at 8.6 0 9.5 rot -90 scale 3.4
 
+
+# Density: props on a cadence down both pavements. Everything here is a
+# file that exists in the library today; nothing is a stand-in.
+model Assets/Library/Models/BlasterKit/crate-medium.glb at 7.9 0.15 12 rot 0 scale 1.4
+model Assets/Library/Models/BlasterKit/crate-small.glb at 8.8 0.15 13 rot 0 scale 1.1
+model Assets/Library/Models/BlasterKit/crate-medium.glb at -7.9 0.15 36 rot 20 scale 1.4
+model Assets/Library/Models/BlasterKit/crate-small.glb at -8.8 0.15 37 rot 55 scale 1.1
+model Assets/Library/Models/BlasterKit/crate-medium.glb at 7.9 0.15 60 rot 40 scale 1.4
+model Assets/Library/Models/BlasterKit/crate-small.glb at 8.8 0.15 61 rot 110 scale 1.1
+model Assets/Library/Models/BlasterKit/crate-medium.glb at -7.9 0.15 84 rot 0 scale 1.4
+model Assets/Library/Models/BlasterKit/crate-small.glb at -8.8 0.15 85 rot 0 scale 1.1
+model Assets/Library/Models/BlasterKit/crate-medium.glb at 7.9 0.15 108 rot 20 scale 1.4
+model Assets/Library/Models/BlasterKit/crate-small.glb at 8.8 0.15 109 rot 55 scale 1.1
+model Assets/Library/Models/City/CityKitRoads/construction-barrier.glb at 5.6 0 46 rot 8 scale 2.6
+model Assets/Library/Models/City/CityKitRoads/construction-barrier.glb at 5.2 0 50 rot -6 scale 2.6
+model Assets/Library/Models/SurvivalKit/signpost-single.glb at -8.0 0.15 30 rot 0 scale 1.6
+model Assets/Library/Models/SurvivalKit/signpost-single.glb at 8.0 0.15 70 rot 40 scale 1.6
+model Assets/Library/Models/SurvivalKit/signpost-single.glb at -8.0 0.15 110 rot 80 scale 1.6
+model Assets/Library/Models/RacingKit/barrierWhite.glb at -6.6 0 88 rot 90 scale 1.8
+
 camera.position 2.6 1.65 -6.0
 camera.target 0.6 1.55 34
 camera.fov 58
