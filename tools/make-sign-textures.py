@@ -154,6 +154,13 @@ def main():
     for i, (name, board, ink, extra) in enumerate(SIGNS):
         img = fascia(name, board, ink, **extra)
         img.save(os.path.join(OUT, "sign-%02d.png" % i))
+        # The lit version of the same sign: a light box, not a painted board
+        # with a lamp on it. Same name, same weather, the board turned round to
+        # near-white with the lettering dark, which is what a lit sign face
+        # looks like in daylight - the one thing on the row brighter than the
+        # shaded wall under it.
+        lit = fascia(name, (248, 245, 234), (28, 30, 34), **extra)
+        lit.save(os.path.join(OUT, "sign-%02d-lit.png" % i))
     front = blade("BALBOA", 31)
     front.save(os.path.join(OUT, "sign-blade.png"))
     # The back face is the same board seen from the other side, so its letters

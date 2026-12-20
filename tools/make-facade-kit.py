@@ -351,11 +351,11 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         # whole frontage, which is how a painted fascia actually works - the
         # lettering is the sign, and the fascia runs on past it.
         sign_index = (seed * 7 + bays * 3) % 10
-        sign_tex = "../street/tex/sign-%02d.png" % sign_index
+        lit = (seed - 1) in LIT_BUILDINGS
+        sign_tex = "../street/tex/sign-%02d%s.png" % (sign_index, "-lit" if lit else "")
         # One shop in seven has its sign lit, so the eye has somewhere to go down
         # the row. Unlit is the whole point: an emissive board is the one thing
         # in a daytime street that is brighter than the sky.
-        lit = (seed % 7) == 3
         sign = piece.material("sign-%02d%s" % (sign_index, "-lit" if lit else ""), None,
                               colour=[1.0, 1.0, 1.0, 1.0], roughness=0.72,
                               unlit=lit, image=sign_tex)
@@ -600,20 +600,30 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
 
 # The composition, building by building. Written out rather than randomised so
 # it can be read, argued with and changed.
+# Every ground floor that faces the street is a shopfront. The three "plain"
+# buildings used to be bare wall at street level, and one of them (b03) is the
+# nearest building on the left of the hero camera: ten metres of blank grey
+# wall in the foreground of the shot, with all the writing twenty metres down
+# the row. A street reads by the writing along it, so the ground floors are
+# shops, and every shop carries a named fascia.
 PLAN = [
     ("brick",   3, 4, "shop"),
     ("plaster", 2, 3, "door"),
     ("stone",   3, 5, "shop"),
-    ("brick",   2, 4, "plain"),
+    ("brick",   2, 4, "shop"),
     ("plaster", 4, 3, "shop"),
     ("stone",   2, 4, "door"),
     ("brick",   3, 5, "shop"),
-    ("plaster", 3, 4, "plain"),
+    ("plaster", 3, 4, "shop"),
     ("stone",   3, 3, "shop"),
     ("brick",   2, 4, "door"),
     ("plaster", 2, 5, "shop"),
-    ("stone",   2, 3, "plain"),
+    ("stone",   2, 3, "shop"),
 ]
+
+# Which shopfronts have their sign lit. One in the near field on the right, so
+# the eye has somewhere to go in the hero frame; the rest are painted boards.
+LIT_BUILDINGS = {4}
 SETBACK = [0.00, 0.35, 0.10, 0.50, 0.00, 0.25, 0.15, 0.45, 0.05, 0.30, 0.20, 0.00]
 
 
