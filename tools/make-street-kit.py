@@ -426,21 +426,61 @@ def drain():
     return piece.save(os.path.join(OUT_DIR, "drain-manhole.glb"))
 
 
+def _ring(piece, material, y0, y1, r0, r1, sides=8, uv=1.0, rot=None):
+    """One tapered section of an octagonal column.
+
+    Eight faces instead of four, because a square section with one flat colour
+    is a stripe drawn on the frame at three metres and an octagon is a column:
+    the sun lands on two or three of its faces and the rest fall away, which is
+    the highlight and the dark edge a round steel pole has. The taper does the
+    same for the silhouette - a straight edge and a slanted one.
+    """
+    if rot is None:
+        rot = math.pi / sides
+    step = 2.0 * math.pi / sides
+    for i in range(sides):
+        a0 = rot + i * step
+        a1 = a0 + step
+        p0 = (r0 * math.cos(a0), r0 * math.sin(a0))
+        p1 = (r0 * math.cos(a1), r0 * math.sin(a1))
+        q0 = (r1 * math.cos(a0), r1 * math.sin(a0))
+        q1 = (r1 * math.cos(a1), r1 * math.sin(a1))
+        piece.quad([(p1[0], y0, p1[1]), (p0[0], y0, p0[1]),
+                    (q0[0], y1, q0[1]), (q1[0], y1, q1[1])], uv, material)
+
+
 def american_lamp():
-    """An American street light: a plain dark green steel pole with a single
-    cobra arm and a shoebox head, not a Victorian lantern. That difference is
-    what country the street reads as."""
+    """An American street light: a tapered steel pole with a cast base, a
+    single cobra arm and a shoebox head, not a Victorian lantern. That
+    difference is what country the street reads as."""
     piece = Piece()
-    paint = piece.material("lamp-paint", None, colour=[0.055, 0.075, 0.062, 1.0], roughness=0.55, metallic=0.25)
+    # Painted steel, not a flat colour: enough metal to hold a highlight down
+    # one edge and enough roughness that it is paint over steel.
+    paint = piece.material("lamp-paint", None, colour=[0.048, 0.070, 0.058, 1.0], roughness=0.34, metallic=0.45)
+    # The base is cast and painted a shade darker, so the joint reads as a joint.
+    base = piece.material("lamp-base", None, colour=[0.032, 0.046, 0.038, 1.0], roughness=0.62, metallic=0.30)
     glass = piece.material("lamp-glass", None, colour=[0.90, 0.86, 0.72, 1.0], roughness=0.30)
+    door = piece.material("lamp-door", None, colour=[0.022, 0.030, 0.026, 1.0], roughness=0.55, metallic=0.35)
     height = 8.4
-    piece.box((-0.16, 0.0, -0.16), (0.16, 0.55, 0.16), paint, uv_scale=1.0)
-    piece.box((-0.11, 0.55, -0.11), (0.11, height, 0.11), paint, uv_scale=1.0)
-    piece.box((-0.09, height, -0.09), (0.09, height + 0.16, 0.09), paint, uv_scale=1.0)
-    piece.box((-0.06, height + 0.10, 0.0), (0.06, height + 0.22, 1.10), paint, uv_scale=1.0)
-    piece.box((-0.06, height + 0.02, 1.10), (0.06, height + 0.22, 2.10), paint, uv_scale=1.0)
-    piece.box((-0.20, height - 0.14, 1.85), (0.20, height + 0.04, 2.75), paint, uv_scale=1.0)
-    piece.box((-0.17, height - 0.18, 1.90), (0.17, height - 0.14, 2.70), glass, uv_scale=1.0)
+    # Flange on the pavement, a chamfer, the cast base, a collar, the shaft.
+    _ring(piece, base, 0.000, 0.045, 0.30, 0.30, uv=0.4)
+    _ring(piece, base, 0.045, 0.075, 0.30, 0.26, uv=0.4)
+    _ring(piece, base, 0.075, 0.300, 0.26, 0.215, uv=0.6)
+    _ring(piece, base, 0.300, 0.560, 0.215, 0.185, uv=0.6)
+    _ring(piece, base, 0.560, 0.640, 0.185, 0.150, uv=0.6)
+    _ring(piece, paint, 0.640, 0.700, 0.150, 0.132, uv=0.8)
+    _ring(piece, paint, 0.700, 4.600, 0.132, 0.098, uv=2.0)
+    _ring(piece, paint, 4.600, height, 0.098, 0.074, uv=2.0)
+    _ring(piece, paint, height, height + 0.14, 0.074, 0.060, uv=0.6)
+    # The handhole: the plate every one of these has at hip height. Two quads
+    # just proud of the shaft, a dark one inset, so the column has a seam.
+    piece.quad([(0.128, 0.86, -0.075), (0.128, 0.86, 0.075), (0.128, 1.16, 0.070), (0.128, 1.16, -0.070)], 0.3, door)
+    piece.quad([(0.126, 0.90, -0.048), (0.126, 0.90, 0.048), (0.126, 1.12, 0.044), (0.126, 1.12, -0.044)], 0.3, base)
+    # The arm and the head.
+    piece.box((-0.055, height + 0.06, 0.0), (0.055, height + 0.18, 1.10), paint, uv_scale=1.0)
+    piece.box((-0.055, height - 0.02, 1.10), (0.055, height + 0.18, 2.10), paint, uv_scale=1.0)
+    piece.box((-0.19, height - 0.14, 1.85), (0.19, height + 0.04, 2.75), paint, uv_scale=1.0)
+    piece.box((-0.16, height - 0.18, 1.90), (0.16, height - 0.14, 2.70), glass, uv_scale=1.0)
     return piece.save(os.path.join(OUT_DIR, "lamp-american.glb"))
 
 

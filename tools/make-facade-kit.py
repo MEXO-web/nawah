@@ -289,7 +289,8 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # floor was a black band, because the only thing behind its glass was a room
     # too far away to resolve.
     shop_lit = piece.material("shop-lit", None, colour=[0.58, 0.54, 0.46, 1.0], roughness=1.0, unlit=True)
-    shop_shut = piece.material("shop-shut", None, colour=[0.075, 0.070, 0.065, 1.0], roughness=1.0, unlit=True)
+    shop_shut = piece.material("shop-shut", None, colour=[0.055, 0.050, 0.046, 1.0], roughness=1.0, unlit=True)
+    shop_recess = piece.material("shop-recess", None, colour=[0.135, 0.120, 0.105, 1.0], roughness=1.0, unlit=True)
     # A lobby behind a residential door is a dark box with one lit opening at
     # the back of it. Both of its walls being pale was why the doorway read as a
     # flat pale rectangle: the depth was there and had nothing to say.
@@ -365,14 +366,30 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
                 acc.box(trim, (ox0, hi - 0.62, -0.31), (ox1, hi - 0.50, -0.25), 1.0)      # transom bar
             v = h(seed, b + 31)
             if far:
-                # At forty metres a shopfront is not a room, it is a lit window
-                # in a dark wall. A lit panel per opening, with one in three
-                # shut, is all the eye needs at that range - and without it the
-                # far row's whole ground floor was one black band.
+                # At forty metres you cannot build a room, and a bright panel
+                # is not a lit shop - it is a blank board, brighter than the
+                # wall above it. What a lit shop window looks like from across a
+                # junction is a dark opening with a bright irregular shape
+                # inside it. So: a recess with its own dark sides and head, the
+                # light falling off toward the back of it, something dark across
+                # its lower third, and one opening in three shut.
+                x0f, x1f = ox0 + 0.06, ox1 - 0.06
+                y0f, y1f = 0.62, hi - 0.22
+                zr, zb = -0.34, -1.05
+                acc.quad(shop_shut, (x0f, y0f, zr), (x0f, y0f, zb), (x0f, y1f, zb), (x0f, y1f, zr), (1, 0, 0), 1.0)
+                acc.quad(shop_shut, (x1f, y0f, zb), (x1f, y0f, zr), (x1f, y1f, zr), (x1f, y1f, zb), (-1, 0, 0), 1.0)
+                acc.quad(shop_shut, (x0f, y1f, zr), (x0f, y1f, zb), (x1f, y1f, zb), (x1f, y1f, zr), (0, -1, 0), 1.0)
+                acc.quad(shop_shut, (x0f, y0f, zr), (x0f, y0f, zb), (x1f, y0f, zb), (x1f, y0f, zr), (0, 1, 0), 1.0)
                 if v % 3 == 0:
-                    acc.quad(shop_shut, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
+                    # Shut: the recess is empty and dark.
+                    acc.quad(shop_shut, (x0f, y0f, zb + 0.02), (x1f, y0f, zb + 0.02), (x1f, y1f, zb + 0.02), (x0f, y1f, zb + 0.02), (0, 0, 1), 1.0)
                 else:
-                    acc.quad(shop_lit, (ox0, 0.60, -0.30), (ox1, 0.60, -0.30), (ox1, hi - 0.20, -0.30), (ox0, hi - 0.20, -0.30), (0, 0, 1), 1.0)
+                    # Open and lit: bright above, dim below, with a dark mass
+                    # across the lower third so the shape inside is irregular.
+                    mid = y0f + (y1f - y0f) * 0.52
+                    acc.quad(shop_lit, (x0f, mid, zb + 0.02), (x1f, mid, zb + 0.02), (x1f, y1f, zb + 0.02), (x0f, y1f, zb + 0.02), (0, 0, 1), 1.0)
+                    acc.quad(shop_recess, (x0f, y0f, zb + 0.02), (x1f, y0f, zb + 0.02), (x1f, mid, zb + 0.02), (x0f, mid, zb + 0.02), (0, 0, 1), 1.0)
+                    acc.box(shop_shut, (x0f + 0.12, y0f, zb + 0.06), (x1f - 0.16, y0f + 0.42, zb + 0.52), 1.0)
             elif b != door_bay:
                 # The light over the window: shops have their fittings on in
                 # daylight, and the bright band at the head of the opening with
