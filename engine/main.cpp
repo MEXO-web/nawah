@@ -58,6 +58,14 @@ struct SceneNode {
     nawah::Mat4 matrix;
 };
 std::vector<SceneNode> g_nodes;
+
+// Models loaded after start up. The renderer takes a vector of model pointers
+// every frame, so a piece placed while the engine is running is a push_back and
+// a node - the same three steps the scene loader takes for a whole file.
+std::vector<std::unique_ptr<nawah::Model>> g_ownedModels;
+std::vector<nawah::Model*> g_models;
+nawah::Platform* g_platform = nullptr;
+int g_placedCount = 0;
 std::string g_nodeError;
 
 // Declared before the node helpers use it; defined with the rest of the page's
@@ -107,6 +115,57 @@ void RebuildNodeMatrix(SceneNode& node) {
     node.model->SetPlacement(node.matrix);
     // Occlusion is baked against the geometry's position, so a move invalidates it.
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+}
+
+bool LoadExternalFile(void* user, const char* path, std::vector<unsigned char>* out);
+
+// Add one piece to the running scene. Same steps as the loader at start up -
+// read the file, build the model, push a node - done again for a single path,
+// so a piece chosen from a list lands where it is asked to.
+bool PlaceModel(const std::string& modelPath, const nawah::Vec3& position,
+                float rotationYDegrees, std::string* error) {
+    if (g_platform == nullptr) {
+        if (error != nullptr) *error = "the engine is not running";
+        return false;
+    }
+    std::vector<unsigned char> fileBytes;
+    if (!g_platform->LoadFile(modelPath.c_str(), &fileBytes)) {
+        if (error != nullptr) *error = "'" + modelPath + "' could not be read";
+        return false;
+    }
+    std::string basePath = modelPath;
+    const size_t slash = basePath.find_last_of('/');
+    basePath = slash == std::string::npos ? std::string() : basePath.substr(0, slash + 1);
+
+    nawah::GltfModel gltf;
+    std::string loadError;
+    if (!gltf.Load(std::move(fileBytes), basePath, LoadExternalFile, g_platform, &loadError)) {
+        if (error != nullptr) *error = loadError;
+        return false;
+    }
+    std::unique_ptr<nawah::Model> model(new nawah::Model());
+    if (!model->Upload(gltf, 0, &loadError)) {
+        if (error != nullptr) *error = loadError;
+        return false;
+    }
+
+    SceneNode node;
+    node.placement.path = modelPath;
+    node.placement.position = position;
+    node.placement.rotationYDegrees = rotationYDegrees;
+    node.placement.scale = 1.0f;
+    node.placement.mode = "solid";
+    node.name = modelPath + "@" + std::to_string(g_placedCount++);
+    node.model = model.get();
+    RebuildNodeMatrix(node);
+
+    g_models.push_back(node.model);
+    g_ownedModels.push_back(std::move(model));
+    g_nodes.push_back(node);
+    std::fprintf(stderr, "nawah: placed '%s' at %.2f %.2f %.2f rot %.0f\n", node.name.c_str(),
+                 static_cast<double>(position.x), static_cast<double>(position.y),
+                 static_cast<double>(position.z), static_cast<double>(rotationYDegrees));
+    return true;
 }
 
 // ---- collision and the walker ----------------------------------------------
@@ -563,8 +622,9 @@ int RunEngine(nawah::Platform& platform) {
     // Every model the scene names is loaded on its own. One bad file is a
     // warning and a skipped model, not a dead engine: the library this engine
     // reads from is filled with files from everywhere.
-    std::vector<std::unique_ptr<nawah::Model>> ownedModels;
-    std::vector<nawah::Model*> models;
+    g_platform = &platform;
+    std::vector<std::unique_ptr<nawah::Model>>& ownedModels = g_ownedModels;
+    std::vector<nawah::Model*>& models = g_models;
     nawah::Vec3 boundsMin(0.0f, 0.0f, 0.0f);
     nawah::Vec3 boundsMax(0.0f, 0.0f, 0.0f);
     bool haveBounds = false;
@@ -857,6 +917,14 @@ int RunEngine(nawah::Platform& platform) {
         };
         scriptContext.walkerGrounded = []() -> bool { return g_walker.grounded; };
         scriptContext.walkerFollow = [](bool on) { g_playerFollow = on; };
+        scriptContext.placeModel = [](const char* path, double x, double y, double z, double rot) -> bool {
+            std::string placeError;
+            const bool ok = PlaceModel(path != nullptr ? path : "",
+                                       nawah::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)),
+                                       static_cast<float>(rot), &placeError);
+            if (!ok) g_nodeError = placeError;
+            return ok;
+        };
         scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
             return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
                                    nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),

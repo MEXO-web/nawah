@@ -200,6 +200,24 @@ int l_player_follow(lua_State* L) {
     return 0;
 }
 
+// place.model(path, x, y, z, rot) -> true, or nil plus the reason. The piece is
+// read, built and pushed into the scene while the engine is running.
+int l_place_model(lua_State* L) {
+    const char* path = luaL_checkstring(L, 1);
+    const double x = luaL_optnumber(L, 2, 0.0);
+    const double y = luaL_optnumber(L, 3, 0.0);
+    const double z = luaL_optnumber(L, 4, 0.0);
+    const double rot = luaL_optnumber(L, 5, 0.0);
+    if (g_context == nullptr || g_context->placeModel == nullptr) { lua_pushnil(L); lua_pushstring(L, "placing is not available"); return 2; }
+    if (!g_context->placeModel(path, x, y, z, rot)) {
+        lua_pushnil(L);
+        lua_pushstring(L, g_context->nodeError != nullptr ? g_context->nodeError() : "could not place it");
+        return 2;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 // collide.box(x0,y0,z0,x1,y1,z1) -> how many placed instances it overlaps.
 // Ghosts are not among them: they are not there for anything that asks.
 int l_collide_box(lua_State* L) {
@@ -357,6 +375,9 @@ void OpenLibraries(lua_State* L) {
 
     lua_newtable(L); lua_setglobal(L, "collide");
     RegisterTableFunction(L, "collide", "box", l_collide_box);
+
+    lua_newtable(L); lua_setglobal(L, "place");
+    RegisterTableFunction(L, "place", "model", l_place_model);
 }
 
 } // namespace

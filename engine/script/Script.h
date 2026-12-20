@@ -48,6 +48,9 @@ public:
         // capture needs: the body is drawn where the walker is, and the scene's
         // own camera looks at it.
         void (*walkerFollow)(bool on) = nullptr;
+        // Place a piece into the running scene. Returns false and leaves the
+        // reason in nodeError when the file cannot be read or uploaded.
+        bool (*placeModel)(const char* path, double x, double y, double z, double rotYDegrees) = nullptr;
         int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 
