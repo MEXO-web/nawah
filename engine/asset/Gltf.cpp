@@ -266,6 +266,15 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                     }
                 }
             }
+            // The normal map is a top-level material property, not part of the
+            // metallic-roughness block.
+            if (const json::Value* tex = m.Find("normalTexture")) {
+                const int texture = tex->MemberInt("index", -1);
+                if (texture >= 0 && static_cast<size_t>(texture) < textureImage.size()) {
+                    out.normalTexture = textureImage[static_cast<size_t>(texture)];
+                }
+                out.normalScale = static_cast<float>(tex->MemberNumber("scale", 1.0));
+            }
         }
     }
 

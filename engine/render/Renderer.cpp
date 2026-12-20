@@ -49,6 +49,9 @@ uniform float uFogDensity;
 
 uniform sampler2D uAlbedo;
 uniform bool uHasAlbedo;
+uniform sampler2D uNormalMap;
+uniform bool uHasNormalMap;
+uniform float uNormalScale;
 uniform vec4 uBaseColor;
 uniform float uRoughness;
 uniform float uMetallic;
@@ -133,6 +136,27 @@ void main() {
 
     vec3 N = normalize(vNormal);
     if (!gl_FrontFacing) N = -N;
+
+    // Tangent-space normal map, with the tangent frame rebuilt from screen-space
+    // derivatives. That costs a few instructions per pixel and saves the whole
+    // library from needing TANGENT exported, which most of it does not have.
+    if (uHasNormalMap) {
+        vec3 dp1 = dFdx(vWorldPos);
+        vec3 dp2 = dFdy(vWorldPos);
+        vec2 duv1 = dFdx(vUv);
+        vec2 duv2 = dFdy(vUv);
+        vec3 dp2perp = cross(dp2, N);
+        vec3 dp1perp = cross(N, dp1);
+        vec3 T = dp2perp * duv1.x + dp1perp * duv2.x;
+        vec3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+        float invMax = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-8));
+        T *= invMax;
+        B *= invMax;
+        vec3 sampled = texture(uNormalMap, vUv).xyz * 2.0 - 1.0;
+        sampled.xy *= uNormalScale;
+        vec3 bent = T * sampled.x + B * sampled.y + N * sampled.z;
+        if (length(bent) > 1e-4) N = normalize(bent);
+    }
     vec3 V = normalize(uCameraPos - vWorldPos);
     vec3 L = normalize(uLightDirection);
     vec3 H = normalize(V + L);
@@ -454,10 +478,18 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
                                 model.Textures()[static_cast<size_t>(textureIndex)].Valid();
         if (hasTexture) model.Textures()[static_cast<size_t>(textureIndex)].Bind(0);
 
+        const int normalIndex = material != nullptr ? material->normalTexture : -1;
+        const bool hasNormalMap = normalIndex >= 0 && static_cast<size_t>(normalIndex) < model.Textures().size() &&
+                                  model.Textures()[static_cast<size_t>(normalIndex)].Valid();
+        if (hasNormalMap) model.Textures()[static_cast<size_t>(normalIndex)].Bind(2);
+
         meshShader_.SetVec4("uBaseColor", baseColor);
         meshShader_.SetFloat("uRoughness", roughness);
         meshShader_.SetFloat("uMetallic", metallic);
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+        meshShader_.SetInt("uNormalMap", 2);
+        meshShader_.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
+        meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
         const Mat4 world = model.Placement() * call.world;
         meshShader_.SetMat4("uModel", world);
         meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));

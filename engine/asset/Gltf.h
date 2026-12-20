@@ -43,6 +43,8 @@ struct Material {
     std::string name;
     Vec4 baseColorFactor = Vec4(1.0f, 1.0f, 1.0f, 1.0f);
     int baseColorTexture = -1;             // index into images, -1 for none
+    int normalTexture = -1;                // tangent-space normal map, -1 for none
+    float normalScale = 1.0f;              // how far the map is allowed to bend the normal
     float metallicFactor = 1.0f;
     float roughnessFactor = 1.0f;
     bool doubleSided = false;
