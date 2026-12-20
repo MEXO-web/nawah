@@ -10,6 +10,7 @@ const char* kMeshVertexShader = R"(#version 300 es
 in vec3 aPos;
 in vec3 aNormal;
 in vec2 aUv;
+in vec2 aUv1;
 
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
@@ -18,12 +19,14 @@ uniform mat3 uNormalMatrix;
 out vec3 vWorldPos;
 out vec3 vNormal;
 out vec2 vUv;
+out vec2 vUv1;
 
 void main() {
     vec4 world = uModel * vec4(aPos, 1.0);
     vWorldPos = world.xyz;
     vNormal = uNormalMatrix * aNormal;
     vUv = aUv;
+    vUv1 = aUv1;
     gl_Position = uViewProjection * world;
 }
 )";
@@ -38,6 +41,7 @@ precision highp float;
 in vec3 vWorldPos;
 in vec3 vNormal;
 in vec2 vUv;
+in vec2 vUv1;
 
 uniform vec3 uCameraPos;
 uniform vec3 uLightDirection;    // surface -> light, normalised
@@ -54,6 +58,10 @@ uniform bool uHasNormalMap;
 uniform float uNormalScale;
 uniform sampler2D uMetalRough;
 uniform bool uHasMetalRough;
+uniform sampler2D uOcclusion;
+uniform bool uHasOcclusion;
+uniform float uOcclusionStrength;
+uniform bool uUseUv1;
 uniform vec4 uBaseColor;
 uniform float uRoughness;
 uniform float uMetallic;
@@ -221,6 +229,13 @@ void main() {
         float a004 = min(rr.x * rr.x, exp2(-9.28 * NdotV)) * rr.x + rr.y;
         vec2 ab = vec2(-1.04, 1.04) * a004 + rr.zw;
         ambient += prefiltered * (F0 * ab.x + ab.y) * uEnvIntensity;
+    }
+
+    // Ambient occlusion darkens only the ambient light: the sun already knows
+    // what it can see, and darkening direct light too would double-count.
+    if (uHasOcclusion) {
+        float ao = texture(uOcclusion, uUseUv1 ? vUv1 : vUv).r;
+        ambient *= mix(1.0, ao, uOcclusionStrength);
     }
 
     vec3 color = direct + ambient;
@@ -533,13 +548,22 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         meshShader_.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
         meshShader_.SetInt("uMetalRough", 3);
         meshShader_.SetInt("uHasMetalRough", hasMetalRough ? 1 : 0);
+
+        const int occlusionIndex = material != nullptr ? material->occlusionTexture : -1;
+        const bool hasOcclusion = occlusionIndex >= 0 && static_cast<size_t>(occlusionIndex) < model.Textures().size() &&
+                                  model.Textures()[static_cast<size_t>(occlusionIndex)].Valid();
+        if (hasOcclusion) model.Textures()[static_cast<size_t>(occlusionIndex)].Bind(5);
+        meshShader_.SetInt("uOcclusion", 5);
+        meshShader_.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
+        meshShader_.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);
         meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
         const Mat4 world = model.Placement() * call.world;
         meshShader_.SetMat4("uModel", world);
         meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
 
-        if (doubleSided) glDisable(GL_CULL_FACE);
         const Mesh& mesh = model.MeshAt(call.mesh);
+        meshShader_.SetInt("uUseUv1", mesh.HasUv1() ? 1 : 0);
+        if (doubleSided) glDisable(GL_CULL_FACE);
         mesh.Draw();
         if (doubleSided) glEnable(GL_CULL_FACE);
 

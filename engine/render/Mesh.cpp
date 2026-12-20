@@ -30,6 +30,17 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
         glVertexAttrib2f(2, 0.0f, 0.0f);
     }
 
+    if (vertices.HasUv1() && vertices.Uv1Buffer() != 0) {
+        glBindBuffer(GL_ARRAY_BUFFER, vertices.Uv1Buffer());
+        glEnableVertexAttribArray(3);
+        glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 2, static_cast<void*>(0));
+        hasUv1_ = true;
+    } else {
+        glDisableVertexAttribArray(3);
+        glVertexAttrib2f(3, 0.0f, 0.0f);
+        hasUv1_ = false;
+    }
+
     if (indices != nullptr && indices->data != nullptr) {
         glGenBuffers(1, &ibo_);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo_);

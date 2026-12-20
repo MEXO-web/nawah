@@ -273,6 +273,13 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                     }
                 }
             }
+            if (const json::Value* tex = m.Find("occlusionTexture")) {
+                const int texture = tex->MemberInt("index", -1);
+                if (texture >= 0 && static_cast<size_t>(texture) < textureImage.size()) {
+                    out.occlusionTexture = textureImage[static_cast<size_t>(texture)];
+                }
+                out.occlusionStrength = static_cast<float>(tex->MemberNumber("strength", 1.0));
+            }
             // The normal map is a top-level material property, not part of the
             // metallic-roughness block.
             if (const json::Value* tex = m.Find("normalTexture")) {
@@ -290,7 +297,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
     // share one GPU vertex buffer. A city with six material parts and a single
     // vertex array is the normal case, and uploading it six times would waste
     // 150 MB of the phone's memory.
-    struct VertexKey { int position, normal, uv; };
+    struct VertexKey { int position, normal, uv, uv1; };
     std::vector<VertexKey> keys;
 
     if (const json::Value* list = doc.Find("meshes")) {
@@ -313,6 +320,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 const int positionAccessor = position->Int(-1);
                 const int normalAccessor = attributes->Find("NORMAL") ? attributes->Find("NORMAL")->Int(-1) : -1;
                 const int uvAccessor = attributes->Find("TEXCOORD_0") ? attributes->Find("TEXCOORD_0")->Int(-1) : -1;
+                const int uv1Accessor = attributes->Find("TEXCOORD_1") ? attributes->Find("TEXCOORD_1")->Int(-1) : -1;
 
                 // Indices. A primitive without them draws its vertices in order,
                 // which the renderer handles by counting up to the vertex count.
@@ -334,7 +342,8 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
 
                 int existing = -1;
                 for (size_t k = 0; k < keys.size(); ++k) {
-                    if (keys[k].position == positionAccessor && keys[k].normal == normalAccessor && keys[k].uv == uvAccessor) {
+                    if (keys[k].position == positionAccessor && keys[k].normal == normalAccessor &&
+                        keys[k].uv == uvAccessor && keys[k].uv1 == uv1Accessor) {
                         existing = static_cast<int>(k);
                         break;
                     }
@@ -370,8 +379,18 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                         set.hasUv = true;
                     }
 
+                    if (uv1Accessor >= 0) {
+                        set.uv1.data = accessorBytes(uv1Accessor, &stride, &count, &componentType);
+                        if (set.uv1.data == nullptr || componentType != kFloat) {
+                            return Fail("TEXCOORD_1 must be a float VEC2 inside its bufferView", error);
+                        }
+                        set.uv1.count = count;
+                        set.uv1.stride = stride;
+                        set.hasUv1 = true;
+                    }
+
                     vertexSets_.push_back(set);
-                    keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor});
+                    keys.push_back(VertexKey{positionAccessor, normalAccessor, uvAccessor, uv1Accessor});
                     out.vertexSet = static_cast<int>(vertexSets_.size()) - 1;
                     vertexCount_ += static_cast<size_t>(set.position.count);
                 }

@@ -30,7 +30,9 @@ struct VertexSet {
     VertexStream position;
     VertexStream normal;
     VertexStream uv;
+    VertexStream uv1;          // TEXCOORD_1, used by occlusion maps
     bool hasUv = false;
+    bool hasUv1 = false;
 };
 
 struct IndexSet {
@@ -45,6 +47,8 @@ struct Material {
     int baseColorTexture = -1;             // index into images, -1 for none
     int normalTexture = -1;                // tangent-space normal map, -1 for none
     int metallicRoughnessTexture = -1;     // G = roughness, B = metalness, -1 for none
+    int occlusionTexture = -1;             // R = ambient occlusion, -1 for none
+    float occlusionStrength = 1.0f;
     float normalScale = 1.0f;              // how far the map is allowed to bend the normal
     float metallicFactor = 1.0f;
     float roughnessFactor = 1.0f;

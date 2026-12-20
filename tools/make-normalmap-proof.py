@@ -62,7 +62,16 @@ def build():
     ]
 
     mode = os.environ.get("PROOF_MODE", "normal")
-    if mode == "metalrough":
+    if mode == "occlusion":
+        images = [{"uri": "color.png"}, {"uri": "occlusion.png"}]
+        materials = [
+            {"name": "no occlusion", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9}},
+            {"name": "occlusion map", "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.9},
+             "occlusionTexture": {"index": 1, "strength": 1.0}},
+        ]
+    elif mode == "metalrough":
         images = [{"uri": "color.png"}, {"uri": os.environ.get("PROOF_MR_IMAGE", "metalrough.png")}]
         materials = [
             {"name": "flat roughness factor", "pbrMetallicRoughness": {

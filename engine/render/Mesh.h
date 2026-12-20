@@ -8,7 +8,7 @@ namespace nawah {
 // which attribute, plus the index buffer for this particular part of the model.
 class Mesh {
 public:
-    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT) {}
+    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false) {}
     ~Mesh();
 
     bool Build(const VertexBuffer& vertices, const IndexSet* indices);
@@ -16,6 +16,7 @@ public:
     void Draw() const;
 
     GLsizei Count() const { return count_; }
+    bool HasUv1() const { return hasUv1_; }
     bool Indexed() const { return indexed_; }
 
 private:
@@ -24,6 +25,7 @@ private:
     GLsizei count_;
     bool indexed_;
     GLenum indexType_;
+    bool hasUv1_;
 };
 
 } // namespace nawah

@@ -36,6 +36,7 @@ bool Shader::Build(const char* vertexSource, const char* fragmentSource) {
     glBindAttribLocation(program_, 0, "aPos");
     glBindAttribLocation(program_, 1, "aNormal");
     glBindAttribLocation(program_, 2, "aUv");
+    glBindAttribLocation(program_, 3, "aUv1");
     glLinkProgram(program_);
 
     glDeleteShader(vs);

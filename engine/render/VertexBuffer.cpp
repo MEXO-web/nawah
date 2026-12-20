@@ -127,6 +127,25 @@ bool VertexBuffer::Upload(const VertexSet& set, const IndexSet* indicesForNormal
         }
     }
 
+    // TEXCOORD_1, when the file has one: the second UV set an occlusion map
+    // often uses.
+    if (set.hasUv1 && set.uv1.data != nullptr) {
+        glGenBuffers(1, &uv1_);
+        glBindBuffer(GL_ARRAY_BUFFER, uv1_);
+        if (set.uv1.stride == static_cast<int>(sizeof(float) * 2)) {
+            glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 2) * count_, set.uv1.data, GL_STATIC_DRAW);
+        } else {
+            std::vector<float> packed(static_cast<size_t>(count_) * 2);
+            for (int i = 0; i < count_; ++i) {
+                const float* t = reinterpret_cast<const float*>(set.uv1.data + static_cast<size_t>(i) * set.uv1.stride);
+                packed[static_cast<size_t>(i) * 2 + 0] = t[0];
+                packed[static_cast<size_t>(i) * 2 + 1] = t[1];
+            }
+            glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 2) * count_, packed.data(), GL_STATIC_DRAW);
+        }
+        hasUv1_ = true;
+    }
+
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     return true;
 }
@@ -135,8 +154,10 @@ void VertexBuffer::Destroy() {
     if (position_ != 0) { glDeleteBuffers(1, &position_); position_ = 0; }
     if (normal_ != 0) { glDeleteBuffers(1, &normal_); normal_ = 0; }
     if (uv_ != 0) { glDeleteBuffers(1, &uv_); uv_ = 0; }
+    if (uv1_ != 0) { glDeleteBuffers(1, &uv1_); uv1_ = 0; }
     count_ = 0;
     hasUv_ = false;
+    hasUv1_ = false;
 }
 
 } // namespace nawah
