@@ -139,7 +139,7 @@ def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_ti
     acc.box(trim, (x0, win_top - 0.05, -0.05), (x1, win_top, 0.02), 1.0)
 
 
-def building(name, family, bays, storeys, ground, acc_note="", width=None, storey_h=None):
+def building(name, family, bays, storeys, ground, acc_note="", width=None, storey_h=None, far=False):
     """One building: solid block, its own ground floor, party walls, cornice and
     parapet. Width runs along local x, the front face sits on local z = 0 and
     faces +z; the street placement rotates it."""
@@ -165,7 +165,15 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # that the bare interior geometry behind it read as scratches on the glass,
     # which is the brightest thing in a street-level frame. 0.80 keeps the
     # reflection and puts the room behind it where it belongs.
-    glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.35, alpha=0.95)
+    if far:
+        # The row across the junction is read at 40 m, where a dark pane is a
+        # black rectangle and nothing else: nine of them across the mouth of the
+        # street, in the most-examined part of the frame. An opaque pale pane
+        # reads as daylight on glass at that distance, which is all the eye needs
+        # from a shopfront it cannot walk up to, and it needs no room behind it.
+        glass = piece.material("glass", None, colour=[0.34, 0.37, 0.42, 1.0], roughness=0.30)
+    else:
+        glass = piece.material("glass", None, colour=[0.040, 0.042, 0.048, 1.0], roughness=0.35, alpha=0.95)
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
@@ -335,6 +343,14 @@ def main():
     with open(out, "w") as fh:
         fh.write("\n".join(lines) + "\n")
     print("wrote", os.path.relpath(out, ROOT), "(%d buildings, %.1f m a side)" % (len(rows), z - 6.0))
+
+    # The same buildings again with the far pane, for the row that closes the
+    # junction. Only the glass differs, so the two rows still read as one kit.
+    for i, (family, bays, storeys, ground) in enumerate(PLAN):
+        name = "b%02d-%s-far.glb" % (i, family)
+        building(name, family, bays, storeys, ground, far=True)
+    building("b12-corner-brick-far.glb", "brick", 2, 1, "door", width=7.14, storey_h=2.70, far=True)
+    print("wrote the far-row variants")
 
 
 if __name__ == "__main__":

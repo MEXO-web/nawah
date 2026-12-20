@@ -151,15 +151,15 @@ model scenes/street/kerb-pavement-20.glb at 30 0 145 rot -90
 # width from the models' own measurements, not on a fixed pitch: a 10.8 m
 # building on a 7 m pitch stands inside its neighbours and the frontage reads as
 # a pile of intersecting walls.
-model scenes/facade/b03-brick.glb at -31.80 0.15 149.3 rot 180
-model scenes/facade/b06-brick.glb at -24.30 0.15 149.3 rot 180
-model scenes/facade/b00-brick.glb at -15.30 0.15 149.3 rot 180
-model scenes/facade/b09-brick.glb at -7.80 0.15 149.3 rot 180
-model scenes/facade/b04-plaster.glb at 0.60 0.15 149.3 rot 180
-model scenes/facade/b08-stone.glb at 10.95 0.15 149.3 rot 180
-model scenes/facade/b01-plaster.glb at 18.60 0.15 149.3 rot 180
-model scenes/facade/b07-plaster.glb at 25.35 0.15 149.3 rot 180
-model scenes/facade/b10-plaster.glb at 32.10 0.15 149.3 rot 180
+model scenes/facade/b03-brick-far.glb at -31.80 0.15 149.3 rot 180
+model scenes/facade/b06-brick-far.glb at -24.30 0.15 149.3 rot 180
+model scenes/facade/b00-brick-far.glb at -15.30 0.15 149.3 rot 180
+model scenes/facade/b09-brick-far.glb at -7.80 0.15 149.3 rot 180
+model scenes/facade/b04-plaster-far.glb at 0.60 0.15 149.3 rot 180
+model scenes/facade/b08-stone-far.glb at 10.95 0.15 149.3 rot 180
+model scenes/facade/b01-plaster-far.glb at 18.60 0.15 149.3 rot 180
+model scenes/facade/b07-plaster-far.glb at 25.35 0.15 149.3 rot 180
+model scenes/facade/b10-plaster-far.glb at 32.10 0.15 149.3 rot 180
 model scenes/street/lamp-american.glb at 7.0 0.15 144.2 rot 90
 model scenes/street/lamp-american.glb at -7.0 0.15 144.2 rot -90
 
