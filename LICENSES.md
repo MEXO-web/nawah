@@ -1,6 +1,6 @@
 # Asset Licenses
 
-This library contains 465 curated entries and 503 unique payload files (115,813,480 bytes, about 110.45 MiB). The manifest records each entry's category, format, size, source, author, license evidence, payload path, and SHA-256. Shared texture dependencies are listed once and referenced by path. Deliberate exclusions and the reasons for them are recorded in [`Assets/Library/SKIPPED.md`](Assets/Library/SKIPPED.md).
+This library contains 676 curated entries and 714 unique payload files (126,745,029 bytes, about 120.87 MiB). The manifest records each entry's category, format, size, source, author, license evidence, payload path, and SHA-256. Shared texture dependencies are listed once and referenced by path. Deliberate exclusions and the reasons for them are recorded in [`Assets/Library/SKIPPED.md`](Assets/Library/SKIPPED.md).
 
 All included assets are under Creative Commons Zero (CC0) 1.0 Universal. The exact per-item source and evidence are in [`Assets/Library/manifest.json`](Assets/Library/manifest.json). The downloaded Kenney `License.txt` files state CC0 and link to CC0 1.0 Universal. The official pack pages also identify the selected packs as CC0. Kenney says credit is optional.
 
@@ -40,10 +40,14 @@ The archive licenses for each selected pack say CC0 and link to CC0 1.0 Universa
 
 - Car Kit: https://kenney.nl/assets/car-kit
 - City Kit Roads: https://kenney.nl/assets/city-kit-roads
+- City Kit Commercial: https://kenney.nl/assets/city-kit-commercial
+- City Kit Industrial: https://kenney.nl/assets/city-kit-industrial
+- City Kit Suburban: https://kenney.nl/assets/city-kit-suburban
+- Survival Kit: https://kenney.nl/assets/survival-kit
 - Animated Characters Protagonists: https://kenney.nl/assets/animated-characters-protagonists
 - Animated Characters Survivors: https://kenney.nl/assets/animated-characters-survivors
 - Mini Characters: https://kenney.nl/assets/mini-characters
 - Blaster Kit: https://kenney.nl/assets/blaster-kit
 - Nature Kit: https://kenney.nl/assets/nature-kit
 
-The GLBs in Mini Characters and Blaster Kit use the packs' shared `Textures/colormap.png` file, retained at the relative path expected by the GLBs and listed once per pack in the manifest. Nature Kit contributes 329 GLB models; the selected GLBs have no external image references, and alternate model formats were omitted. Survivors is FBX-only: the model and animation clips are included as separate files, along with its supplied PNG skin textures. The skin PNGs are not bound to the model in this library. See the manifest notes for those entries.
+Mini Characters, Blaster Kit, the city kits and Survival Kit use shared `Textures/colormap.png` images, retained at the relative paths expected by their GLBs and listed once per pack. Where supplied, alternate color-map PNGs are included as separate materials, not automatically assigned to the models. Nature Kit contributes 329 GLB models; the selected GLBs have no external image references, and alternate model formats were omitted. Survivors is FBX-only: the model and animation clips are separate, along with the supplied PNG skin textures. Those skin PNGs are not bound to the model in this library. See the manifest notes for those entries.
