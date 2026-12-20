@@ -64,7 +64,6 @@ model scenes/street/drain-manhole.glb at 5.32 0 129
 # the building line. Placed where a shop would put them, not on a grid.
 model scenes/props/trash-can.glb at 7 0.15 13.5 rot 20
 model scenes/props/trash-can.glb at -7.05 0.15 34.0 rot -160
-model scenes/props/trash-can.glb at 6.95 0.15 61.0 rot 15
 model scenes/props/hydrant.glb at 6.2 0.15 22.0 rot 90
 model scenes/props/hydrant.glb at -6.2 0.15 71.5 rot -90
 model scenes/props/seating.glb at 6.7 0.15 44.0 rot 90
