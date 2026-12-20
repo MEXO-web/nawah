@@ -324,7 +324,16 @@ void main() {
     // Shadowed ground still gets it, which keeps shadows blue rather than black.
     vec3 ambient;
     if (uHasEnvironment) {
-        ambient = base.rgb * max(IrradianceSH(N), vec3(0.0)) / PI * uEnvIntensity;
+        // A face turned away from the bright part of the sky reconstructs a
+        // negative irradiance from nine coefficients, and clamping that takes
+        // it to zero - so a wall out of the sun came out black, which does not
+        // happen outdoors. Every surface facing out sees some of the sky, so
+        // the ambient has a floor at a fraction of the environment's own
+        // average: a face in shade keeps its own colour and loses contrast,
+        // instead of losing its colour entirely.
+        vec3 shIrradiance = max(IrradianceSH(N), vec3(0.0));
+        vec3 shAverage = max(uEnvSh[0], vec3(0.0)) * 0.886227;
+        ambient = base.rgb * max(shIrradiance, shAverage * 0.22) / PI * uEnvIntensity;
     } else {
         float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
         ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * 0.40;
