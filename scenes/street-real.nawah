@@ -1,56 +1,82 @@
-# The realistic street: the photographed asphalt carriageway with the kit's
-# kerbs, pavements and markings, and nothing else in it yet. Buildings,
-# trees, rubbish and cars go in as real assets land in the library, one at
-# a time, so what is here is always something that exists.
+# The real street, built to a city-block layout: 14 m of carriageway, two
+# lanes each way, a 2 m pavement on both sides with a 0.15 m kerb face,
+# painted markings, drains at the kerb, and street furniture on a cadence.
+# Ground is the photographed asphalt with the detail and wear pass.
 name Street Real
 
-# Carriageway: the asphalt set, with the detail pass that breaks its tiling.
 model scenes/lib/ground.glb
 material.detail asphalt 6.0 0.45
 material.tint 0.62 0.61 0.59
 material.roughnessFloor 0.55
 
-model scenes/street/kerb-pavement-20.glb at 3.5 0 10
-model scenes/street/kerb-pavement-20.glb at -3.5 0 10 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 10
+model scenes/street/kerb-pavement-20.glb at -7.0 0 10 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 10
-model scenes/street/kerb-pavement-20.glb at 3.5 0 30
-model scenes/street/kerb-pavement-20.glb at -3.5 0 30 rot 180
+model scenes/street/markings-centre-20.glb at 3.5 0 10
+model scenes/street/markings-centre-20.glb at -3.5 0 10 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 30
+model scenes/street/kerb-pavement-20.glb at -7.0 0 30 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 30
-model scenes/street/kerb-pavement-20.glb at 3.5 0 50
-model scenes/street/kerb-pavement-20.glb at -3.5 0 50 rot 180
+model scenes/street/markings-centre-20.glb at 3.5 0 30
+model scenes/street/markings-centre-20.glb at -3.5 0 30 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 50
+model scenes/street/kerb-pavement-20.glb at -7.0 0 50 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 50
-model scenes/street/kerb-pavement-20.glb at 3.5 0 70
-model scenes/street/kerb-pavement-20.glb at -3.5 0 70 rot 180
+model scenes/street/markings-centre-20.glb at 3.5 0 50
+model scenes/street/markings-centre-20.glb at -3.5 0 50 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 70
+model scenes/street/kerb-pavement-20.glb at -7.0 0 70 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 70
-model scenes/street/kerb-pavement-20.glb at 3.5 0 90
-model scenes/street/kerb-pavement-20.glb at -3.5 0 90 rot 180
+model scenes/street/markings-centre-20.glb at 3.5 0 70
+model scenes/street/markings-centre-20.glb at -3.5 0 70 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 90
+model scenes/street/kerb-pavement-20.glb at -7.0 0 90 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 90
-model scenes/street/kerb-pavement-20.glb at 3.5 0 110
-model scenes/street/kerb-pavement-20.glb at -3.5 0 110 rot 180
+model scenes/street/markings-centre-20.glb at 3.5 0 90
+model scenes/street/markings-centre-20.glb at -3.5 0 90 rot 180
+model scenes/street/kerb-pavement-20.glb at 7.0 0 110
+model scenes/street/kerb-pavement-20.glb at -7.0 0 110 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 110
-model scenes/street/drain-manhole.glb at 2.4 0 9.0
+model scenes/street/markings-centre-20.glb at 3.5 0 110
+model scenes/street/markings-centre-20.glb at -3.5 0 110 rot 180
 model scenes/street/markings-zebra.glb at 0 0 7.0
 
-# Drains along both kerbs, set back from the kerb line and staggered
-# so the two sides are not mirrors of each other.
-model scenes/street/drain-manhole.glb at 3.0 0 8
-model scenes/street/drain-manhole.glb at -3.0 0 30
-model scenes/street/drain-manhole.glb at 3.0 0 52
-model scenes/street/drain-manhole.glb at -3.0 0 74
-model scenes/street/drain-manhole.glb at 3.0 0 96
-model scenes/street/drain-manhole.glb at -3.0 0 118
-model scenes/street/drain-manhole.glb at -3.0 0 19
-model scenes/street/drain-manhole.glb at 3.0 0 41
-model scenes/street/drain-manhole.glb at -3.0 0 63
-model scenes/street/drain-manhole.glb at 3.0 0 85
-model scenes/street/drain-manhole.glb at -3.0 0 107
-model scenes/street/drain-manhole.glb at 3.0 0 129
-# One at the crossing corner, where water actually collects.
-model scenes/street/drain-manhole.glb at 2.6 0 5.5
-model scenes/street/drain-manhole.glb at -2.6 0 12.5
+# Drains at the kerb, staggered so the two sides are not mirrors.
+model scenes/street/drain-manhole.glb at 6.4 0 8
+model scenes/street/drain-manhole.glb at -6.4 0 30
+model scenes/street/drain-manhole.glb at 6.4 0 52
+model scenes/street/drain-manhole.glb at -6.4 0 74
+model scenes/street/drain-manhole.glb at 6.4 0 96
+model scenes/street/drain-manhole.glb at -6.4 0 118
+model scenes/street/drain-manhole.glb at -6.4 0 19
+model scenes/street/drain-manhole.glb at 6.4 0 41
+model scenes/street/drain-manhole.glb at -6.4 0 63
+model scenes/street/drain-manhole.glb at 6.4 0 85
+model scenes/street/drain-manhole.glb at -6.4 0 107
+model scenes/street/drain-manhole.glb at 6.4 0 129
 
-camera.position 0.9 1.65 -6.0
-camera.target 0.2 1.55 30
+# Street furniture on a cadence: lamps every 30 m on both pavements,
+# signs and a traffic light where a junction would be.
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at 8.2 0 14 rot 90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 29 rot -90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at 8.2 0 44 rot -90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 59 rot 90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at 8.2 0 74 rot 90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 89 rot -90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at 8.2 0 104 rot -90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 119 rot 90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at 8.2 0 134 rot 90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/light-curved.glb at -8.2 0 149 rot -90 scale 6.667
+model Assets/Library/Models/City/CityKitRoads/road-sign-street.glb at 8.4 0 24 rot -90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/road-sign-stop.glb at -8.4 0 42 rot 90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/road-sign-street.glb at 8.4 0 64 rot -90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/road-sign-stop.glb at -8.4 0 82 rot 90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/road-sign-street.glb at 8.4 0 104 rot -90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/road-sign-stop.glb at -8.4 0 122 rot 90 scale 3.2
+model Assets/Library/Models/City/CityKitRoads/traffic-light.glb at 8.6 0 9.5 rot -90 scale 3.4
+
+camera.position 2.6 1.65 -6.0
+camera.target 0.6 1.55 34
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr
