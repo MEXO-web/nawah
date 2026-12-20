@@ -215,6 +215,13 @@ model scenes/facade/b06-brick.glb at -9.10 0.15 40.80 rot 90
 model scenes/facade/b05-stone.glb at -9.30 0.15 48.60 rot 90
 model scenes/facade/b04-plaster.glb at -9.40 0.15 57.30 rot 90
 
+# The four shop-*.glb overlays that used to dress the south stretch of the +x row
+# are gone. They were an older shopfront kit, their glazing is opaque (alpha 1.0
+# in the model), and now that alpha reaches the blend an opaque pane is a flat
+# mirror of the probe - which is the pale blue-grey slab that stood in front of
+# a shopfront in the south view. The facade kit builds its own shopfronts with
+# rooms behind them now, so these were duplicating frontage and fighting it.
+
 # BEGIN VEHICLES
 model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
 model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96
@@ -222,10 +229,6 @@ model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.3
 # END VEHICLES
 
 # BEGIN SHOPS
-model scenes/shop/shop-a.glb at 9.15 0.15 10.50 rot -90
-model scenes/shop/shop-b.glb at 9.25 0.15 17.70 rot -90
-model scenes/shop/shop-c.glb at 9.35 0.15 25.35 rot -90
-model scenes/shop/shop-d.glb at 9.15 0.15 33.30 rot -90
 # Real storefront parts on the shop fronts, from the library's measured props.
 model scenes/props/aircon.glb at 8.96 4.20 10.10 rot -90
 model scenes/props/wall-lamp.glb at 9.08 2.90 8.35 rot -90
