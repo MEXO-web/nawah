@@ -42,11 +42,11 @@ SETS = {
 # should not care which site they came from.
 POLYHAVEN = "polyhaven"
 
-ROAD_WIDTH = 7.0
+ROAD_WIDTH = 5.5   # half width: 11 m kerb to kerb, a two-way street with parking
 PIECE_LENGTH = 20.0
 PAVEMENT_WIDTH = 2.0
 KERB_HEIGHT = 0.15
-LANE_WIDTH = 3.5
+LANE_WIDTH = 2.6
 TILE_METRES = 4.0          # one texture tile every 4 m
 MARK_WIDTH = 0.15
 MARK_ON = 3.0

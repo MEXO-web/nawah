@@ -10,36 +10,36 @@ material.tint 0.62 0.61 0.59
 material.roughnessFloor 0.55
 texture.maxSize 512
 
-model scenes/street/kerb-pavement-20.glb at 7.0 0 10
-model scenes/street/kerb-pavement-20.glb at -7.0 0 10 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 10
+model scenes/street/kerb-pavement-20.glb at -5.5 0 10 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 10
-model scenes/street/markings-centre-20.glb at 3.5 0 10
-model scenes/street/markings-centre-20.glb at -3.5 0 10 rot 180
-model scenes/street/kerb-pavement-20.glb at 7.0 0 30
-model scenes/street/kerb-pavement-20.glb at -7.0 0 30 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 10
+model scenes/street/markings-centre-20.glb at -2.6 0 10 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 30
+model scenes/street/kerb-pavement-20.glb at -5.5 0 30 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 30
-model scenes/street/markings-centre-20.glb at 3.5 0 30
-model scenes/street/markings-centre-20.glb at -3.5 0 30 rot 180
-model scenes/street/kerb-pavement-20.glb at 7.0 0 50
-model scenes/street/kerb-pavement-20.glb at -7.0 0 50 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 30
+model scenes/street/markings-centre-20.glb at -2.6 0 30 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 50
+model scenes/street/kerb-pavement-20.glb at -5.5 0 50 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 50
-model scenes/street/markings-centre-20.glb at 3.5 0 50
-model scenes/street/markings-centre-20.glb at -3.5 0 50 rot 180
-model scenes/street/kerb-pavement-20.glb at 7.0 0 70
-model scenes/street/kerb-pavement-20.glb at -7.0 0 70 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 50
+model scenes/street/markings-centre-20.glb at -2.6 0 50 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 70
+model scenes/street/kerb-pavement-20.glb at -5.5 0 70 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 70
-model scenes/street/markings-centre-20.glb at 3.5 0 70
-model scenes/street/markings-centre-20.glb at -3.5 0 70 rot 180
-model scenes/street/kerb-pavement-20.glb at 7.0 0 90
-model scenes/street/kerb-pavement-20.glb at -7.0 0 90 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 70
+model scenes/street/markings-centre-20.glb at -2.6 0 70 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 90
+model scenes/street/kerb-pavement-20.glb at -5.5 0 90 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 90
-model scenes/street/markings-centre-20.glb at 3.5 0 90
-model scenes/street/markings-centre-20.glb at -3.5 0 90 rot 180
-model scenes/street/kerb-pavement-20.glb at 7.0 0 110
-model scenes/street/kerb-pavement-20.glb at -7.0 0 110 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 90
+model scenes/street/markings-centre-20.glb at -2.6 0 90 rot 180
+model scenes/street/kerb-pavement-20.glb at 5.5 0 110
+model scenes/street/kerb-pavement-20.glb at -5.5 0 110 rot 180
 model scenes/street/markings-centre-20.glb at 0 0 110
-model scenes/street/markings-centre-20.glb at 3.5 0 110
-model scenes/street/markings-centre-20.glb at -3.5 0 110 rot 180
+model scenes/street/markings-centre-20.glb at 2.6 0 110
+model scenes/street/markings-centre-20.glb at -2.6 0 110 rot 180
 model scenes/street/markings-zebra.glb at 0 0 7.0
 
 # Drains at the kerb, staggered so the two sides are not mirrors.
@@ -63,21 +63,21 @@ model scenes/street/drain-manhole.glb at 6.4 0 129
 # Pavement clutter, real photographed props at their measured metre sizes: a
 # bin outside a shopfront, a hydrant at the kerb, seating to sit on, planters at
 # the building line. Placed where a shop would put them, not on a grid.
-model scenes/props/trash-can.glb at 8.55 0.15 13.5 rot 20
-model scenes/props/trash-can.glb at -8.60 0.15 34.0 rot -160
-model scenes/props/trash-can.glb at 8.50 0.15 61.0 rot 15
-model scenes/props/hydrant.glb at 7.75 0.15 22.0 rot 90
-model scenes/props/hydrant.glb at -7.75 0.15 71.5 rot -90
-model scenes/props/seating.glb at 8.25 0.15 44.0 rot 90
-model scenes/props/seating.glb at -8.25 0.15 18.0 rot -90
-model scenes/props/planter.glb at 8.70 0.15 9.0 rot 0
-model scenes/props/planter.glb at 8.70 0.15 25.5 rot 0
-model scenes/props/potted-plant.glb at 8.72 0.15 9.0 rot 0
-model scenes/props/planter.glb at -8.70 0.15 40.0 rot 0
-model scenes/props/potted-plant.glb at -8.72 0.15 40.0 rot 0
-model scenes/props/crate-wood.glb at 8.65 0.15 30.0 rot 35
-model scenes/props/crate-plastic.glb at 8.62 0.15 30.6 rot -15
-model scenes/props/barrier.glb at 7.30 0.15 88.0 rot 0
+model scenes/props/trash-can.glb at 7.00 0.15 13.5 rot 20
+model scenes/props/trash-can.glb at -7.05 0.15 34.0 rot -160
+model scenes/props/trash-can.glb at 6.95 0.15 61.0 rot 15
+model scenes/props/hydrant.glb at 6.20 0.15 22.0 rot 90
+model scenes/props/hydrant.glb at -6.20 0.15 71.5 rot -90
+model scenes/props/seating.glb at 6.70 0.15 44.0 rot 90
+model scenes/props/seating.glb at -6.70 0.15 18.0 rot -90
+model scenes/props/planter.glb at 7.15 0.15 9.0 rot 0
+model scenes/props/planter.glb at 7.15 0.15 25.5 rot 0
+model scenes/props/potted-plant.glb at 7.17 0.15 9.0 rot 0
+model scenes/props/planter.glb at -7.15 0.15 40.0 rot 0
+model scenes/props/potted-plant.glb at -7.17 0.15 40.0 rot 0
+model scenes/props/crate-wood.glb at 7.10 0.15 30.0 rot 35
+model scenes/props/crate-plastic.glb at 7.07 0.15 30.6 rot -15
+model scenes/props/barrier.glb at 5.80 0.15 88.0 rot 0
 
 # The scanned Baltimore rowhouses, standing on the left kerb. Scale 0.52 comes
 # from the model's own units against a real storey height, not from the file
@@ -85,17 +85,17 @@ model scenes/props/barrier.glb at 7.30 0.15 88.0 rot 0
 # row is scaled until a storey reads as a storey. Rotation 90 turns its frontage
 # from local +z to world +x, which is the street.
 # "Rowhouses on 29th St. Baltimore" by Taylor, CC-BY 4.0, see CREDITS.md.
-model scenes/scan/rowhouses.glb at -26.3 -0.45 0 rot 90 scale 0.52
-model scenes/street/lamp-american.glb at 8.05 0.15 8 rot -90
-model scenes/street/lamp-american.glb at -8.05 0.15 23 rot 90
-model scenes/street/lamp-american.glb at 8.05 0.15 38 rot -90
-model scenes/street/lamp-american.glb at -8.05 0.15 53 rot 90
-model scenes/street/lamp-american.glb at 8.05 0.15 68 rot -90
-model scenes/street/lamp-american.glb at -8.05 0.15 83 rot 90
-model scenes/street/lamp-american.glb at 8.05 0.15 98 rot -90
-model scenes/street/lamp-american.glb at -8.05 0.15 113 rot 90
-model scenes/street/lamp-american.glb at 8.05 0.15 128 rot -90
-model scenes/street/lamp-american.glb at -8.05 0.15 143 rot 90
+model scenes/scan/rowhouses.glb at -24.7 -0.45 0 rot 90 scale 0.52
+model scenes/street/lamp-american.glb at 6.55 0.15 8 rot -90
+model scenes/street/lamp-american.glb at -6.55 0.15 23 rot 90
+model scenes/street/lamp-american.glb at 6.55 0.15 38 rot -90
+model scenes/street/lamp-american.glb at -6.55 0.15 53 rot 90
+model scenes/street/lamp-american.glb at 6.55 0.15 68 rot -90
+model scenes/street/lamp-american.glb at -6.55 0.15 83 rot 90
+model scenes/street/lamp-american.glb at 6.55 0.15 98 rot -90
+model scenes/street/lamp-american.glb at -6.55 0.15 113 rot 90
+model scenes/street/lamp-american.glb at 6.55 0.15 128 rot -90
+model scenes/street/lamp-american.glb at -6.55 0.15 143 rot 90
 
 # Party walls closing the ends of the scanned row, so an end reads as a wall
 # instead of the scan's shell.
@@ -123,22 +123,22 @@ model scenes/props/gutter.glb at 9.05 12.65 33.30 rot -90
 # The rest of the block: the facade kit's buildings, filling the left side and
 # continuing past the shops, so the street is continuous until the scans land.
 model scenes/facade/b07-plaster.glb at -9.55 0.15 66.75 rot 90
-model scenes/facade/b08-stone.glb at -9.15 0.15 75.75 rot 90
+model scenes/facade/b08-stone.glb at -7.55 0.15 75.75 rot 90
 model scenes/facade/b09-brick.glb at -9.40 0.15 83.70 rot 90
 model scenes/facade/b10-plaster.glb at -9.30 0.15 89.40 rot 90
-model scenes/facade/b11-stone.glb at -9.10 0.15 95.40 rot 90
-model scenes/facade/b11-stone.glb at 9.10 0.15 41.30 rot -90
+model scenes/facade/b11-stone.glb at -7.50 0.15 95.40 rot 90
+model scenes/facade/b11-stone.glb at 7.50 0.15 41.30 rot -90
 model scenes/facade/b10-plaster.glb at 9.30 0.15 47.30 rot -90
 model scenes/facade/b09-brick.glb at 9.40 0.15 53.00 rot -90
-model scenes/facade/b08-stone.glb at 9.15 0.15 60.95 rot -90
-model scenes/facade/b07-plaster.glb at 9.55 0.15 69.95 rot -90
-model scenes/facade/b06-brick.glb at 9.25 0.15 78.50 rot -90
-model scenes/facade/b05-stone.glb at 9.35 0.15 86.30 rot -90
-model scenes/facade/b04-plaster.glb at 9.10 0.15 95.00 rot -90
-model scenes/facade/b03-brick.glb at 9.60 0.15 103.40 rot -90
+model scenes/facade/b08-stone.glb at 7.55 0.15 60.95 rot -90
+model scenes/facade/b07-plaster.glb at 7.95 0.15 69.95 rot -90
+model scenes/facade/b06-brick.glb at 7.65 0.15 78.50 rot -90
+model scenes/facade/b05-stone.glb at 6.20 0.15 86.30 rot -90
+model scenes/facade/b04-plaster.glb at 7.50 0.15 95.00 rot -90
+model scenes/facade/b03-brick.glb at 8.00 0.15 103.40 rot -90
 model scenes/facade/b02-stone.glb at 9.20 0.15 111.35 rot -90
-model scenes/facade/b01-plaster.glb at 9.45 0.15 119.00 rot -90
-model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
+model scenes/facade/b01-plaster.glb at 7.85 0.15 119.00 rot -90
+model scenes/facade/b00-brick.glb at 7.50 0.15 126.20 rot -90
 
 
 # Density: props on a cadence down both pavements. Everything here is a
@@ -152,8 +152,8 @@ model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 3.40 1.70 34.0
-camera.target -5.00 3.00 14.0
+camera.position 2.60 1.70 34.0
+camera.target -4.00 3.00 14.0
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr
