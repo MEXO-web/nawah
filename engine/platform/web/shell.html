@@ -393,7 +393,12 @@
   // Touch: one finger looks, two fingers drive.
   canvas.addEventListener('touchstart', function(e){
     if (e.touches.length === 1) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
-    touchMoveY = 0;
+    // Two fingers measure from where they land. Seeding this to zero made the
+    // first move of a two-finger drag a full-throttle jump, because the delta
+    // was the whole distance from the top of the screen, not a thumb's travel.
+    touchMoveY = e.touches.length === 2
+      ? (e.touches[0].clientY + e.touches[1].clientY) * 0.5
+      : 0;
   }, {passive: true});
   canvas.addEventListener('touchmove', function(e){
     if (e.touches.length === 1) {

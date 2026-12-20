@@ -46,6 +46,12 @@ if(EMSCRIPTEN)
     target_link_libraries(nawah_web PRIVATE nawah_lua)
     set_target_properties(nawah_web PROPERTIES SUFFIX ".html" OUTPUT_NAME "index")
 
+    # The page opens the kit scene: 8 MB of files, which a phone downloads in a
+    # few seconds. The packed corner is 8 MB plus a 75 MB scan, so it stays the
+    # desktop default; the page can still ask for it with ?scene=.
+    target_compile_definitions(nawah_web PRIVATE
+        "NAWAH_DEFAULT_SCENE=\"scenes/street-kit.nawah\"")
+
     target_link_options(nawah_web PRIVATE
         -sMIN_WEBGL_VERSION=2
         -sMAX_WEBGL_VERSION=2

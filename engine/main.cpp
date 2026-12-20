@@ -171,6 +171,15 @@ nawah::Renderer::Stats g_lastFrameStats;
 // The page can name a scene with ?scene=; the browser has no environment.
 std::string g_sceneOverride;
 
+// Which scene opens when nothing names one. The packed corner is the desktop
+// default: it carries its own textures, so a fresh clone opens something real
+// with no setup. The web build overrides this at build time (see CMakeLists)
+// because the corner also pulls a 75 MB scan, and a phone is not going to wait
+// for that; the kit scene is 8 MB of files and is the whole street kit.
+#ifndef NAWAH_DEFAULT_SCENE
+#define NAWAH_DEFAULT_SCENE "scenes/packed/corner.nawah"
+#endif
+
 // "scenes/lib/../../Assets/Library/x.png" is the same file as
 // "Assets/Library/x.png", and the second one is the one a person can act on.
 std::string TidyPath(const std::string& path) {
@@ -265,12 +274,11 @@ int RunEngine(nawah::Platform& platform) {
     // Which scene to open. The web page and the offscreen renderer both use the
     // same default, and both honour NAWAH_SCENE when it is set.
     const char* sceneEnvironment = std::getenv("NAWAH_SCENE");
-    // The packed corner carries its own textures, so a fresh clone opens
-    // something real with no setup. The full street is one variable away
-    // (NAWAH_SCENE=scenes/street-real.nawah, or ?scene= in the page).
+    // The full street is one variable away (NAWAH_SCENE=scenes/street-real.nawah,
+    // or ?scene= in the page).
     const std::string scenePath = (sceneEnvironment != nullptr && *sceneEnvironment != '\0')
                                 ? sceneEnvironment
-                                : (g_sceneOverride.empty() ? std::string("scenes/packed/corner.nawah")
+                                : (g_sceneOverride.empty() ? std::string(NAWAH_DEFAULT_SCENE)
                                                            : g_sceneOverride);
 
     nawah::SceneDescription description;

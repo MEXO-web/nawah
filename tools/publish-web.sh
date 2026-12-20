@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Publish the engine to the public site the phone opens.
+#
+# The page opens the kit scene, packed: pack-scene.py copies the textures the kit
+# models reach for in Assets/Library, at 512 px, next to the scene. That is what
+# turns a scene that needs a 1.8 GB library into 11 MB of files, which is what a
+# phone will actually download. The full street stays off the site on purpose:
+# it is 205 MB.
+#
+#   ./tools/publish-web.sh
+#
+# Prints the URL at the end. Pages takes a minute or so to serve the new build.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+repo=$(pwd)
+
+. ~/emsdk/emsdk_env.sh >/dev/null 2>&1
+cmake --build build-web -j4
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/scenes/street/tex" \
+         "$work/Assets/Library/Textures/Asphalt/Asphalt022" \
+         "$work/Assets/Library/Textures/Concrete/Concrete040" \
+         "$work/Assets/Library/HDRIs"
+cp build-web/index.html build-web/index.js build-web/index.wasm "$work/"
+cp scenes/street-kit.nawah "$work/scenes/"
+cp scenes/street/*.glb "$work/scenes/street/"
+cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
+cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
+cp scenes/street/tex/pavement.png "$work/scenes/street/tex/"
+cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
+
+# pack-scene.py writes the packed model paths relative to the directory it runs
+# in, so it runs at the top of the published tree, not at the top of the repo.
+(cd "$work" && python3 "$repo/tools/pack-scene.py" \
+    --scene scenes/street-kit.nawah --out scenes/packed --name street-kit --max-size 512)
+
+# The page's default scene is scenes/street-kit.nawah (see NAWAH_DEFAULT_SCENE in
+# CMakeLists.txt); the packed copy goes there and the library copy comes out.
+mv "$work/scenes/packed/street-kit.nawah" "$work/scenes/street-kit.nawah"
+rm -rf "$work/Assets/Library/Textures" "$work/scenes/street/tex"
+for model in $(ls "$work/scenes/street"); do
+    grep -q "scenes/street/$model" "$work/scenes/street-kit.nawah" || rm "$work/scenes/street/$model"
+done
+du -sh "$work"
+
+site=$(mktemp -d)
+trap 'rm -rf "$work" "$site"' EXIT
+git clone -q --depth 1 -b gh-pages https://github.com/MEXO-web/isla-web.git "$site"
+rm -rf "$site/nawah"
+mkdir -p "$site/nawah"
+cp -r "$work/." "$site/nawah/"
+cd "$site"
+git add -A nawah
+git -c user.email=agent@instinct.com -c user.name="Instinct Agent" \
+    commit -q -m "nawah web build: $(date +%Y-%m-%d\ %H:%M)"
+git push -q origin gh-pages
+
+echo "published: https://mexo-web.github.io/isla-web/nawah/"
