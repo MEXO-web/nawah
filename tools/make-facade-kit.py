@@ -206,7 +206,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # big single sheet and you are meant to see the room through it. At the
     # window glass's 0.95 alpha the lit room behind contributed five per cent
     # and the pane read as an opaque panel.
-    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.30)
+    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.50)
     if ground == "shop":
         # A shopfront: plinth, glazing, mullions, a door leaf and the fascia over
         # it. One dark pane across the whole frontage reads as a hole in the

@@ -365,7 +365,12 @@ void main() {
     color = mix(color, uFogColor, clamp(fog, 0.0, 1.0));
 
     color = pow(ToneMap(color), vec3(1.0 / 2.2));
-    fragColor = vec4(color, 1.0);
+    // The material's alpha has to reach the blend. It did not: this was a
+    // hard 1.0, so every BLEND material was drawn fully opaque and a glass pane
+    // was a mirror with the room behind it invisible - and changing the alpha in
+    // the model changed nothing, which is exactly what two identical frames
+    // said.
+    fragColor = vec4(color, base.a);
 }
 )";
 
