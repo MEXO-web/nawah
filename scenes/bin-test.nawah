@@ -1,0 +1,10 @@
+name Bin Test
+model scenes/props/trash-can.glb at 0 0 0 rot 0
+camera.position 0.0 1.2 2.4
+camera.target 0 0.5 0
+camera.fov 50
+light.direction 0.35 -0.55 -0.76
+light.intensity 3.2
+sky.zenith 0.05 0.14 0.38
+sky.horizon 0.45 0.55 0.66
+sky.ground 0.10 0.10 0.10

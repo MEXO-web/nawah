@@ -58,18 +58,8 @@ model scenes/street/drain-manhole.glb at 6.4 0 129
 
 # Street furniture on a cadence: lamps every 30 m on both pavements,
 # signs and a traffic light where a junction would be.
-# Street lamps: the photographed cast-iron post, on the same 30 m cadence,
-# alternating sides so the street is lit evenly without a lamp on every bay.
-model scenes/props/lamp-01.glb at 8.05 0.15 8 rot 90
-model scenes/props/lamp-01.glb at -8.05 0.15 23 rot -90
-model scenes/props/lamp-01.glb at -8.05 0.15 38 rot -90
-model scenes/props/lamp-01.glb at 8.05 0.15 53 rot 90
-model scenes/props/lamp-01.glb at 8.05 0.15 68 rot 90
-model scenes/props/lamp-01.glb at -8.05 0.15 83 rot -90
-model scenes/props/lamp-01.glb at -8.05 0.15 98 rot -90
-model scenes/props/lamp-01.glb at 8.05 0.15 113 rot 90
-model scenes/props/lamp-01.glb at 8.05 0.15 128 rot 90
-model scenes/props/lamp-01.glb at -8.05 0.15 143 rot -90
+# Street lamps: an American pole with a cobra arm and a shoebox head, on a 30 m
+# cadence, alternating sides. The Victorian lantern is gone: it read as Europe.
 # Pavement clutter, real photographed props at their measured metre sizes: a
 # bin outside a shopfront, a hydrant at the kerb, seating to sit on, planters at
 # the building line. Placed where a shop would put them, not on a grid.
@@ -95,7 +85,20 @@ model scenes/props/barrier.glb at 7.30 0.15 88.0 rot 0
 # row is scaled until a storey reads as a storey. Rotation 90 turns its frontage
 # from local +z to world +x, which is the street.
 # "Rowhouses on 29th St. Baltimore" by Taylor, CC-BY 4.0, see CREDITS.md.
-model scenes/scan/rowhouses.glb at -26.3 0 0 rot 90 scale 0.52
+model scenes/scan/rowhouses.glb at -26.3 -0.45 0 rot 90 scale 0.52
+model scenes/street/lamp-american.glb at 8.05 0.15 8 rot -90
+model scenes/street/lamp-american.glb at -8.05 0.15 23 rot 90
+model scenes/street/lamp-american.glb at 8.05 0.15 38 rot -90
+model scenes/street/lamp-american.glb at -8.05 0.15 53 rot 90
+model scenes/street/lamp-american.glb at 8.05 0.15 68 rot -90
+model scenes/street/lamp-american.glb at -8.05 0.15 83 rot 90
+model scenes/street/lamp-american.glb at 8.05 0.15 98 rot -90
+model scenes/street/lamp-american.glb at -8.05 0.15 113 rot 90
+model scenes/street/lamp-american.glb at 8.05 0.15 128 rot -90
+model scenes/street/lamp-american.glb at -8.05 0.15 143 rot 90
+
+# Party walls closing the ends of the scanned row, so an end reads as a wall
+# instead of the scan's shell.
 
 # BEGIN SHOPS
 model scenes/shop/shop-a.glb at 9.15 0.15 10.50 rot -90
@@ -119,13 +122,6 @@ model scenes/props/gutter.glb at 9.05 12.65 33.30 rot -90
 # END SHOPS
 # The rest of the block: the facade kit's buildings, filling the left side and
 # continuing past the shops, so the street is continuous until the scans land.
-model scenes/facade/b00-brick.glb at -9.10 0.15 10.50 rot 90
-model scenes/facade/b01-plaster.glb at -9.45 0.15 17.70 rot 90
-model scenes/facade/b02-stone.glb at -9.20 0.15 25.35 rot 90
-model scenes/facade/b03-brick.glb at -9.60 0.15 33.30 rot 90
-model scenes/facade/b04-plaster.glb at -9.10 0.15 41.70 rot 90
-model scenes/facade/b05-stone.glb at -9.35 0.15 50.40 rot 90
-model scenes/facade/b06-brick.glb at -9.25 0.15 58.20 rot 90
 model scenes/facade/b07-plaster.glb at -9.55 0.15 66.75 rot 90
 model scenes/facade/b08-stone.glb at -9.15 0.15 75.75 rot 90
 model scenes/facade/b09-brick.glb at -9.40 0.15 83.70 rot 90
@@ -156,8 +152,8 @@ model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 2.20 1.70 30.0
-camera.target -6.00 2.60 12.0
+camera.position 3.40 1.70 34.0
+camera.target -5.00 3.00 14.0
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr

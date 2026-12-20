@@ -34,6 +34,7 @@ SETS = {
     "concrete": ("Concrete/Concrete040", "Concrete040", True),
     "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
     "pavers": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
+    "brick": ("Brick/Bricks101", "Bricks101", True),
 }
 
 # Which file-name convention a set uses. ambientCG writes stem_1K-PNG_Color.png,
@@ -326,6 +327,33 @@ def drain():
     return piece.save(os.path.join(OUT_DIR, "drain-manhole.glb"))
 
 
+def american_lamp():
+    """An American street light: a plain dark green steel pole with a single
+    cobra arm and a shoebox head, not a Victorian lantern. That difference is
+    what country the street reads as."""
+    piece = Piece()
+    paint = piece.material("lamp-paint", None, colour=[0.055, 0.075, 0.062, 1.0], roughness=0.55, metallic=0.25)
+    glass = piece.material("lamp-glass", None, colour=[0.90, 0.86, 0.72, 1.0], roughness=0.30)
+    height = 8.4
+    piece.box((-0.16, 0.0, -0.16), (0.16, 0.55, 0.16), paint, uv_scale=1.0)
+    piece.box((-0.11, 0.55, -0.11), (0.11, height, 0.11), paint, uv_scale=1.0)
+    piece.box((-0.09, height, -0.09), (0.09, height + 0.16, 0.09), paint, uv_scale=1.0)
+    piece.box((-0.06, height + 0.10, 0.0), (0.06, height + 0.22, 1.10), paint, uv_scale=1.0)
+    piece.box((-0.06, height + 0.02, 1.10), (0.06, height + 0.22, 2.10), paint, uv_scale=1.0)
+    piece.box((-0.20, height - 0.14, 1.85), (0.20, height + 0.04, 2.75), paint, uv_scale=1.0)
+    piece.box((-0.17, height - 0.18, 1.90), (0.17, height - 0.14, 2.70), glass, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, "lamp-american.glb"))
+
+
+def party_wall():
+    """A plain brick party wall: the end of a terrace, so a cut end of a scan or
+    a row of buildings reads as a wall instead of a shell."""
+    piece = Piece()
+    brick = piece.material("brick", "brick", roughness=0.85)
+    piece.box((-0.18, 0.0, -4.0), (0.18, 12.0, 4.0), brick, uv_scale=1.0)
+    return piece.save(os.path.join(OUT_DIR, "party-wall.glb"))
+
+
 def scene():
     lines = [
         "# A short street laid out from the generated pieces in scenes/street.",
@@ -366,6 +394,6 @@ def scene():
 
 
 if __name__ == "__main__":
-    for maker in (road_straight, kerb_pavement, junction, centre_markings, zebra, drain):
+    for maker in (road_straight, kerb_pavement, junction, centre_markings, zebra, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))
