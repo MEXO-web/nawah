@@ -223,8 +223,13 @@ model scenes/facade/b04-plaster.glb at -9.40 0.15 57.30 rot 90
 # rooms behind them now, so these were duplicating frontage and fighting it.
 
 # BEGIN VEHICLES
+# Each car gets the soft dark it puts on the road under it. A car with nothing
+# under its tyres floats, and no amount of work on the car fixes that.
+model scenes/street/contact-shadow.glb at 4.15 0 25.5 rot 180
 model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
+model scenes/street/contact-shadow.glb at 4.15 0 20.0 rot 180 scale 0.98
 model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96
+model scenes/street/contact-shadow.glb at -4.42 0 27.5 rot 0 scale 1.05
 model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.32
 # END VEHICLES
 

@@ -71,11 +71,13 @@ class Piece:
         self.materials = []
         self._material_index = {}
 
-    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0, unlit=False, specular=1.0):
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0, unlit=False,
+                 specular=1.0, image=None):
         if name in self._material_index:
             return self._material_index[name]
         entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name,
-                 "colour": colour, "alpha": alpha, "unlit": unlit, "specular": specular}
+                 "colour": colour, "alpha": alpha, "unlit": unlit, "specular": specular,
+                 "image": image}
         self.materials.append(entry)
         index = len(self.materials) - 1
         self._material_index[name] = index
@@ -134,6 +136,15 @@ class Piece:
             return len(views) - 1
 
         for entry in self.materials:
+            if entry.get("image"):
+                # A map of its own, written next to the piece. The alpha channel
+                # is the point of it: a contact shadow is a soft edge, and the
+                # only way to get one without a map is a stack of nested quads
+                # that bands.
+                if entry["image"] not in image_index:
+                    image_index[entry["image"]] = len(images)
+                    images.append({"uri": entry["image"]})
+                textures.append({"sampler": 0, "source": image_index[entry["image"]]})
             if entry["set"] is None:
                 continue
             folder, stem, has_ao = SETS[entry["set"]]
@@ -191,6 +202,13 @@ class Piece:
                 if SETS[entry["set"]][2]:
                     material["occlusionTexture"] = {"index": texture_cursor, "strength": 1.0}
                     texture_cursor += 1
+            elif entry.get("image"):
+                # Colour from the factor, coverage from the map's alpha.
+                if entry["colour"] is not None:
+                    pbr["baseColorFactor"] = list(entry["colour"][:3]) + [1.0]
+                pbr["baseColorTexture"] = {"index": texture_cursor}
+                texture_cursor += 1
+                material["alphaMode"] = "BLEND"
             elif entry["colour"] is not None:
                 # glTF wants exactly four components here. Appending alpha to a
                 # four-component colour made a five-component factor, which the
@@ -456,9 +474,14 @@ def american_lamp():
     piece = Piece()
     # Painted steel, not a flat colour: enough metal to hold a highlight down
     # one edge and enough roughness that it is paint over steel.
-    paint = piece.material("lamp-paint", None, colour=[0.048, 0.070, 0.058, 1.0], roughness=0.34, metallic=0.45)
+    # Painted steel is a mid-dark value with a bright edge, not a light value
+    # with a slightly brighter edge: at 0.45 metallic the sky reflection alone
+    # took the column up to the value of the plaster behind it and it vanished
+    # into the wall. Paint is a dielectric, so the metal factor comes down and
+    # the sun does the highlight on the two faces that face it.
+    paint = piece.material("lamp-paint", None, colour=[0.028, 0.040, 0.033, 1.0], roughness=0.30, metallic=0.12)
     # The base is cast and painted a shade darker, so the joint reads as a joint.
-    base = piece.material("lamp-base", None, colour=[0.032, 0.046, 0.038, 1.0], roughness=0.62, metallic=0.30)
+    base = piece.material("lamp-base", None, colour=[0.020, 0.028, 0.023, 1.0], roughness=0.55, metallic=0.10)
     glass = piece.material("lamp-glass", None, colour=[0.90, 0.86, 0.72, 1.0], roughness=0.30)
     door = piece.material("lamp-door", None, colour=[0.022, 0.030, 0.026, 1.0], roughness=0.55, metallic=0.35)
     height = 8.4
@@ -482,6 +505,31 @@ def american_lamp():
     piece.box((-0.19, height - 0.14, 1.85), (0.19, height + 0.04, 2.75), paint, uv_scale=1.0)
     piece.box((-0.16, height - 0.18, 1.90), (0.16, height - 0.14, 2.70), glass, uv_scale=1.0)
     return piece.save(os.path.join(OUT_DIR, "lamp-american.glb"))
+
+
+def contact_shadow():
+    """The soft dark a car puts on the road under it.
+
+    A car with nothing under its tyres floats: the eye reads the gap between the
+    rubber and the asphalt as air, however good the car is. This is a quad with
+    a soft-edged alpha map, placed at road level under each vehicle. It has to
+    be a lit material rather than an unlit one, because the unlit path writes
+    alpha 1.0 and an unlit shadow would be an opaque black rectangle.
+    """
+    piece = Piece()
+    shadow = piece.material("contact-shadow", None, colour=[0.030, 0.030, 0.034, 1.0],
+                            roughness=1.0, image="tex/contact-shadow.png")
+    w, d, y = 2.60, 5.40, 0.004
+    corners = [(-w * 0.5, y, -d * 0.5), (w * 0.5, y, -d * 0.5), (w * 0.5, y, d * 0.5), (-w * 0.5, y, d * 0.5)]
+    uvs = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    positions, normals, uv = [], [], []
+    for corner, t in zip(corners, uvs):
+        positions += list(corner)
+        normals += [0.0, 1.0, 0.0]
+        uv += list(t)
+    piece.primitives.append({"positions": positions, "normals": normals, "uvs": uv,
+                             "indices": [0, 2, 1, 0, 3, 2], "material": shadow})
+    return piece.save(os.path.join(OUT_DIR, "contact-shadow.glb"))
 
 
 def party_wall(height=12.0, name="party-wall.glb"):
@@ -544,7 +592,7 @@ if __name__ == "__main__":
                   edge_markings,
                   lambda: edge_markings(11.0, "markings-edge-11.glb"),
                   lambda: edge_markings(14.0, "markings-edge-14.glb"),
-                  zebra, stop_bar, drain, american_lamp, party_wall,
+                  zebra, stop_bar, drain, american_lamp, contact_shadow, party_wall,
                   lambda: party_wall(4.2, "party-wall-4.glb")):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))
