@@ -292,14 +292,20 @@ model scenes/street/pavement-stain.glb at 5.98 0.155 34.0 rot 60
 # The writing on the street. Blade signs hang off the wall and face down the
 # street, so they are the one lettering a camera at eye level can read from a
 # distance; the fascia signs above the shopfronts are built into the facades.
-model scenes/street/blade-sign.glb at 5.50 0 35.0 rot 0
-model scenes/street/blade-sign.glb at 5.50 0 44.0 rot 0
-model scenes/street/blade-sign.glb at 5.50 0 57.0 rot 0
-model scenes/street/blade-sign.glb at -5.50 0 33.5 rot 180
-model scenes/street/blade-sign.glb at -5.50 0 41.0 rot 180
-model scenes/street/blade-sign.glb at -5.50 0 53.0 rot 180
-model scenes/street/street-plate.glb at 5.49 3.20 62.0 rot 90
-model scenes/street/street-plate.glb at -5.49 3.20 62.0 rot 270
+# Each one hangs on a wall, at the facade line of the building it belongs to,
+# which is where the facades actually sit: 6.2 to 9.6 m out, not at the kerb.
+# The first attempt put them at the kerb line, so they stood in the road on
+# their own with nothing holding them up.
+model scenes/street/blade-sign.glb at 7.50 0 41.3 rot 0
+model scenes/street/blade-sign.glb at 9.30 0 47.3 rot 0
+model scenes/street/blade-sign.glb at 9.40 0 53.0 rot 0
+model scenes/street/blade-sign.glb at -9.10 0 32.25 rot 180
+model scenes/street/blade-sign.glb at -9.10 0 40.80 rot 180
+model scenes/street/blade-sign.glb at -9.30 0 48.60 rot 180
+# On the wall of the corner building, not out over the kerb: the plate belongs
+# to the building, and at the kerb line it hung in mid-air over the pavement.
+model scenes/street/street-plate.glb at 7.49 3.20 61.4 rot -90
+model scenes/street/street-plate.glb at -9.34 3.20 60.4 rot 90
 # END FURNITURE
 # BEGIN SHOPS
 # Real storefront parts on the shop fronts, from the library's measured props.
