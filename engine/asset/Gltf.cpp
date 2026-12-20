@@ -76,6 +76,43 @@ struct BufferViewInfo {
     int byteStride = 0;
 };
 
+// A sidecar path comes from the file, so it is a path the file chooses. A glTF
+// may legitimately say "../textures/brick.png", and the packed scenes here do, so
+// ".." cannot simply be refused. What it may not do is climb out of the tree the
+// model lives in: "../../../../etc/passwd" is a file read the model was never
+// given. A path may walk up inside its own top-level directory and no further,
+// which allows the sibling folder and refuses the host.
+bool ResolveInsideDirectory(const std::string& basePath, const std::string& uri, std::string* out) {
+    if (uri.empty()) return false;
+    if (uri[0] == '/') return false;                        // absolute path
+    if (uri.size() > 1 && uri[1] == ':') return false;      // a drive letter
+    if (uri.find("://") != std::string::npos) return false; // a URL
+
+    std::vector<std::string> segments;
+    size_t start = 0;
+    const std::string whole = basePath + uri;
+    while (start <= whole.size()) {
+        const size_t slash = whole.find('/', start);
+        const std::string segment = whole.substr(start, slash == std::string::npos ? std::string::npos
+                                                                                 : slash - start);
+        if (segment == "..") {
+            if (segments.size() <= 1) return false;   // would leave the top-level directory
+            segments.pop_back();
+        } else if (!segment.empty() && segment != ".") {
+            segments.push_back(segment);
+        }
+        if (slash == std::string::npos) break;
+        start = slash + 1;
+    }
+    std::string joined = (!whole.empty() && whole[0] == '/') ? std::string("/") : std::string();
+    for (size_t i = 0; i < segments.size(); ++i) {
+        if (i != 0) joined += '/';
+        joined += segments[i];
+    }
+    *out = joined;
+    return true;
+}
+
 uint32_t ReadU32(const unsigned char* p) {
     return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
            (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
@@ -269,7 +306,11 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 if (loader == nullptr) {
                     return Fail("image " + std::to_string(i) + " lives in '" + uri + "' beside the model and no file loader was given", error);
                 }
-                const std::string full = basePath + uri;
+                std::string full;
+                if (!ResolveInsideDirectory(basePath, uri, &full)) {
+                    return Fail("image " + std::to_string(i) + " points outside the directory the model is in: '"
+                                + uri + "'", error);
+                }
                 std::vector<unsigned char> file;
                 if (!loader(user, full.c_str(), &file)) {
                     return Fail("image " + std::to_string(i) + " refers to '" + full + "', which could not be read", error);

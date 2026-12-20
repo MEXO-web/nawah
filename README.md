@@ -188,6 +188,27 @@ it and recorded no crash.
 Checked and not a problem: **index alignment on ARM.** The loader assembles
 32-bit indices byte by byte, so there is no unaligned load to fix.
 
+## Known, and deliberately not fixed yet
+
+These are real and measured; none of them is a crash, and each wants its own pass.
+
+* **The shadow pass is two thirds of the frame** (2768 ms of 4205 at 1280x720 on a
+  software rasteriser). It re-renders every model every frame with no
+  light-frustum culling and no caching when neither the sun nor the geometry
+  moved. The shares are real; the absolute numbers are llvmpipe.
+* **Ambient occlusion reads its buffer back** with a full `glReadPixels` stall and
+  then runs an 8-tap loop over the pixels on the CPU whenever it does rebuild.
+* **The runtime transform recomputes the whole scene's bounds per call**, which is
+  O(n) a call and O(n^2) a frame during a drag. It should stay dirty until the
+  gesture ends.
+* **A texture is decoded before it is capped**, so one 8192-square image allocates
+  268 MB before anything can shrink it. The cap itself is enforced on either side
+  and on odd sizes, but the decode is not budgeted.
+* **Transparent draws are not sorted.** Blending happens in file order.
+* **The picture has known artefacts**: blown-out cornices, a washed-out patch on
+  the left pavement, stair-stepped shadow edges, and speckle at silhouettes where
+  ambient occlusion takes sky pixels as neighbours.
+
 ## Scenes
 
 A scene is a text file (`scenes/street-real.nawah`), one setting per line, `#`
