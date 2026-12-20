@@ -64,10 +64,11 @@ class Piece:
         self.materials = []
         self._material_index = {}
 
-    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0):
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0):
         if name in self._material_index:
             return self._material_index[name]
-        entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name, "colour": colour}
+        entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name,
+                 "colour": colour, "alpha": alpha}
         self.materials.append(entry)
         index = len(self.materials) - 1
         self._material_index[name] = index
@@ -173,7 +174,12 @@ class Piece:
                     material["occlusionTexture"] = {"index": texture_cursor, "strength": 1.0}
                     texture_cursor += 1
             elif entry["colour"] is not None:
-                pbr["baseColorFactor"] = list(entry["colour"]) + [1.0]
+                pbr["baseColorFactor"] = list(entry["colour"]) + [entry.get("alpha", 1.0)]
+            # Glass is drawn see-through: the pane keeps its reflection and the
+            # room behind it is what a window shows, not a black rectangle.
+            if entry.get("alpha", 1.0) < 1.0:
+                material["alphaMode"] = "BLEND"
+                material["doubleSided"] = True
             materials.append(material)
 
         document = {
@@ -454,10 +460,13 @@ def scene():
 if __name__ == "__main__":
     for maker in (road_straight, kerb_pavement,
                   lambda: kerb_pavement(11.0, "kerb-pavement-11.glb"),
+                  lambda: kerb_pavement(14.0, "kerb-pavement-14.glb"),
                   junction, centre_markings,
                   lambda: centre_markings(11.0, "markings-centre-11.glb"),
+                  lambda: centre_markings(14.0, "markings-centre-14.glb"),
                   edge_markings,
                   lambda: edge_markings(11.0, "markings-edge-11.glb"),
+                  lambda: edge_markings(14.0, "markings-edge-14.glb"),
                   zebra, stop_bar, drain, american_lamp, party_wall):
         print("wrote", os.path.relpath(maker(), ROOT))
     print("wrote", os.path.relpath(scene(), ROOT))

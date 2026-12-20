@@ -49,6 +49,12 @@ int IndexAt(const IndexSet* indices, int i) {
 // vertices. Degenerate triangles fall out on their own. It is the cheapest
 // decimation that works on any mesh, including the ones in this library that
 // arrived with no clean edge flow to collapse.
+namespace {
+// Below this a primitive is too sparse for clustering to do anything but
+// damage: the grid ends up larger than the detail it is meant to keep.
+constexpr int kMinTrianglesForLod = 4000;
+}  // namespace
+
 bool Decimate(const VertexSet& set, const IndexSet* indices, PackedMesh* out) {
     const int vertexCount = set.position.count;
     const int indexCount = indices != nullptr ? indices->count : vertexCount;
@@ -75,6 +81,14 @@ bool Decimate(const VertexSet& set, const IndexSet* indices, PackedMesh* out) {
     // the grid resolution along the longest axis; a mesh that is flat in one
     // direction simply keeps a single cell there.
     const int triangles = indexCount / 3;
+    // Vertex clustering over the primitive's own bounding box is only a fair
+    // trade on a dense mesh. A facade module is a few hundred triangles spread
+    // over nine metres by fourteen by eight: at a third of that triangle count
+    // the grid is coarse enough to merge the front wall with the back, and the
+    // building comes apart into slivers with the sky showing through. Sparse
+    // primitives keep their full geometry at every distance - they cost almost
+    // nothing to draw, and losing them is not a saving, it is a hole.
+    if (triangles < kMinTrianglesForLod) return false;
     int cells = static_cast<int>(std::ceil(std::cbrt(static_cast<double>(triangles) * 0.35)));
     cells = std::max(2, std::min(64, cells));
     const float cellSize = longest / static_cast<float>(cells);
