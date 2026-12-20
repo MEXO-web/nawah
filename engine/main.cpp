@@ -264,6 +264,12 @@ int RunEngine(nawah::Platform& platform) {
     g_ready = true;
     std::fprintf(stderr, "nawah: '%s' ready in %.0f ms, %d triangles\n",
                  scene.Name().c_str(), g_loadMilliseconds, models.front()->TriangleCount());
+    // One line for the texture cache: how many textures the scene asked for
+    // against how many were actually uploaded. If those two numbers are equal,
+    // nothing is being shared and every shared map is on the GPU once per model.
+    std::fprintf(stderr, "nawah: texture cache: %ld request(s), %d upload(s), %.1f MB resident\n",
+                 nawah::TextureCache::Requests(), nawah::TextureCache::Count(),
+                 static_cast<double>(nawah::TextureCache::Bytes()) / (1024.0 * 1024.0));
 
     const double loopStart = NowSeconds(platform);
     // A scene can carry a Lua script. It runs after the scene has updated and

@@ -147,6 +147,11 @@ void Texture::Bind(int unit) const {
 namespace nawah {
 
 namespace {
+long& RequestCount() {
+    static long count = 0;
+    return count;
+}
+
 std::map<std::string, std::unique_ptr<Texture>>& CacheStore() {
     static std::map<std::string, std::unique_ptr<Texture>> store;
     return store;
@@ -155,6 +160,7 @@ std::map<std::string, std::unique_ptr<Texture>>& CacheStore() {
 
 Texture* TextureCache::Acquire(const std::string& key, const unsigned char* bytes, size_t size,
                                bool srgb, int maxSize, std::string* error) {
+    ++RequestCount();
     auto& store = CacheStore();
     auto found = store.find(key);
     if (found != store.end()) return found->second.get();
@@ -173,6 +179,8 @@ long TextureCache::Bytes() {
 }
 
 int TextureCache::Count() { return static_cast<int>(CacheStore().size()); }
+
+long TextureCache::Requests() { return RequestCount(); }
 
 void TextureCache::Clear() {
     for (auto& entry : CacheStore()) entry.second->Destroy();

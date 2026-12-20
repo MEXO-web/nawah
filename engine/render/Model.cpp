@@ -189,6 +189,22 @@ bool Decimate(const VertexSet& set, const IndexSet* indices, PackedMesh* out) {
 
 } // namespace
 
+namespace {
+
+// FNV-1a over the image bytes: a stable name for an image that has no file.
+std::string EmbeddedKey(const unsigned char* data, size_t size) {
+    unsigned long long hash = 1469598103934665603ULL;
+    for (size_t i = 0; i < size; ++i) {
+        hash ^= static_cast<unsigned long long>(data[i]);
+        hash *= 1099511628211ULL;
+    }
+    char buffer[40];
+    std::snprintf(buffer, sizeof(buffer), "embedded:%016llx", hash);
+    return std::string(buffer);
+}
+
+} // namespace
+
 bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* error) {
     // Vertex buffers, one per shared vertex array.
     vertexBuffers_.resize(source.VertexSets().size());
@@ -260,10 +276,13 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         // sRGB and one is not.
         // An image packed inside the .glb has no file to share on, so it gets a
         // key of its own and is uploaded once per model.
-        static unsigned long embeddedSerial = 0;
-        const std::string base = image.path.empty()
-                               ? std::string("embedded:") + std::to_string(embeddedSerial++) + ":" + std::to_string(i)
-                               : image.path;
+        // An image packed inside the .glb has no file name to share on, so it is
+        // keyed on its own bytes: the same embedded image in the same file
+        // placed four times down the street is one upload, not four. Keying it
+        // per model instead is what put a shared map on the GPU once per
+        // placement, which on a phone is the difference between a scene and a
+        // crash.
+        const std::string base = image.path.empty() ? EmbeddedKey(image.data, image.size) : image.path;
         const std::string key = base + (isColor[i] ? "#srgb" : "#linear") + "#" + std::to_string(maxTextureSize);
         Texture* texture = TextureCache::Acquire(key, image.data, image.size, isColor[i], maxTextureSize, error);
         if (texture == nullptr) {

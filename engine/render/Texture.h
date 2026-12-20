@@ -54,6 +54,9 @@ public:
     static Texture* Acquire(const std::string& key, const unsigned char* bytes, size_t size,
                             bool srgb, int maxSize, std::string* error);
     static long Bytes();
+    // How many times Acquire was called, so the difference between requests and
+    // uploads is visible in the log rather than argued about.
+    static long Requests();
     static int Count();
     static void Clear();
 };
