@@ -51,6 +51,10 @@ struct AccessorInfo {
 struct BufferViewInfo {
     size_t byteOffset = 0;
     size_t byteLength = 0;
+    // byteStride belongs to the bufferView in glTF, not to the accessor. An
+    // interleaved file puts it here, and reading it from the accessor instead
+    // makes the loader treat interleaved data as tight: wrong geometry, no error.
+    int byteStride = 0;
 };
 
 uint32_t ReadU32(const unsigned char* p) {
@@ -148,6 +152,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             const json::Value& v = (*list)[i];
             views[i].byteOffset = static_cast<size_t>(v.MemberNumber("byteOffset", 0.0));
             views[i].byteLength = static_cast<size_t>(v.MemberNumber("byteLength", 0.0));
+            views[i].byteStride = v.MemberInt("byteStride", 0);
         }
     }
 
@@ -163,6 +168,18 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
         }
     }
 
+    // A view that runs past the chunk is not a rendering problem, it is a read
+    // past the end of the buffer. Checked once, here, so the accessor path and the
+    // image path both start from a view they can trust.
+    for (size_t i = 0; i < views.size(); ++i) {
+        const BufferViewInfo& view = views[i];
+        if (view.byteOffset > binLength || view.byteLength > binLength - view.byteOffset) {
+            return Fail("bufferView " + std::to_string(i) + " runs past the end of the binary chunk ("
+                        + std::to_string(view.byteOffset) + "+" + std::to_string(view.byteLength)
+                        + " against " + std::to_string(binLength) + " bytes)", error);
+        }
+    }
+
     // Pointer to the first byte of an accessor plus the stride to step by. Data
     // that is interleaved gets repacked once here, so every draw call sees a
     // tight array.
@@ -170,16 +187,22 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
         if (index < 0 || static_cast<size_t>(index) >= accessors.size()) return nullptr;
         const AccessorInfo& a = accessors[static_cast<size_t>(index)];
         const int elementSize = ComponentSize(a.componentType) * a.components;
-        int stride = a.byteStride != 0 ? a.byteStride : elementSize;
+        if (elementSize <= 0 || a.count <= 0) return nullptr;
 
         if (static_cast<size_t>(a.bufferView) >= views.size()) return nullptr;
         const BufferViewInfo& view = views[static_cast<size_t>(a.bufferView)];
+        int stride = view.byteStride != 0 ? view.byteStride : (a.byteStride != 0 ? a.byteStride : elementSize);
+        if (stride < elementSize) stride = elementSize;
+
         if (a.byteOffset > view.byteLength) return nullptr;
         const unsigned char* base = binChunk + view.byteOffset + a.byteOffset;
         const size_t available = view.byteLength - a.byteOffset;
-        const size_t needed = static_cast<size_t>(stride) * static_cast<size_t>(a.count > 0 ? a.count - 1 : 0) +
-                              static_cast<size_t>(elementSize);
-        if (needed > available) return nullptr;
+        // Division rather than multiplication: a malformed count and stride can
+        // multiply past the end of a size_t and wrap back into range.
+        const size_t elements = static_cast<size_t>(a.count - 1);
+        const size_t lastElement = static_cast<size_t>(elementSize);
+        if (lastElement > available) return nullptr;
+        if (elements > (available - lastElement) / static_cast<size_t>(stride)) return nullptr;
 
         if (outCount) *outCount = a.count;
         if (outComponentType) *outComponentType = a.componentType;
@@ -590,7 +613,17 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
 
         struct StackItem { int node; Mat4 parent; int depth; };
         std::vector<StackItem> stack;
-        for (int root : roots) if (root >= 0) stack.push_back(StackItem{root, Mat4(), 0});
+        // The children loop checks every index it takes from the file; the roots
+        // were taken on trust, and a root past the end of the node list is an
+        // out-of-bounds read on a malformed file.
+        for (int root : roots) {
+            if (root < 0) continue;
+            if (static_cast<size_t>(root) >= n) {
+                return Fail("the scene names root node " + std::to_string(root) + " but the file has "
+                            + std::to_string(n) + " node(s)", error);
+            }
+            stack.push_back(StackItem{root, Mat4(), 0});
+        }
 
         while (!stack.empty()) {
             const StackItem item = stack.back();

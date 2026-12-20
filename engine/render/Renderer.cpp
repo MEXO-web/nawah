@@ -1044,7 +1044,10 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     // A sampler uniform that is never set defaults to unit 0, the same unit as
     // the albedo map. Two samplers of the same type on one unit is an invalid
     // draw on GLES, and an invalid draw writes nothing at all.
-    if (!useProbe) meshShader_.SetInt("uProbeCube", 7);
+    // Unit 7 is the ambient occlusion map. Pointing the unused probe sampler at
+    // 7 put a cube sampler and a 2D sampler on the same unit, which is an invalid
+    // draw on GLES and writes nothing. Unit 8 is not used by anything here.
+    if (!useProbe) meshShader_.SetInt("uProbeCube", 8);
     glActiveTexture(GL_TEXTURE0);
 
     for (const Model* modelPtr : models) {
