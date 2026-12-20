@@ -24,6 +24,10 @@ spec = importlib.util.spec_from_file_location("facadekit", os.path.join(ROOT, "t
 fk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fk)
 
+fk.streetkit.SETS.update({
+    "sheetmetal": ("Metal/SheetMetal002", "SheetMetal002", False),
+})
+
 OUT_DIR = os.path.join(ROOT, "scenes", "shop")
 LIST = os.path.join(ROOT, "scenes", "shops.txt")
 SCENE = os.path.join(ROOT, "scenes", "street-real.nawah")
@@ -32,6 +36,52 @@ STALL = 0.55          # stall riser under the shop glazing
 SHOP_HEAD = 3.05      # head of the shopfront glazing
 FASCIA_TOP = 3.75     # top of the fascia band
 DEPTH = 8.0
+
+
+def door(acc, m, x_centre, y0, width=0.98, height=2.12, depth=-0.16):
+    """A real door: frame, leaf, stiles and rails, a glazed upper light and a
+    handle. Modelled rather than scanned because the free pool has no plain
+    door that is not medieval, and a castle door on an American street is worse
+    than an honest steel one."""
+    body, trim, glass, metal = m
+    x0, x1 = x_centre - width * 0.5, x_centre + width * 0.5
+    top = y0 + height
+    frame = 0.07
+    # Frame: head and both jambs, standing proud of the reveal.
+    acc.box(metal, (x0 - frame, top, depth), (x1 + frame, top + frame, 0.0), 0.5)
+    acc.box(metal, (x0 - frame, y0, depth), (x0, top, 0.0), 0.5)
+    acc.box(metal, (x1, y0, depth), (x1 + frame, top, 0.0), 0.5)
+    # Leaf, set back in the frame.
+    leaf = 0.055
+    lz0, lz1 = depth + 0.01, depth + 0.01 + leaf
+    acc.box(metal, (x0, y0, lz0), (x0 + 0.10, top, lz1), 0.6)          # hanging stile
+    acc.box(metal, (x1 - 0.10, y0, lz0), (x1, top, lz1), 0.6)          # lock stile
+    acc.box(metal, (x0, y0, lz0), (x1, y0 + 0.22, lz1), 0.6)           # bottom rail
+    acc.box(metal, (x0, top - 0.12, lz0), (x1, top, lz1), 0.6)         # top rail
+    acc.box(metal, (x0, y0 + 0.95, lz0), (x1, y0 + 1.05, lz1), 0.6)    # lock rail
+    acc.box(metal, (x0 + 0.10, y0 + 0.22, lz0), (x1 - 0.10, y0 + 0.95, lz1), 0.6)   # lower panel
+    acc.quad(glass, (x0 + 0.10, y0 + 1.05, lz1), (x1 - 0.10, y0 + 1.05, lz1),
+             (x1 - 0.10, top - 0.12, lz1), (x0 + 0.10, top - 0.12, lz1), (0, 0, 1), 1.0)
+    # Handle: a short bar on the lock stile, at hand height.
+    acc.box(metal, (x1 - 0.20, y0 + 1.00, lz1), (x1 - 0.14, y0 + 1.02, lz1 + 0.14), 0.3)
+    acc.box(metal, (x1 - 0.20, y0 + 0.98, lz1 + 0.10), (x1 - 0.16, y0 + 1.20, lz1 + 0.14), 0.3)
+
+
+def window_frame(acc, m, x0, x1, sill, top, z=-0.18):
+    """A sash frame in the opening: outer frame, a meeting rail and a centre
+    muntin, in painted metal, with glass behind it."""
+    body, trim, glass, metal = m
+    w = x1 - x0
+    f = 0.055
+    acc.box(metal, (x0, sill, z - 0.04), (x1, sill + f, z), 0.5)
+    acc.box(metal, (x0, top - f, z - 0.04), (x1, top, z), 0.5)
+    acc.box(metal, (x0, sill, z - 0.04), (x0 + f, top, z), 0.5)
+    acc.box(metal, (x1 - f, sill, z - 0.04), (x1, top, z), 0.5)
+    mid = sill + (top - sill) * 0.52
+    acc.box(metal, (x0, mid - 0.03, z - 0.03), (x1, mid + 0.03, z + 0.01), 0.5)
+    acc.box(metal, (x0 + w * 0.5 - 0.025, sill, z - 0.03), (x0 + w * 0.5 + 0.025, top, z + 0.01), 0.5)
+    acc.quad(glass, (x0 + f, sill + f, z - 0.05), (x1 - f, sill + f, z - 0.05),
+             (x1 - f, top - f, z - 0.05), (x0 + f, top - f, z - 0.05), (0, 0, 1), 1.0)
 
 
 def shop(name, family, bays, storeys, front, entrance):
@@ -46,7 +96,9 @@ def shop(name, family, bays, storeys, front, entrance):
     glass = piece.material("glass", None, colour=[0.05, 0.06, 0.065, 1.0], roughness=0.08)
     metal = piece.material("metal", None, colour=[0.16, 0.17, 0.18, 1.0], roughness=0.45)
     sign = piece.material("sign", None, colour=[0.10, 0.11, 0.12, 1.0], roughness=0.6)
+    metaltex = piece.material("door", "sheetmetal", roughness=0.55)
     m = (body, trim, glass)
+    m4 = (body, trim, glass, metaltex)
     acc = fk.Acc()
 
     width = bays * bay
@@ -90,6 +142,7 @@ def shop(name, family, bays, storeys, front, entrance):
         acc.quad(trim, (dx1, 0.0, 0.0), (dx1, 0.0, -0.16), (dx1, SHOP_HEAD - 0.15, -0.16), (dx1, SHOP_HEAD - 0.15, 0.0), (-1, 0, 0), trim_tile)
         acc.box(metal, (dx0 - 0.06, SHOP_HEAD - 0.15, 0.0), (dx1 + 0.06, SHOP_HEAD - 0.02, 0.08), 1.0)
         acc.box(trim, (dx0 - 0.25, 0.0, 0.0), (dx1 + 0.25, 0.12, 0.40), trim_tile)   # step
+        door(acc, m4, door_centre, 0.12, width=door_w, height=SHOP_HEAD - 0.30)
 
     # Wall either side of the fascia up to the first floor.
     acc.quad(body, (-half, FASCIA_TOP, 0.0), (half, FASCIA_TOP, 0.0), (half, gh + storey, 0.0), (-half, gh + storey, 0.0), (0, 0, 1), tile)
@@ -103,6 +156,7 @@ def shop(name, family, bays, storeys, front, entrance):
             cx = -half + b * bay + bay * 0.5
             x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
             fk.window_bay(acc, m, x0, x1, base, base + storey, sill, top, tile, trim_tile)
+            window_frame(acc, m4, x0, x1, sill, top)
 
     height = gh + (storeys - 1) * storey
 

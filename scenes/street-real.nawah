@@ -134,8 +134,8 @@ model scenes/facade/b00-brick.glb at 9.10 0.15 126.20 rot -90
 # so the pavement reads in front of them. Three families alternating, with
 # a gap where a side street would be.
 
-camera.position 2.20 1.70 14.5
-camera.target 9.10 1.55 9.6
+camera.position 4.60 1.70 12.0
+camera.target 9.20 1.45 8.0
 camera.fov 58
 
 environment Assets/Library/HDRIs/urban_street_01_2k.hdr
