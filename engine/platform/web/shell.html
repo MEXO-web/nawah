@@ -271,7 +271,9 @@
   // module that Asyncify has suspended between frames, and WebKit answers zero
   // every time; that is a page stuck on LOADING ENGINE with the engine running
   // behind it, which is what iOS Safari did.
+  var readyFromEngine = false;
   window.nawahOnReady = function(){
+    readyFromEngine = true;
     ready = true;
     if (!boot.classList.contains('done')) {
       boot.classList.add('done');
@@ -310,6 +312,10 @@
   // The numbers as the engine pushed them, and the same numbers read by the
   // polling fallback, land in one place.
   function applyStats(s, name){
+    // Called from inside the engine's frame through EM_ASM. A renamed id here
+    // would throw straight back out through the wasm frame and take the loop
+    // with it, so the whole redraw is guarded.
+    try {
     if (s.length >= 12) {
       var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
       document.getElementById('thumbTris').textContent = fmt(tris);
@@ -335,16 +341,22 @@
       }
       document.getElementById('hubSubline').textContent = ready ? '1 scene ready // last opened now' : 'loading the scene…';
     }
+    } catch (e) { /* one bad id must not stop the engine */ }
   }
 
   function refreshInner(){
     if (!window.Module || typeof Module._NawahReady !== 'function') return;
 
-    if (!statsPtr) statsPtr = Module._NawahStatsBuffer();
-    var count = Module._NawahStats(statsPtr, 12);
+    // Once the engine has pushed numbers, the page stops asking for them. Every
+    // ask re-enters a module that Asyncify has suspended between frames, and the
+    // answer that comes back is not reliable; the push is.
     var s = [];
-    if (count > 0 && Module.HEAPF64) {
-      for (var i = 0; i < count; i++) s.push(Module.HEAPF64[(statsPtr >> 3) + i]);
+    if (!statsPushed) {
+      if (!statsPtr) statsPtr = Module._NawahStatsBuffer();
+      var count = Module._NawahStats(statsPtr, 12);
+      if (count > 0 && Module.HEAPF64) {
+        for (var i = 0; i < count; i++) s.push(Module.HEAPF64[(statsPtr >> 3) + i]);
+      }
     }
 
     var err = (typeof Module._NawahLastError === 'function')
@@ -368,7 +380,11 @@
       errorBox.classList.add('on');
     }
 
-    ready = Module._NawahReady() === 1;
+    // The push is authoritative. A poll that lands before or between pushes can
+    // still read a stale zero out of the suspended module, and that must never
+    // take the scene back off the screen once the engine has said it is ready,
+    // so once the engine has spoken the page stops asking altogether.
+    if (!readyFromEngine && Module._NawahReady() === 1) ready = true;
     if (ready && !boot.classList.contains('done')) {
       boot.classList.add('done');
       document.getElementById('openBtn').disabled = false;
@@ -377,7 +393,7 @@
     var name = (typeof Module._NawahSceneName === 'function')
       ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '';
 
-    if (!statsPushed && s.length >= 12) applyStats(s, name);
+    if (s.length >= 12) applyStats(s, name);
   }
 
   // A read that lands while the engine is mid-frame can throw; that is not the
@@ -404,6 +420,7 @@
   var dragging = false;
   var lastX = 0, lastY = 0;
   var touchMoveY = 0;
+  var walkStop = 0;
 
   function pushMove(){
     var f = 0, r = 0, u = 0;
@@ -467,10 +484,17 @@
       var dy = y - touchMoveY;
       touchMoveY = y;
       if (Module && Module._NawahInputMove) Module._NawahInputMove(Math.max(-1, Math.min(1, -dy * 0.06)), 0, 0, 0);
+      // A two-finger drag is a distance, not a held throttle. Without this the
+      // last delta kept the camera walking after the fingers had stopped.
+      if (walkStop) clearTimeout(walkStop);
+      walkStop = setTimeout(function(){
+        if (Module && Module._NawahInputMove) Module._NawahInputMove(0, 0, 0, 0);
+      }, 120);
     }
     e.preventDefault();
   }, {passive: false});
   canvas.addEventListener('touchend', function(e){
+    if (walkStop) { clearTimeout(walkStop); walkStop = 0; }
     if (e.touches.length === 0 && Module && Module._NawahInputMove) Module._NawahInputMove(0, 0, 0, 0);
     if (e.touches.length === 1) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
   }, {passive: true});

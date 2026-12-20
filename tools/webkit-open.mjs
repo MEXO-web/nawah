@@ -52,6 +52,18 @@ const stats = await page.evaluate(() => {
                       name: document.getElementById('hudName').textContent },
            canvas: (() => { const c = document.getElementById('canvas'); return { w: c.clientWidth, h: c.clientHeight, bw: c.width, bh: c.height }; })() };
 });
+// The push must be authoritative: once the engine has said it is ready and sent
+// numbers, no poll may take either back. DOM reads only, so this cannot be
+// confused by the module being unreachable.
+const samples = [];
+for (let i = 0; i < 12; i++) {
+  samples.push(await page.evaluate(() => ({
+    boot: document.getElementById('boot').className,
+    tris: document.getElementById('hudTris').textContent,
+    draws: document.getElementById('hudDraws').textContent,
+  })));
+  await page.waitForTimeout(500);
+}
 await page.screenshot({ path: `${out}/scene.png` });
-console.log(JSON.stringify({ ready: true, ...stats, logs: logs.slice(-6) }, null, 1));
+console.log(JSON.stringify({ ready: true, ...stats, samples, logs: logs.slice(-3) }, null, 1));
 await browser.close();

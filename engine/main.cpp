@@ -819,7 +819,10 @@ EMSCRIPTEN_KEEPALIVE const char* NawahLastNodeError() { return g_nodeError.c_str
 // The page reads the numbers out of this buffer. Handing out a fixed address
 // keeps the JavaScript free of allocation and the ABI of one pointer.
 EMSCRIPTEN_KEEPALIVE double* NawahStatsBuffer() {
-    static double buffer[9] = {0};
+    // Twelve, not nine: the page asks for twelve and FillStats writes twelve.
+    // Nine left three numbers landing past the end of the array, in whatever
+    // globals follow it.
+    static double buffer[12] = {0};
     return buffer;
 }
 
