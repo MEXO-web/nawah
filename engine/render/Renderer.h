@@ -61,6 +61,15 @@ public:
     struct Stats {
         int drawCalls = 0;
         int triangles = 0;
+        // Where the frame actually goes. One total is not enough to tell a
+        // draw-call problem from a fill problem, and the two want opposite
+        // fixes: batch the calls, or draw fewer pixels.
+        int mainDraws = 0;
+        int mainTriangles = 0;
+        int shadowDraws = 0;
+        int shadowTriangles = 0;
+        int skyDraws = 0;
+        int aoPasses = 0;
         int distantDraws = 0;   // draws that used the decimated level
         int culledDraws = 0;    // draws skipped because the model was too far to matter
     };

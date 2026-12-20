@@ -654,6 +654,12 @@ void Renderer::BeginFrame(int width, int height) {
     stats_.triangles = 0;
     stats_.distantDraws = 0;
     stats_.culledDraws = 0;
+    stats_.mainDraws = 0;
+    stats_.mainTriangles = 0;
+    stats_.shadowDraws = 0;
+    stats_.shadowTriangles = 0;
+    stats_.skyDraws = 0;
+    stats_.aoPasses = 0;
 }
 
 void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
@@ -726,7 +732,10 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
             shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
 
             shadowShader_.SetMat4("uModel", world);
-            model->MeshAt(call.mesh, level).Draw();
+            const Mesh& shadowMesh = model->MeshAt(call.mesh, level);
+            shadowMesh.Draw();
+            stats_.shadowDraws += 1;
+            stats_.shadowTriangles += static_cast<int>(shadowMesh.Count() / 3);
         }
     }
 
@@ -817,6 +826,7 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
     aoKeyValid_ = true;
     aoReuseReported_ = false;
     ++aoRebuilds_;
+    stats_.aoPasses += 1;
     std::fprintf(stderr, "nawah: ambient occlusion rebuilt (#%d): %dx%d, generation %llu\n",
                  aoRebuilds_, aoWidth_, aoHeight_, geometryGeneration_);
 
@@ -1005,6 +1015,7 @@ void Renderer::DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3&
 
     glBindVertexArray(emptyVao_);
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    stats_.skyDraws += 1;
     glBindVertexArray(0);
 
     glEnable(GL_DEPTH_TEST);
@@ -1217,6 +1228,8 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
 
         stats_.drawCalls += 1;
         stats_.triangles += static_cast<int>(mesh.Count() / 3);
+        stats_.mainDraws += 1;
+        stats_.mainTriangles += static_cast<int>(mesh.Count() / 3);
     }
     }
 

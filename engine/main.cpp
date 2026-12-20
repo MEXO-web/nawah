@@ -719,9 +719,13 @@ int RunEngine(nawah::Platform& platform) {
         if (fpsElapsed >= 0.5) {
             g_framesPerSecond = static_cast<double>(fpsFrames) / fpsElapsed;
             const nawah::Renderer::Stats& frameStats = renderer.GetStats();
-            std::fprintf(stderr, "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n",
+            std::fprintf(stderr,
+                         "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n"
+                         "nawah: passes: main %d draws / %d tris, shadow %d draws / %d tris, sky %d, ao %d\n",
                          g_framesPerSecond, frameStats.triangles, frameStats.drawCalls,
-                         frameStats.distantDraws, frameStats.culledDraws);
+                         frameStats.distantDraws, frameStats.culledDraws,
+                         frameStats.mainDraws, frameStats.mainTriangles, frameStats.shadowDraws,
+                         frameStats.shadowTriangles, frameStats.skyDraws, frameStats.aoPasses);
             fpsFrames = 0;
             fpsWindowStart = std::chrono::steady_clock::now();
         }
