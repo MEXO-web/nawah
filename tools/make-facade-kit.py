@@ -54,7 +54,7 @@ def quad(piece, corners, normal, material, tile=TILE):
         normals += list(normal)
         uvs += [c[u_axis] / tile, c[v_axis] / tile]
     piece.primitives.append({"positions": positions, "normals": normals, "uvs": uvs,
-                             "indices": [0, 2, 1, 0, 3, 2], "material": material})
+                             "indices": [0, 1, 2, 0, 2, 3], "material": material})
 
 
 def box(piece, lo, hi, material, tile=TILE):
@@ -80,9 +80,11 @@ def wall_module(family, name):
     win_top = SILL_Y + WIN_H
     back = -WALL_T
 
-    quad(piece, [(-half, 0.0, 0.0), (-win_half, 0.0, 0.0), (-win_half, SILL_Y, 0.0), (-half, SILL_Y, 0.0)], (0, 0, 1), body)
-    quad(piece, [(win_half, 0.0, 0.0), (half, 0.0, 0.0), (half, SILL_Y, 0.0), (win_half, SILL_Y, 0.0)], (0, 0, 1), body)
-    quad(piece, [(-win_half, win_top, 0.0), (win_half, win_top, 0.0), (win_half, STOREY, 0.0), (-win_half, STOREY, 0.0)], (0, 0, 1), body)
+    # Four bands: below the opening, above it, and one each side. Between them
+    # they leave exactly the opening, and each band runs the full width or the
+    # full height of the wall so there is no gap to see the sky through.
+    quad(piece, [(-half, 0.0, 0.0), (half, 0.0, 0.0), (half, SILL_Y, 0.0), (-half, SILL_Y, 0.0)], (0, 0, 1), body)
+    quad(piece, [(-half, win_top, 0.0), (half, win_top, 0.0), (half, STOREY, 0.0), (-half, STOREY, 0.0)], (0, 0, 1), body)
     quad(piece, [(-half, SILL_Y, 0.0), (-win_half, SILL_Y, 0.0), (-win_half, win_top, 0.0), (-half, win_top, 0.0)], (0, 0, 1), body)
     quad(piece, [(win_half, SILL_Y, 0.0), (half, SILL_Y, 0.0), (half, win_top, 0.0), (win_half, win_top, 0.0)], (0, 0, 1), body)
 
