@@ -374,7 +374,7 @@ camera.fov 58
 
 environment scenes/sky/daylight.hdr
 environment.intensity 0.50
-light.direction 0.55 -0.42 -0.72
+light.direction 0.494 -0.42 -0.761
 light.color 1.0 0.94 0.85
 light.intensity 11.0
 sky.zenith 0.10 0.24 0.60
