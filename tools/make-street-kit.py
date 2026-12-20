@@ -266,11 +266,43 @@ def zebra():
 
 
 def drain():
+    """A drain is a hole with a cover in it, not a plate on the road.
+
+    The cover sits below the road surface inside a cast-iron frame, with four
+    recess walls down to it, so there is a shadow line at the edge and the cover
+    catches light differently from the asphalt around it.
+    """
     piece = Piece()
-    metal = piece.material("cast-iron", "metal", roughness=0.55, metallic=0.9)
-    half = 0.3
-    y = 0.008
-    piece.quad([(-half, y, -half), (half, y, -half), (half, y, half), (-half, y, half)], TILE_METRES * 0.1, metal)
+    iron = piece.material("cast-iron", "metal", roughness=0.72, metallic=0.85)
+    dark = piece.material("drain-dark", None, colour=[0.02, 0.02, 0.022, 1.0], roughness=1.0)
+    outer = 0.30
+    inner = 0.24
+    road = 0.0
+    # The road is a plane with no hole in it, so the recess is built up rather
+    # than cut down: a rim stands 20 mm proud of the asphalt and the cover sits
+    # just above the surface inside it, with dark walls between the two.
+    rim = 0.020
+    cover = 0.004
+
+    piece.quad([(-outer, rim, -outer), (outer, rim, -outer), (outer, rim, -inner), (-outer, rim, -inner)], 0.3, iron)
+    piece.quad([(-outer, rim, inner), (outer, rim, inner), (outer, rim, outer), (-outer, rim, outer)], 0.3, iron)
+    piece.quad([(-outer, rim, -inner), (-inner, rim, -inner), (-inner, rim, inner), (-outer, rim, inner)], 0.3, iron)
+    piece.quad([(inner, rim, -inner), (outer, rim, -inner), (outer, rim, inner), (inner, rim, inner)], 0.3, iron)
+
+    # Outer face of the rim, so it has a visible edge from the side.
+    piece.quad([(-outer, road, -outer), (-outer, road, outer), (-outer, rim, outer), (-outer, rim, -outer)], 0.3, iron)
+    piece.quad([(outer, road, -outer), (outer, road, outer), (outer, rim, outer), (outer, rim, -outer)], 0.3, iron)
+    piece.quad([(-outer, road, -outer), (outer, road, -outer), (outer, rim, -outer), (-outer, rim, -outer)], 0.3, iron)
+    piece.quad([(-outer, road, outer), (outer, road, outer), (outer, rim, outer), (-outer, rim, outer)], 0.3, iron)
+
+    # The shadow line: the inner walls of the rim, from the rim down to the cover.
+    piece.quad([(-inner, cover, -inner), (-inner, rim, -inner), (-inner, rim, inner), (-inner, cover, inner)], 0.3, dark)
+    piece.quad([(inner, cover, -inner), (inner, rim, -inner), (inner, rim, inner), (inner, cover, inner)], 0.3, dark)
+    piece.quad([(-inner, cover, -inner), (-inner, rim, -inner), (inner, rim, -inner), (inner, cover, -inner)], 0.3, dark)
+    piece.quad([(-inner, cover, inner), (-inner, rim, inner), (inner, rim, inner), (inner, cover, inner)], 0.3, dark)
+
+    piece.quad([(-inner, cover, -inner), (inner, cover, -inner), (inner, cover, inner), (-inner, cover, inner)], 0.3, iron)
+
     return piece.save(os.path.join(OUT_DIR, "drain-manhole.glb"))
 
 
