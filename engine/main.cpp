@@ -66,11 +66,6 @@ std::vector<std::unique_ptr<nawah::Model>> g_ownedModels;
 std::vector<nawah::Model*> g_models;
 nawah::Platform* g_platform = nullptr;
 int g_placedCount = 0;
-// Where the camera is and which way it looks, kept here so a placement can be
-// asked for from outside the frame loop. Updated once per frame.
-nawah::Vec3 g_cameraPosition(0.0f, 1.65f, 0.0f);
-nawah::Vec3 g_cameraForward(0.0f, 0.0f, 1.0f);
-int g_selectedNode = -1;
 std::string g_nodeError;
 
 // Declared before the node helpers use it; defined with the rest of the page's
@@ -1052,8 +1047,6 @@ int RunEngine(nawah::Platform& platform) {
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
-        g_cameraPosition = scene.GetCamera().Position();
-        g_cameraForward = scene.GetCamera().Forward();
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
         renderer.EndFrame();
         g_lastFrameStats = renderer.GetStats();
@@ -1154,66 +1147,6 @@ int main() {
 extern "C" {
 
 EMSCRIPTEN_KEEPALIVE int NawahReady() { return g_ready ? 1 : 0; }
-
-// ---- placing, for the page -------------------------------------------------
-// The page asks for a piece by path and the engine decides where it goes: three
-// metres in front of the camera, on the ground, snapped to half a metre. Every
-// one of these returns 1 on success and 0 with the reason in NawahPlaceError().
-
-static std::string g_placeError;
-
-EMSCRIPTEN_KEEPALIVE const char* NawahPlaceError() { return g_placeError.c_str(); }
-
-EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
-    if (path == nullptr) { g_placeError = "no piece named"; return 0; }
-    float x = g_cameraPosition.x + g_cameraForward.x * 3.0f;
-    float z = g_cameraPosition.z + g_cameraForward.z * 3.0f;
-    x = std::round(x * 2.0f) * 0.5f;
-    z = std::round(z * 2.0f) * 0.5f;
-    if (!PlaceModel(path, nawah::Vec3(x, 0.0f, z), 0.0f, &g_placeError)) return 0;
-    g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
-    return 1;
-}
-
-// Which piece the buttons act on: 1-based, 0 when nothing is selected.
-EMSCRIPTEN_KEEPALIVE int NawahSelected() { return g_selectedNode + 1; }
-
-EMSCRIPTEN_KEEPALIVE int NawahSelectLast() {
-    if (g_nodes.empty()) return 0;
-    g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
-    return g_selectedNode + 1;
-}
-
-EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
-    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
-    SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
-    node.placement.position.x = std::round((node.placement.position.x + static_cast<float>(dx)) * 2.0f) * 0.5f;
-    node.placement.position.z = std::round((node.placement.position.z + static_cast<float>(dz)) * 2.0f) * 0.5f;
-    RebuildNodeMatrix(node);
-    return 1;
-}
-
-EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
-    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
-    SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
-    node.placement.rotationYDegrees = std::fmod(node.placement.rotationYDegrees + static_cast<float>(degrees), 360.0f);
-    RebuildNodeMatrix(node);
-    return 1;
-}
-
-// The selected piece's position, so the page can show where it is.
-EMSCRIPTEN_KEEPALIVE double NawahSelectedX() {
-    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
-    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.position.x;
-}
-EMSCRIPTEN_KEEPALIVE double NawahSelectedZ() {
-    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
-    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.position.z;
-}
-EMSCRIPTEN_KEEPALIVE double NawahSelectedTurn() {
-    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
-    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.rotationYDegrees;
-}
 
 // Pausing is for the page, not the player: a screenshot or a resize is easier to
 // take when the frame is not being redrawn under it.
