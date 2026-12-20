@@ -45,6 +45,11 @@ const stats = await page.evaluate(() => {
   const n = Module._NawahStats(ptr, 12);
   const s = []; for (let i = 0; i < n; i++) s.push(Module.HEAPF64[(ptr >> 3) + i]);
   return { stats: s, hudOn: document.getElementById('hud').className,
+           hudText: { tris: document.getElementById('hudTris').textContent,
+                      draws: document.getElementById('hudDraws').textContent,
+                      cam: document.getElementById('hudCam').textContent,
+                      fps: document.getElementById('hudFps').textContent,
+                      name: document.getElementById('hudName').textContent },
            canvas: (() => { const c = document.getElementById('canvas'); return { w: c.clientWidth, h: c.clientHeight, bw: c.width, bh: c.height }; })() };
 });
 await page.screenshot({ path: `${out}/scene.png` });

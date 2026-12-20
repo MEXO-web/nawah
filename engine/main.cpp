@@ -26,6 +26,7 @@
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
+#include <cstdint>
 #endif
 
 namespace {
@@ -240,6 +241,41 @@ bool g_captureReady = false;
 double g_framesPerSecond = 0.0;
 double g_loadMilliseconds = 0.0;
 char g_lastError[512] = {0};
+
+// The page's numbers, gathered in one place. Two readers use it: the exported
+// NawahStats() for a page that can call into the module, and the per-frame push
+// for a page that cannot, which is every page in WebKit.
+static int FillStats(double* out) {
+    const int count = 12;
+    if (out == nullptr) return 0;
+    out[0] = g_framesPerSecond;
+    out[1] = g_loadMilliseconds;
+    int vertices = 0;
+    if (g_loadedModels != nullptr) {
+        for (const nawah::Model* model : *g_loadedModels) {
+            if (model == nullptr) continue;
+            vertices += model->VertexCount();
+        }
+    }
+    out[2] = static_cast<double>(g_lastFrameStats.triangles);
+    out[3] = static_cast<double>(g_lastFrameStats.drawCalls);
+    out[4] = static_cast<double>(vertices);
+    // Distinct textures on the GPU, not the sum of what each model asks for.
+    out[5] = static_cast<double>(nawah::TextureCache::Count());
+    if (g_scene != nullptr) {
+        const nawah::Vec3 position = g_scene->GetCamera().Position();
+        out[6] = position.x;
+        out[7] = position.y;
+        out[8] = position.z;
+        const nawah::Vec3 direction = g_scene->GetLight().direction;
+        out[9] = direction.x;
+        out[10] = direction.y;
+        out[11] = direction.z;
+    } else {
+        for (int i = 6; i < 12; ++i) out[i] = 0.0;
+    }
+    return count;
+}
 
 void SetError(const char* stage, const std::string& message) {
     std::snprintf(g_lastError, sizeof(g_lastError), "%s: %s", stage, message.c_str());
@@ -643,6 +679,32 @@ int RunEngine(nawah::Platform& platform) {
         renderer.EndFrame();
         g_lastFrameStats = renderer.GetStats();
 #if defined(__EMSCRIPTEN__)
+        // Push the numbers out to the page instead of waiting to be asked.
+        // Reading them from JavaScript asks the module a question while Asyncify
+        // has it suspended between frames, and WebKit answers with nothing: a HUD
+        // full of dashes over a scene that is drawing perfectly well. This call
+        // goes out of the module, so there is nothing to suspend.
+        {
+            static double pushed[12];
+            if (FillStats(pushed) > 0) {
+                const int namePointer = g_scene != nullptr
+                    ? static_cast<int>(reinterpret_cast<std::intptr_t>(g_scene->Name().c_str())) : 0;
+                EM_ASM({
+                    if (typeof window.nawahStats === 'function') {
+                        window.nawahStats({
+                            fps: $0, loadMs: $1, triangles: $2, draws: $3,
+                            vertices: $4, textures: $5,
+                            camera: [$6, $7, $8], sun: [$9, $10, $11],
+                            scene: $12 ? UTF8ToString($12) : ''
+                        });
+                    }
+                }, pushed[0], pushed[1], pushed[2], pushed[3], pushed[4], pushed[5],
+                   pushed[6], pushed[7], pushed[8], pushed[9], pushed[10], pushed[11],
+                   namePointer);
+            }
+        }
+#endif
+#if defined(__EMSCRIPTEN__)
         if (g_captureRequested && g_captureBuffer != nullptr) {
             g_captureRequested = false;
             glReadPixels(0, 0, g_captureWidth, g_captureHeight, GL_RGBA, GL_UNSIGNED_BYTE, g_captureBuffer);
@@ -766,42 +828,8 @@ EMSCRIPTEN_KEEPALIVE double* NawahStatsBuffer() {
 // camera position, sun direction. Everything here is read from the engine's own
 // state on the frame the page asks; nothing is a constant.
 EMSCRIPTEN_KEEPALIVE int NawahStats(double* out, int capacity) {
-    const int count = 12;
-    if (out == nullptr || capacity < count) return 0;
-    out[0] = g_framesPerSecond;
-    out[1] = g_loadMilliseconds;
-
-    int vertices = 0;
-    int textures = 0;
-    if (g_loadedModels != nullptr) {
-        for (const nawah::Model* model : *g_loadedModels) {
-            if (model == nullptr) continue;
-            vertices += model->VertexCount();
-            textures += model->TextureCount();
-        }
-    }
-    out[2] = static_cast<double>(g_lastFrameStats.triangles);
-    out[3] = static_cast<double>(g_lastFrameStats.drawCalls);
-    out[4] = static_cast<double>(vertices);
-    // Distinct textures on the GPU, not the sum of what each model asks for: a
-    // facade and its neighbour share the same brick, and counting it twice is how
-    // a panel ends up reporting more textures than the scene has.
-    (void)textures;
-    out[5] = static_cast<double>(nawah::TextureCache::Count());
-
-    if (g_scene != nullptr) {
-        const nawah::Vec3 position = g_scene->GetCamera().Position();
-        out[6] = position.x;
-        out[7] = position.y;
-        out[8] = position.z;
-        const nawah::Vec3 direction = g_scene->GetLight().direction;
-        out[9] = direction.x;
-        out[10] = direction.y;
-        out[11] = direction.z;
-    } else {
-        for (int i = 6; i < 12; ++i) out[i] = 0.0;
-    }
-    return count;
+    if (out == nullptr || capacity < 12) return 0;
+    return FillStats(out);
 }
 
 } // extern "C"

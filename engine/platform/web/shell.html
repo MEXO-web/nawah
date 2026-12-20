@@ -307,6 +307,36 @@
   var missingShown = false;
   var ready = false;
 
+  // The numbers as the engine pushed them, and the same numbers read by the
+  // polling fallback, land in one place.
+  function applyStats(s, name){
+    if (s.length >= 12) {
+      var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
+      document.getElementById('thumbTris').textContent = fmt(tris);
+      document.getElementById('sceneMeta').innerHTML = 'Loaded in <b>' + Math.round(loadMs) + ' ms</b> // <b>' + fmt(draws) + '</b> draw calls';
+      document.getElementById('chipTextures').textContent = 'textures: ' + fmt(textures);
+      document.getElementById('sysLoad').textContent = Math.round(loadMs) + ' ms';
+      document.getElementById('sysVerts').textContent = fmt(verts);
+      document.getElementById('sysFps').textContent = fps > 0 ? Math.round(fps) + ' fps' : '--';
+      document.getElementById('hudFps').textContent = fps > 0 ? Math.round(fps) + ' FPS' : '-- FPS';
+      document.getElementById('hudTris').textContent = fmt(tris);
+      document.getElementById('hudDraws').textContent = fmt(draws);
+      document.getElementById('hudCam').textContent = s[6].toFixed(0) + ', ' + s[7].toFixed(0) + ', ' + s[8].toFixed(0);
+      // Read from the engine, not typed here: the camera card is where the camera
+      // is and the sun card is where the sun is pointing, both live.
+      document.getElementById('sideCamera').textContent =
+        s[6].toFixed(1) + ', ' + s[7].toFixed(1) + ', ' + s[8].toFixed(1);
+      document.getElementById('sideLight').textContent =
+        s[9].toFixed(2) + ', ' + s[10].toFixed(2) + ', ' + s[11].toFixed(2);
+      document.getElementById('statusTris').textContent = fmt(tris) + ' tris';
+      if (name) {
+        document.getElementById('sceneName').textContent = name.toUpperCase();
+        document.getElementById('hudName').textContent = name.toUpperCase();
+      }
+      document.getElementById('hubSubline').textContent = ready ? '1 scene ready // last opened now' : 'loading the scene…';
+    }
+  }
+
   function refreshInner(){
     if (!window.Module || typeof Module._NawahReady !== 'function') return;
 
@@ -347,31 +377,7 @@
     var name = (typeof Module._NawahSceneName === 'function')
       ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '';
 
-    if (s.length >= 12) {
-      var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
-      document.getElementById('thumbTris').textContent = fmt(tris);
-      document.getElementById('sceneMeta').innerHTML = 'Loaded in <b>' + Math.round(loadMs) + ' ms</b> // <b>' + fmt(draws) + '</b> draw calls';
-      document.getElementById('chipTextures').textContent = 'textures: ' + fmt(textures);
-      document.getElementById('sysLoad').textContent = Math.round(loadMs) + ' ms';
-      document.getElementById('sysVerts').textContent = fmt(verts);
-      document.getElementById('sysFps').textContent = fps > 0 ? Math.round(fps) + ' fps' : '--';
-      document.getElementById('hudFps').textContent = fps > 0 ? Math.round(fps) + ' FPS' : '-- FPS';
-      document.getElementById('hudTris').textContent = fmt(tris);
-      document.getElementById('hudDraws').textContent = fmt(draws);
-      document.getElementById('hudCam').textContent = s[6].toFixed(0) + ', ' + s[7].toFixed(0) + ', ' + s[8].toFixed(0);
-      // Read from the engine, not typed here: the camera card is where the camera
-      // is and the sun card is where the sun is pointing, both live.
-      document.getElementById('sideCamera').textContent =
-        s[6].toFixed(1) + ', ' + s[7].toFixed(1) + ', ' + s[8].toFixed(1);
-      document.getElementById('sideLight').textContent =
-        s[9].toFixed(2) + ', ' + s[10].toFixed(2) + ', ' + s[11].toFixed(2);
-      document.getElementById('statusTris').textContent = fmt(tris) + ' tris';
-      if (name) {
-        document.getElementById('sceneName').textContent = name.toUpperCase();
-        document.getElementById('hudName').textContent = name.toUpperCase();
-      }
-      document.getElementById('hubSubline').textContent = ready ? '1 scene ready // last opened now' : 'loading the scene…';
-    }
+    if (!statsPushed && s.length >= 12) applyStats(s, name);
   }
 
   // A read that lands while the engine is mid-frame can throw; that is not the
@@ -499,6 +505,25 @@
   document.getElementById('hudHint').textContent = touchDevice
     ? 'one finger looks · two fingers drive · tap HUB to leave'
     : 'WASD move · drag to look · shift to sprint · R to recenter';
+
+
+  // The engine pushes these every frame. Reading them from JavaScript asks the
+  // module a question while Asyncify has it suspended between frames, and WebKit
+  // answers nothing: that was the HUD full of dashes over a scene that was
+  // drawing fine. Redrawn at most five times a second; the numbers are for a
+  // person, not a profiler.
+  var statsPushed = false;
+  var lastStatsDraw = 0;
+  window.nawahStats = function(pushed){
+    statsPushed = true;
+    var now = Date.now();
+    if (now - lastStatsDraw < 200) return;
+    lastStatsDraw = now;
+    applyStats([pushed.fps, pushed.loadMs, pushed.triangles, pushed.draws,
+                pushed.vertices, pushed.textures,
+                pushed.camera[0], pushed.camera[1], pushed.camera[2],
+                pushed.sun[0], pushed.sun[1], pushed.sun[2]], pushed.scene || '');
+  };
 
   // The watchdog. A page that has not even loaded the engine module after 25
   // seconds is not slow, it is broken, and the spinner is lying. Forty-five
