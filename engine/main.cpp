@@ -249,7 +249,10 @@ int RunEngine(nawah::Platform& platform) {
     // does not move, and a pane that reflects the street it stands in is the
     // difference between glass and a pale panel. Shopfront height, mid-block,
     // where the shops the camera passes actually are.
-    {
+    // NAWAH_PROBE=0 skips the capture, for measuring what the cube costs. A
+    // frame rendered that way has no street in its glass and is not a frame to
+    // look at, only a number.
+    if (const char* probe = std::getenv("NAWAH_PROBE"); probe == nullptr || std::atoi(probe) != 0) {
         nawah::Vec3 probeOrigin(0.0f, 2.10f, 30.0f);
         renderer.RenderProbe(models, probeOrigin, scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);
     }

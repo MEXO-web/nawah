@@ -1,4 +1,5 @@
 #include "Texture.h"
+#include <cstdlib>
 
 #include <map>
 #include <memory>
@@ -12,6 +13,38 @@
 #include "../third_party/stb_image.h"
 
 namespace nawah {
+// City textures are seen at a grazing angle from above, and a plain mip chain
+// answers that by collapsing to the average of the whole map: a pavement that is
+// detailed at your feet is a flat wash three metres out. Anisotropic filtering is
+// the sampler taking more than one sample along the direction the surface is
+// foreshortened in, and it is the difference between a street with a surface and
+// a street with a colour.
+#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
+#endif
+
+static float MaxAnisotropy() {
+    static float cached = -1.0f;
+    if (cached >= 0.0f) return cached;
+    cached = 1.0f;
+    if (const char* requested = std::getenv("NAWAH_ANISO")) {
+        const int asked = std::atoi(requested);
+        if (asked >= 1 && asked <= 16) {
+            cached = static_cast<float>(asked);
+            return cached;
+        }
+    }
+    while (glGetError() != GL_NO_ERROR) { }
+    GLfloat value = 1.0f;
+    glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &value);
+    if (glGetError() == GL_NO_ERROR && value > 1.0f) {
+        cached = value > 8.0f ? 8.0f : value;
+    }
+    return cached;
+}
+
+
 
 namespace {
 
@@ -83,6 +116,8 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    const float anisotropy = MaxAnisotropy();
+    if (anisotropy > 1.0f) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, anisotropy);
     glBindTexture(GL_TEXTURE_2D, 0);
 
     stbi_image_free(pixels);

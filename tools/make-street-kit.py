@@ -287,11 +287,15 @@ def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     concrete = piece.material("concrete", "concrete", roughness=0.9)
     # The photographed concrete is warm; American sidewalk concrete is a cool
     # grey, so the tint pulls the hue back towards blue-grey.
-    top = piece.material("pavement-top", "concrete", colour=[0.40, 0.50, 0.62, 1.0], roughness=0.88)
+    # Painted rather than photographed: see tools/make-pavement-texture.py. The
+    # photographed concrete is a flat field with a grid on it, and the pavement is
+    # the largest surface in every frame of this street.
+    top = piece.material("pavement-top", None, colour=[0.30, 0.325, 0.355, 1.0], roughness=0.90,
+                         image="tex/pavement.png")
     kerb = piece.material("kerb-stone", "concrete", colour=[0.66, 0.66, 0.64, 1.0], roughness=0.62)
     # A scored joint is a groove, so it is near-black: at this sun intensity a
     # mid grey reads as a light line, which looks drawn rather than cut.
-    joint = piece.material("pavement-joint", None, colour=[0.035, 0.035, 0.038, 1.0], roughness=0.95)
+    joint = piece.material("pavement-joint", None, colour=[0.085, 0.085, 0.090, 1.0], roughness=0.95)
     z0, z1 = -length * 0.5, length * 0.5
     kerb_width = 0.16
     # Origin at the road edge: the kerb face is the step at x = 0.
@@ -302,17 +306,15 @@ def kerb_pavement(length=PIECE_LENGTH, name="kerb-pavement-20.glb"):
     # tiling starts at the same origin as the joints, that edge falls inside the
     # scored groove rather than beside it, which is why the two never fight.
     piece.box((kerb_width, 0.0, z0), (PAVEMENT_WIDTH - kerb_width, KERB_HEIGHT, z1), concrete,
-              top_material=top, uv_scale=1.5)
+              top_material=top, uv_scale=TILE_METRES)
     piece.box((0.0, 0.0, z0), (kerb_width, KERB_HEIGHT + 0.005, z1), kerb, top_material=kerb, uv_scale=1.0)
-    y = KERB_HEIGHT + 0.006
-    half = 0.04
-    z = z0
-    while z <= z1 - 0.75:
-        piece.quad([(kerb_width, y, z - half), (PAVEMENT_WIDTH, y, z - half),
-                    (PAVEMENT_WIDTH, y, z + half), (kerb_width, y, z + half)], TILE_METRES, joint)
-        z += 1.5
-    piece.quad([(1.20, y, z0), (1.20 + half * 2.0, y, z0),
-                (1.20 + half * 2.0, y, z1), (1.20, y, z1)], TILE_METRES, joint)
+    # No scored joints as geometry any more. They were laid as strips of a
+    # near-black material, which under this sun renders *lighter* than the
+    # pavement beside them - 0.085 albedo still comes back brighter than a 0.30
+    # tint on a concrete map - so for as long as they existed the pavement read
+    # as a pale table top with a grid drawn on it. The joints are in the
+    # texture now, at the same metre rhythm, and a groove in a texture is a
+    # groove.
     return piece.save(os.path.join(OUT_DIR, name))
 
 

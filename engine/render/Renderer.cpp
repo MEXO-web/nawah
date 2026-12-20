@@ -1,6 +1,18 @@
 #include "Renderer.h"
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+
+// A knob for the things that cost memory, so the cost of each one can be
+// measured instead of argued about. Every one of these is a build-time default
+// in production; the environment only exists so a number can be attributed.
+static int EnvInt(const char* name, int fallback, int low, int high) {
+    const char* value = std::getenv(name);
+    if (value == nullptr || *value == '\0') return fallback;
+    const int parsed = std::atoi(value);
+    if (parsed < low || parsed > high) return fallback;
+    return parsed;
+}
 
 namespace nawah {
 
@@ -546,7 +558,7 @@ bool Renderer::Init() {
         std::fprintf(stderr, "renderer: shadow shader build failed\n");
         return false;
     }
-    if (!InitShadowMap(4096)) {
+    if (!InitShadowMap(EnvInt("NAWAH_SHADOW", 4096, 256, 8192))) {
         std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
     }
@@ -1175,7 +1187,7 @@ bool Renderer::InitProbe(int size) {
 void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin, const DirectionalLight& light,
                            const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
     if (!ready_) return;
-    if (probeTexture_ == 0 && !InitProbe(256)) return;
+    if (probeTexture_ == 0 && !InitProbe(EnvInt("NAWAH_PROBE", 256, 8, 1024))) return;
 
     GLint previousFramebuffer = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
