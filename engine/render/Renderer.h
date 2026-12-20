@@ -118,6 +118,13 @@ public:
     // How much of the ambient light the occlusion term is allowed to remove.
     void SetAmbientOcclusion(float strength) { aoStrength_ = strength < 0.0f ? 0.0f : (strength > 1.0f ? 1.0f : strength); }
 
+    // Ambient occlusion is a function of the camera and of where the geometry is,
+    // and nothing else. A host that moves a node says so here; a host that moves
+    // the camera is caught by the key. Everything else is a reuse.
+    void BumpGeometryGeneration() { ++geometryGeneration_; }
+    int AmbientOcclusionRebuilds() const { return aoRebuilds_; }
+    int AmbientOcclusionReuses() const { return aoReuses_; }
+
 private:
     bool InitShadowMap(int size);
     // Ambient occlusion from the depth buffer. A surface that cannot see much
@@ -153,6 +160,24 @@ private:
     GLuint aoTexture_ = 0;
     int aoWidth_ = 0;
     int aoHeight_ = 0;
+
+    // The key the cached occlusion buffer was built from. The transform
+    // generation is the part that makes this correct rather than hopeful: a node
+    // that moves without the camera moving still has to rebuild.
+    struct AmbientOcclusionKey {
+        float viewProjection[16] = {0.0f};
+        float eye[3] = {0.0f, 0.0f, 0.0f};
+        int width = 0;
+        int height = 0;
+        unsigned long long generation = 0;
+        bool operator==(const AmbientOcclusionKey& other) const;
+    };
+    AmbientOcclusionKey aoKey_;
+    bool aoKeyValid_ = false;
+    unsigned long long geometryGeneration_ = 0;
+    int aoRebuilds_ = 0;
+    int aoReuses_ = 0;
+    bool aoReuseReported_ = false;
     bool aoReady_ = false;
     float aoStrength_ = 0.85f;
     GLuint probeFramebuffer_;

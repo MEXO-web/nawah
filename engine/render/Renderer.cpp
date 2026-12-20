@@ -750,6 +750,18 @@ bool Renderer::InitAmbientOcclusion(int width, int height) {
     return complete;
 }
 
+bool Renderer::AmbientOcclusionKey::operator==(const AmbientOcclusionKey& other) const {
+    if (width != other.width || height != other.height) return false;
+    if (generation != other.generation) return false;
+    for (int i = 0; i < 16; ++i) {
+        if (viewProjection[i] != other.viewProjection[i]) return false;
+    }
+    for (int i = 0; i < 3; ++i) {
+        if (eye[i] != other.eye[i]) return false;
+    }
+    return true;
+}
+
 void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
                                      const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
     // Half the frame's resolution, which is where a soft term belongs: at full
@@ -760,7 +772,35 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
     if (wantedWidth <= 0 || wantedHeight <= 0) return;
     if (!aoReady_ || aoWidth_ != wantedWidth || aoHeight_ != wantedHeight) {
         if (!InitAmbientOcclusion(wantedWidth, wantedHeight)) return;
+        aoKeyValid_ = false;
     }
+
+    // Rebuild only when the camera, the viewport or the geometry has changed.
+    // Everything the pass reads is in this key; anything not in it would be a
+    // stale buffer, so nothing gets added to the pass without being in the key.
+    AmbientOcclusionKey key;
+    for (int i = 0; i < 16; ++i) key.viewProjection[i] = viewProjection.m[i];
+    key.eye[0] = eye.x;
+    key.eye[1] = eye.y;
+    key.eye[2] = eye.z;
+    key.width = aoWidth_;
+    key.height = aoHeight_;
+    key.generation = geometryGeneration_;
+    if (aoKeyValid_ && aoKey_ == key) {
+        ++aoReuses_;
+        if (!aoReuseReported_) {
+            aoReuseReported_ = true;
+            std::fprintf(stderr, "nawah: ambient occlusion reused (%d rebuild(s), %d reuse(s) so far)\n",
+                         aoRebuilds_, aoReuses_);
+        }
+        return;
+    }
+    aoKey_ = key;
+    aoKeyValid_ = true;
+    aoReuseReported_ = false;
+    ++aoRebuilds_;
+    std::fprintf(stderr, "nawah: ambient occlusion rebuilt (#%d): %dx%d, generation %llu\n",
+                 aoRebuilds_, aoWidth_, aoHeight_, geometryGeneration_);
 
     GLint previousFramebuffer = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);

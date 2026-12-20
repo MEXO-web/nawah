@@ -59,6 +59,10 @@ struct SceneNode {
 std::vector<SceneNode> g_nodes;
 std::string g_nodeError;
 
+// Declared before the node helpers use it; defined with the rest of the page's
+// state further down.
+nawah::Renderer* g_renderer;
+
 nawah::Vec3 g_boundsMin(0.0f, 0.0f, 0.0f);
 nawah::Vec3 g_boundsMax(0.0f, 0.0f, 0.0f);
 bool g_haveBounds = false;
@@ -75,6 +79,8 @@ void RebuildNodeMatrix(SceneNode& node) {
                   nawah::Mat4::RotationY(node.placement.rotationYDegrees * 3.14159265358979323846f / 180.0f) *
                   nawah::Mat4::Scale(nawah::Vec3(node.placement.scale, node.placement.scale, node.placement.scale));
     node.model->SetPlacement(node.matrix);
+    // Occlusion is baked against the geometry's position, so a move invalidates it.
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
 }
 
 // The shadow volume is fitted to the placed bounds, so a piece that moves has to
@@ -207,7 +213,6 @@ bool LoadExternalFile(void* user, const char* path, std::vector<unsigned char>* 
 
 // The Hub page asks the engine what it is doing. These pointers are set once the
 // engine is up; until then the page sees "not ready".
-nawah::Renderer* g_renderer = nullptr;
 nawah::Scene* g_scene = nullptr;
 nawah::Model* g_model = nullptr;
 bool g_ready = false;
