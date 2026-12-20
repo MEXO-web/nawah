@@ -1,8 +1,8 @@
 # Asset Licenses
 
-This library contains 1,108 curated entries and 1,146 unique payload files (135,488,757 bytes, about 129.21 MiB). The manifest records each entry's category, format, size, source, author, license evidence, payload path, and SHA-256. Shared texture dependencies are listed once and referenced by path. Deliberate exclusions and the reasons for them are recorded in [`Assets/Library/SKIPPED.md`](Assets/Library/SKIPPED.md).
+The library currently contains 1,131 curated entries and 1,278 unique payload files (1,035,825,742 bytes, about 987.84 MiB). License counts: CC0 1,131; CC-BY 0. The manifest records each item's source, author, license evidence, map/model files, size, and SHA-256. Shared dependencies are listed once and referenced by path.
 
-All included assets are under Creative Commons Zero (CC0) 1.0 Universal. The exact per-item source and evidence are in [`Assets/Library/manifest.json`](Assets/Library/manifest.json). The downloaded Kenney `License.txt` files state CC0 and link to CC0 1.0 Universal. The official pack pages also identify the selected packs as CC0. Kenney says credit is optional.
+All included assets are under CC0 1.0 Universal. Exact per-item sources and evidence are in [`Assets/Library/manifest.json`](Assets/Library/manifest.json). No CC-BY assets are included.
 
 ## CC0 1.0 Universal
 
@@ -17,6 +17,11 @@ Source license: https://polyhaven.com/license
 - Modern Evening Street
 - Urban Street 01
 - Urban Street 02
+- Pavement 01 (4K PBR maps)
+- Stone Pavers (4K PBR maps)
+- Bark Brown 01 (2K bark maps)
+- Tree Small 02, Island Tree 02, and Pachira Aquatica 01, with separately listed leaf/branch/bark material map sets
+- Grass Medium 01 model and its PBR maps
 
 ### ambientCG
 
@@ -33,6 +38,9 @@ Source license: https://docs.ambientcg.com/license/
 - Plaster 001
 - Foam 003
 - Ground 083
+- Grass 004 and Grass 005
+- Ground 048, Ground 054, and Ground 080
+- Gravel 042 and Gravel 043
 
 ### Kenney
 

@@ -1,10 +1,10 @@
 {
   "library": "Nawah CC0 Asset Library",
   "generated_at": "2026-12-20",
-  "item_count": 1108,
-  "file_count": 1146,
-  "total_size_bytes": 135488757,
-  "total_size_mib": 129.21,
+  "item_count": 1131,
+  "file_count": 1278,
+  "total_size_bytes": 1035825742,
+  "total_size_mib": 987.84,
   "size_scope": "Sum of unique listed asset files; shared dependency files are listed once and referenced by path. Metadata files are excluded.",
   "items": [
     {
@@ -28727,6 +28727,1459 @@
           "sha256": "151d1556b762768433ed9610589650ae8110cac2ed99a3fe1e4da53e1335be23"
         }
       ]
+    },
+    {
+      "name": "Grass Medium 01",
+      "asset_id": "grass_medium_01",
+      "kind": "model",
+      "subkind": "Grass",
+      "format": "Poly Haven GLTF model with 2K texture dependencies",
+      "size_bytes": 1033742,
+      "source_url": "https://polyhaven.com/a/grass_medium_01",
+      "author": "Rob Tuytel (Photography); Rico Cilliers (Modeling)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 1606633,
+      "lods_available": true,
+      "files": [
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/grass_medium_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 1006632,
+          "sha256": "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/grass_medium_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 27110,
+          "sha256": "aed63929a83fb694e6884e3a5c0fdb962ab8cf9153830247c8201a482ff02664"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/Grass/grass_medium_01/grass_medium_01.bin",
+        "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_arm_2k.jpg",
+        "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_diff_2k.jpg",
+        "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_nor_gl_2k.jpg"
+      ],
+      "notes": "Green photographed/scan-based vegetation model from Poly Haven. Separate leaf, bark/branch, and base material map sets are listed as texture items. Source API reports mesh polycount and LOD availability.",
+      "category": "vegetation"
+    },
+    {
+      "name": "Island Tree 02",
+      "asset_id": "island_tree_02",
+      "kind": "model",
+      "subkind": "Trees",
+      "format": "Poly Haven GLTF model with 2K texture dependencies",
+      "size_bytes": 40695121,
+      "source_url": "https://polyhaven.com/a/island_tree_02",
+      "author": "Rob Tuytel (scanning, processing); Rico Cilliers (cleanup, processing)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 1762064,
+      "lods_available": true,
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/island_tree_02.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 40686576,
+          "sha256": "427d69ccc1ea12d1fb9c6af89691563b4a097f39a6f34c15be6e45ef5e5fd4ce"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/island_tree_02_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 8545,
+          "sha256": "134b85d69f89fa6ad84555999ea02ae28ddf4713d4672e18e03d5917fd43ae62"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/Trees/island_tree_02/island_tree_02.bin",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_arm_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_arm_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_diff_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_nor_gl_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_diff_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_arm_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_diff_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_nor_gl_2k.jpg",
+        "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_nor_gl_2k.jpg"
+      ],
+      "notes": "Green photographed/scan-based vegetation model from Poly Haven. Separate leaf, bark/branch, and base material map sets are listed as texture items. Source API reports mesh polycount and LOD availability.",
+      "category": "vegetation"
+    },
+    {
+      "name": "Pachira Aquatica 01",
+      "asset_id": "pachira_aquatica_01",
+      "kind": "model",
+      "subkind": "Trees",
+      "format": "Poly Haven GLTF model with 2K texture dependencies",
+      "size_bytes": 2050518,
+      "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
+      "author": "Rob Tuytel (scanning); Rico Cilliers (modeling)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 76914,
+      "lods_available": false,
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/pachira_aquatica_01.bin",
+          "format": "glTF binary buffer",
+          "map": null,
+          "size_bytes": 2036788,
+          "sha256": "a803777635a4744cc304bd936806242d8875430cc588295c9fa2792a64747c8e"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/pachira_aquatica_01_2k.gltf",
+          "format": "GLTF",
+          "map": null,
+          "size_bytes": 13730,
+          "sha256": "2d42515bb30ecbeeebf19049ff7c7c702d9cd1996ad9b60df1ad40de1a725a29"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/Trees/pachira_aquatica_01/pachira_aquatica_01.bin",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_arm_2k.jpg",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_diff_2k.jpg",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_nor_gl_2k.jpg",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_arm_2k.jpg",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_diff_2k.jpg",
+        "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_nor_gl_2k.jpg"
+      ],
+      "notes": "Green photographed/scan-based vegetation model from Poly Haven. Separate leaf, bark/branch, and base material map sets are listed as texture items. Source API reports mesh polycount and LOD availability.",
+      "category": "vegetation"
+    },
+    {
+      "name": "Tree Small 02",
+      "asset_id": "tree_small_02",
+      "kind": "model",
+      "subkind": "Trees",
+      "format": "Poly Haven FBX model with 2K texture dependencies",
+      "size_bytes": 75484924,
+      "source_url": "https://polyhaven.com/a/tree_small_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "polycount": 4652585,
+      "lods_available": true,
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/tree_small_02_2k.fbx",
+          "format": "FBX",
+          "map": null,
+          "size_bytes": 75484924,
+          "sha256": "36c41b0ca3845a5aa937fa60fb6340fbc868bb2640f828f6f12aeee907cbd34d"
+        }
+      ],
+      "dependencies": [
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_diff_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_nor_gl_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_rough_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_diff_2k.jpg",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_alpha_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_diff_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_nor_gl_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_rough_2k.png",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_nor_gl_2k.exr",
+        "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_rough_2k.exr"
+      ],
+      "notes": "Green photographed/scan-based vegetation model from Poly Haven. Separate leaf, bark/branch, and base material map sets are listed as texture items. Source API reports mesh polycount and LOD availability.",
+      "category": "vegetation"
+    },
+    {
+      "name": "Bark Brown 01",
+      "asset_id": "bark_brown_01",
+      "kind": "texture",
+      "subkind": "Bark",
+      "format": "2K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 18627154,
+      "source_url": "https://polyhaven.com/a/bark_brown_01",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "2K PBR map set; PNG NormalGL and JPG color/roughness/other maps when available. Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2087917,
+          "sha256": "981f77a874306cc1a1605163412df0a6e34bb91b4afebd274b3edee9daa32fd7"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 845786,
+          "sha256": "5051cdadb7e924f3ed82baa79919cb44e50ca63d9c0862edae1c82efacc55af7"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_bump_2k.jpg",
+          "format": "JPG",
+          "map": "Bump",
+          "size_bytes": 2022061,
+          "sha256": "867c902591bbf0f14a60c402b89575329844c1c95f6b4f516c84fdc53a455168"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2667267,
+          "sha256": "0cdd066f34d357fdbf7eb99159e668a6dc346bb7fd093a9e27058eb827d09b9a"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 561899,
+          "sha256": "49544aeff3394c581cf45c2fd4ab068ced33f24bb89a0a9578d8cb7befeba2d1"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 8953179,
+          "sha256": "c5d2c162ee3e30a36dfb717fde6703e0202ab9c49fbfe205da521a48d7a5a595"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 812553,
+          "sha256": "8ce13f1be85940fcb9a3dc78afd1529755c6aec6b52e683656bffa92820887d8"
+        },
+        {
+          "path": "Textures/Bark/PolyHaven/bark_brown_01/bark_brown_01_spec_2k.jpg",
+          "format": "JPG",
+          "map": "Specular",
+          "size_bytes": 676492,
+          "sha256": "52d920034368ec82d749ea7243fcf860b5593d1010b7baeb7bb40cc0ce0b4b2c"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Pachira Aquatica 01 Bark",
+      "asset_id": "pachira_aquatica_01_bark_maps",
+      "kind": "texture",
+      "subkind": "Bark",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 20647750,
+      "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
+      "author": "Rob Tuytel (scanning); Rico Cilliers (modeling)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 1256994,
+          "sha256": "16ab7bc0129d3a783586f2b30442dbf20a99f4325e16a4d43c744ce8127a2e59"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1826058,
+          "sha256": "74d02f755dcfd87993d236163adb76146088526a2a984be379767cdfce57cda6"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1928932,
+          "sha256": "00edc71207687a8fb1985e5f8f99309ff7e6b2c7a18819949037120126d94223"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2541964,
+          "sha256": "e4d6ebea2b74ed81ea4feed71a1ead8e0a7955c44d76d03ffcc45bf09e2b1a16"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 11940638,
+          "sha256": "6cebb2532694fd90b29cc15f13ff7abd1db9cf9c725c279d002b8c4a509d9c8a"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_bark_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1153164,
+          "sha256": "610ecaeaca53356e2b947f5564d00727acb672b5ceccbedcc18f7dd1601b0fe8"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Grass Medium 01 Base material",
+      "asset_id": "grass_medium_01_base_maps",
+      "kind": "texture",
+      "subkind": "Base material",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 25446842,
+      "source_url": "https://polyhaven.com/a/grass_medium_01",
+      "author": "Rob Tuytel (Photography); Rico Cilliers (Modeling)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_alpha_2k.png",
+          "format": "PNG",
+          "map": "Alpha",
+          "size_bytes": 1580653,
+          "sha256": "4af2c3d5ebf167764ad3746f8c925dc4fbe28f0df023656599123cb593b793dd"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 764499,
+          "sha256": "8f887abcbf8322dc7d20f6f9231a509235abf09e51dc0b50a4e4b799d39f513c"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2256355,
+          "sha256": "7b593b1c470c1817b937bb3ca00da7e4b27ca00120e98b06b43bb3a7d5810aa1"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1166527,
+          "sha256": "f768aa68daf14f37a92dd96621628a5252b169f4d94b4d1cc830d62cd3ac9e68"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_dry_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1244034,
+          "sha256": "aeba848cab13028d29a19867f76c7446d3c2a408bb45db38efac1ffca8b8a452"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 3530394,
+          "sha256": "245349ce6d1910b3b7474da6013452a5be993f9058be78e17171a0866a6889e9"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 13080458,
+          "sha256": "39ff5c78e0043ea847cf2b860652e7b9a7bbe89cdc01e85d3089781ca83fdb56"
+        },
+        {
+          "path": "Models/PolyHaven/Grass/grass_medium_01/textures/grass_medium_01_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1823922,
+          "sha256": "023c0ad73545f34427578f6b7c34ec731810674cbc12048e11904b7937c39641"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Island Tree 02 Base material",
+      "asset_id": "island_tree_02_base_maps",
+      "kind": "texture",
+      "subkind": "Base material",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 32974362,
+      "source_url": "https://polyhaven.com/a/island_tree_02",
+      "author": "Rob Tuytel (scanning, processing); Rico Cilliers (cleanup, processing)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2020721,
+          "sha256": "17e93509709720db1cfe6d1ebcabf9443526e434e40fe00c3726138f5d7f7d2a"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2347246,
+          "sha256": "89e20810f614231578314846acff92821249f4124f4aa6e2f630df45d7acb6b2"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 2684467,
+          "sha256": "2ca2706adc5bde6bc46fa4a4680041a1797cf6684a31629259559935a97e0057"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 866600,
+          "sha256": "9616852f670592eeb2130645da75550d6a47b7bfb7c54fdc7aeeb987338e89ab"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 4339456,
+          "sha256": "3b088058cd9c8759f1ee223fad90f860257f574ae2ba7401cd4982c687b853cf"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 19273040,
+          "sha256": "383a528ad834ff407f91852687cf8451a8b599753cc885763eae8c1e11a94bb8"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1442832,
+          "sha256": "82744143eb7bf08038ae6342799d0374a6d3d39fc43e3158a566ca4ee54f0ab0"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Tree Small 02 Base material",
+      "asset_id": "tree_small_02_base_maps",
+      "kind": "texture",
+      "subkind": "Base material",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 43532307,
+      "source_url": "https://polyhaven.com/a/tree_small_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2367660,
+          "sha256": "c5ed0ced1b846638de0be313b0e1a755c57f0f7507105990abfb8a13fc1837a7"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2586815,
+          "sha256": "e96b4e84e9786b982d01562e0d249f6e58db1b656dd511db7c034d6ed60b1c92"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 3170612,
+          "sha256": "4ab3210b6ec6bb1181145500bca71d1c1f81ead6baaa8600f5979c2cec50c6a4"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 690348,
+          "sha256": "f7bce2b4f4d195231b294d63b318802a87254d3bcccb013a68c31a03a85c12c9"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_nor_gl_2k.exr",
+          "format": "EXR",
+          "map": "NormalGL",
+          "size_bytes": 9058409,
+          "sha256": "2cba0db5ecc512414822d21f508a7d9df05716e28cec3e185c694ff6e36fd6ce"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 20264458,
+          "sha256": "ba21dd1a2b293672ec492ec51966c1551f278f0218a0d6eedb28a8e6d0ed065a"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_rough_2k.exr",
+          "format": "EXR",
+          "map": "Roughness",
+          "size_bytes": 3573742,
+          "sha256": "486cda88e05f1fa0d63a49122b016287d61683921cf60fa465dd0bd53114b092"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1820263,
+          "sha256": "29f682cddd9bbcad6424cf42fe08901d470d20cb97e951e7530310c0507da941"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Island Tree 02 Branches",
+      "asset_id": "island_tree_02_branches_maps",
+      "kind": "texture",
+      "subkind": "Branches",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 28990367,
+      "source_url": "https://polyhaven.com/a/island_tree_02",
+      "author": "Rob Tuytel (scanning, processing); Rico Cilliers (cleanup, processing)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 1428292,
+          "sha256": "34f298bbe021e9b15d8115fee9b4555dcdb92e69efb04d767b8d7e00783acb4f"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1523257,
+          "sha256": "a39d8291ba54adf1ca42f15abe2f622d0ac59fb13c87087a0fabc755b91dfee8"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1476655,
+          "sha256": "52cb2c660983836249e3f31ad286ca1bab8033e93070569b23e1867e3ae70b4d"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 660046,
+          "sha256": "972840eda4f8135a3e66f06b7f370042773655f028901298ce7e6270f0f20b63"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 2437750,
+          "sha256": "e4cac77b4f35ad47ba4fcdb9061f91acf3318d9889dd259cb5e6e132b0ab60c7"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 20594936,
+          "sha256": "2ee3ff83fdf8f01cd9d26d5c4665b866bf69f2557e02582577f23d6d007f9c78"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_branches_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 869431,
+          "sha256": "8d7ae974958449b110be53118d64f62ea8a03cb028bb322442180a4969b48c1f"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Tree Small 02 Branches",
+      "asset_id": "tree_small_02_branches_maps",
+      "kind": "texture",
+      "subkind": "Branches",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 23843543,
+      "source_url": "https://polyhaven.com/a/tree_small_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 863008,
+          "sha256": "2c391ace84738594fdc7f2ae8dfcf047c9fda37ad6f7c4a2e244a9d2dd381d85"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1147503,
+          "sha256": "82da928cc4e8a45c559f6abe8053227c7ae6cc14eb8d026a30c203aedd087042"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1425692,
+          "sha256": "9032de9e063ee7e3763a6b10d19d89302f5776e85a966b6dd1c3a5634b2a80e1"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_diff_2k.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 2714537,
+          "sha256": "553d0cdbc12b63be3bd85756713f95bec5cdf8cc57dae74d3f19d8df13ac126c"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 411776,
+          "sha256": "e875d411dfb635e0ee50a5f87507308f6e103d6bb658296bf79e095e8963f6d0"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 15596069,
+          "sha256": "a8aa5f945a5977d82111f1f397a525acb8103d108d86bf09087be4d7d1f976d6"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 849041,
+          "sha256": "c94c2aa70720af2fa45c1c4d8255cf6afd21474b6ce760486cc8b646a6ccad22"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_branch_rough_2k.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 835917,
+          "sha256": "2acfc7ebd7269e65917d0535c463bcf4adf44627b3c34f528e2b1623cb2a5b9c"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Grass 004",
+      "asset_id": "Grass004",
+      "kind": "texture",
+      "subkind": "Grass",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 42480130,
+      "source_url": "https://ambientcg.com/a/Grass004",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Dense, lush green grass ground texture; ambientCG tags it as grass/lawn for garden and park use. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Grass/Grass004/Grass004_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 3659925,
+          "sha256": "0f9180993db4c7b9479ad2a4b65763d90e8668fb7e800baff68cac1883a9dff5"
+        },
+        {
+          "path": "Textures/Grass/Grass004/Grass004_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 7644307,
+          "sha256": "735b141c8f1972e70a45879424f1238fea9f887324173097785f4ac36e67e9a3"
+        },
+        {
+          "path": "Textures/Grass/Grass004/Grass004_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3491166,
+          "sha256": "7b3f8f545fad85bd980330dc29bb59fc5c76ea3099fb1ef2a29fb1d916f602c9"
+        },
+        {
+          "path": "Textures/Grass/Grass004/Grass004_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 3413801,
+          "sha256": "c449fdf1e779eb7be5a19c1d58ee28cc155ed0523a141b151f3cbc843c4ae2e3"
+        },
+        {
+          "path": "Textures/Grass/Grass004/Grass004_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 24270931,
+          "sha256": "eced620e7a8ff851951d7972169c19fd2a4cedfc6ed094691236cbbeb27e9e4b"
+        }
+      ],
+      "source_tags": [
+        "004",
+        "4",
+        "dense",
+        "garden",
+        "grass",
+        "grass004",
+        "green",
+        "ground",
+        "lawn",
+        "lush",
+        "natural",
+        "park",
+        "short",
+        "soft",
+        "suburban"
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Grass 005",
+      "asset_id": "Grass005",
+      "kind": "texture",
+      "subkind": "Grass",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 42805911,
+      "source_url": "https://ambientcg.com/a/Grass005",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Short green lawn texture; ambientCG tags it as clean grass/lawn. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Grass/Grass005/Grass005_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 4167608,
+          "sha256": "cfb633134b164b376c9cbbd06774c6465570e3f156caa8ece080104ac00c7d09"
+        },
+        {
+          "path": "Textures/Grass/Grass005/Grass005_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 7710363,
+          "sha256": "2acdf15d09e790a114743f21bc0332a86e386cb77c54507323d626f67f0f2e10"
+        },
+        {
+          "path": "Textures/Grass/Grass005/Grass005_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3275876,
+          "sha256": "b58d794d468457cc0e57539fde2bb55905e85d1af3fd692afc0fb064d870937e"
+        },
+        {
+          "path": "Textures/Grass/Grass005/Grass005_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 3473702,
+          "sha256": "20c302c4cf059d6676d83528ae7cbf62ca35944e691dc6377a164ce9c31c8e67"
+        },
+        {
+          "path": "Textures/Grass/Grass005/Grass005_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 24178362,
+          "sha256": "64364bc8b3cec8c35a7f1c835e4158cbc32c2cf5dad59c06efa702012ac4911d"
+        }
+      ],
+      "source_tags": [
+        "5",
+        "clean",
+        "grass",
+        "green",
+        "lawn",
+        "short"
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Gravel 042",
+      "asset_id": "Gravel042",
+      "kind": "texture",
+      "subkind": "Shore",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 38933028,
+      "source_url": "https://ambientcg.com/a/Gravel042",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Shoreline gravel with pebbles and stones, identified by ambientCG with shore and pebble tags. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Shore/Gravel042/Gravel042_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 3643845,
+          "sha256": "e69f162c02d1d221194c98a5c9813b7a9e23612815b1426f709b0d8cc157ae16"
+        },
+        {
+          "path": "Textures/Shore/Gravel042/Gravel042_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 6944746,
+          "sha256": "17fe737d7b7cd60504e47bf471f6efb4bba5af066af95a684640337df2d48e1c"
+        },
+        {
+          "path": "Textures/Shore/Gravel042/Gravel042_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 2376595,
+          "sha256": "75b3e65a530fd4225f43644574a02c7f7725d61bd85556f1332c75a93574e47e"
+        },
+        {
+          "path": "Textures/Shore/Gravel042/Gravel042_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 2791074,
+          "sha256": "ce90114d63b041a70abe3a6e8a52a442343e03edad7a4a4e89a1f8b6561679bc"
+        },
+        {
+          "path": "Textures/Shore/Gravel042/Gravel042_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 23176768,
+          "sha256": "0c3d4c85fb0d644509efa8aaeac128a5d3082f96ffc6f1529489ff35361f8b51"
+        }
+      ],
+      "source_tags": [
+        "42",
+        "gravel",
+        "ground",
+        "leaves",
+        "pebbles",
+        "shore",
+        "stone",
+        "stones"
+      ],
+      "category": "terrain"
+    },
+    {
+      "name": "Gravel 043",
+      "asset_id": "Gravel043",
+      "kind": "texture",
+      "subkind": "Gravel",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 41886718,
+      "source_url": "https://ambientcg.com/a/Gravel043",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Fine-grained gray gravel/pathway texture, identified by ambientCG as gravel and stone. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Gravel/Gravel043/Gravel043_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 3435195,
+          "sha256": "70a892b8160a98002ef9e2b4e082fdc052855283b48c56b70da0d24e69419c16"
+        },
+        {
+          "path": "Textures/Gravel/Gravel043/Gravel043_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 6268542,
+          "sha256": "7b61c074212ffc50949787223fb08849c4474097652b20ea6161807ffbf538fa"
+        },
+        {
+          "path": "Textures/Gravel/Gravel043/Gravel043_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 2475724,
+          "sha256": "5007401d8853eff8eeb532a3e154416993779d2cf7d0c338c27e7ef80b4534ad"
+        },
+        {
+          "path": "Textures/Gravel/Gravel043/Gravel043_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 3085421,
+          "sha256": "de7dc15aebb77a83b70febab1e21366fe84b381b3a3ce99068aba7f8491e71b7"
+        },
+        {
+          "path": "Textures/Gravel/Gravel043/Gravel043_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 26621836,
+          "sha256": "9bc7abb51b7505d4466e3f3de76af731c6a772d9a584bb11a827f4b1fd0023c3"
+        }
+      ],
+      "source_tags": [
+        "043",
+        "43",
+        "fine",
+        "grained",
+        "granular",
+        "gravel",
+        "gravel043",
+        "gray",
+        "ground",
+        "industrial",
+        "natural",
+        "pathway",
+        "rough",
+        "stone"
+      ],
+      "category": "terrain"
+    },
+    {
+      "name": "Ground 048",
+      "asset_id": "Ground048",
+      "kind": "texture",
+      "subkind": "Soil",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 41276603,
+      "source_url": "https://ambientcg.com/a/Ground048",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Brown soil and dirt ground texture, identified by ambientCG as soil. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Soil/Ground048/Ground048_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 3482177,
+          "sha256": "d98b5639dbfa583ec17c4572a22d7a01d606c8219749bab85c77fd11defd8bee"
+        },
+        {
+          "path": "Textures/Soil/Ground048/Ground048_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 8557668,
+          "sha256": "318d8a406a954234f9e8715d74913fcab39d5f736f0a85c18d25b6d437c1a0d1"
+        },
+        {
+          "path": "Textures/Soil/Ground048/Ground048_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 2270498,
+          "sha256": "49a6f9a05074963f579c2045c2c755468a2bc3c7af818fdd841add8acb3a20bc"
+        },
+        {
+          "path": "Textures/Soil/Ground048/Ground048_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 2649482,
+          "sha256": "f4703745b49ca4f6561a38f4fbd64b546c773e3e381f6465827359a7dc486030"
+        },
+        {
+          "path": "Textures/Soil/Ground048/Ground048_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 24316778,
+          "sha256": "7a9462cdbf420dbf61b5610b942c9207702a91ea4f89e968160846cfc8076903"
+        }
+      ],
+      "source_tags": [
+        "48",
+        "brown",
+        "dirt",
+        "ground",
+        "soil"
+      ],
+      "category": "terrain"
+    },
+    {
+      "name": "Ground 054",
+      "asset_id": "Ground054",
+      "kind": "texture",
+      "subkind": "Shore",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 37099457,
+      "source_url": "https://ambientcg.com/a/Ground054",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Sandy beach/shore ground texture, identified by ambientCG with beach and sand tags. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Shore/Ground054/Ground054_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2291629,
+          "sha256": "e2492e2ced9a853de4cf3a904848dff90c92d22e7545d0e941c4d0273670270c"
+        },
+        {
+          "path": "Textures/Shore/Ground054/Ground054_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 6859366,
+          "sha256": "9f9459ae378584f568c9da887a30ab5987890df422af5a157763a51992e61245"
+        },
+        {
+          "path": "Textures/Shore/Ground054/Ground054_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 1296415,
+          "sha256": "d4b7d6852246637352c58875d147f051cdde1ff58b44d14109471b1a9e062113"
+        },
+        {
+          "path": "Textures/Shore/Ground054/Ground054_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 2896658,
+          "sha256": "2f977986be51d4e07e7a3a03051e49049f9c94cefb0246a714400d2a076c8044"
+        },
+        {
+          "path": "Textures/Shore/Ground054/Ground054_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 23755389,
+          "sha256": "b77d2d445fa547a508802d3fa8be89df4ef3f02d9cb1c895558e1b649c793a64"
+        }
+      ],
+      "source_tags": [
+        "54",
+        "beach",
+        "dirt",
+        "ground",
+        "mud",
+        "sand"
+      ],
+      "category": "terrain"
+    },
+    {
+      "name": "Ground 080",
+      "asset_id": "Ground080",
+      "kind": "texture",
+      "subkind": "Sand",
+      "format": "2K PBR map set (JPG maps with PNG NormalGL)",
+      "size_bytes": 32050694,
+      "source_url": "https://ambientcg.com/a/Ground080",
+      "author": "ambientCG (individual creator not listed on the asset page)",
+      "license": "Creative Commons CC0 1.0 Universal License",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://docs.ambientcg.com/license/",
+      "notes": "Sand/beach ground texture, identified by ambientCG with sand and beach tags. 2K JPG color/AO/displacement/roughness plus PNG NormalGL.",
+      "files": [
+        {
+          "path": "Textures/Sand/Ground080/Ground080_2K-JPG_AmbientOcclusion.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2342811,
+          "sha256": "8760d86ed78bbb82b9875700f8208fd4d91f83d124e83e2f24aab5d730edb029"
+        },
+        {
+          "path": "Textures/Sand/Ground080/Ground080_2K-JPG_Color.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 4698184,
+          "sha256": "1be49b1728e2f43a04b7ea59f5ff646483b41d110d362de27fa49a3fa11c2106"
+        },
+        {
+          "path": "Textures/Sand/Ground080/Ground080_2K-JPG_Displacement.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 1048505,
+          "sha256": "35620ed209389abcf1b7680c6e077306ff16a71e36058617d103331c4083d823"
+        },
+        {
+          "path": "Textures/Sand/Ground080/Ground080_2K-JPG_Roughness.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 2045452,
+          "sha256": "773546e350717f45c9a1597d459cbaac6c1059bc390e20ab79a56f40ee73f0fc"
+        },
+        {
+          "path": "Textures/Sand/Ground080/Ground080_2K-PNG_NormalGL.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 21915742,
+          "sha256": "97c968d424fd25a9e03e763bf3c9cd04c62ca139b7842cb7539ee0e11280bf61"
+        }
+      ],
+      "source_tags": [
+        "80",
+        "beach",
+        "brown",
+        "dirt",
+        "ground",
+        "sand",
+        "yellow"
+      ],
+      "category": "terrain"
+    },
+    {
+      "name": "Island Tree 02 Leaves",
+      "asset_id": "island_tree_02_leaves_maps",
+      "kind": "texture",
+      "subkind": "Leaves",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 16130340,
+      "source_url": "https://polyhaven.com/a/island_tree_02",
+      "author": "Rob Tuytel (scanning, processing); Rico Cilliers (cleanup, processing)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_alpha_2k.png",
+          "format": "PNG",
+          "map": "Alpha",
+          "size_bytes": 139077,
+          "sha256": "30c36ae0d9023400035f0af9d336ed5f73a84bf8a88c8e2bec8faa07d725992b"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 500316,
+          "sha256": "10d074d5669ee78a7ec251cf7e88dd7b36b044d04880c4bbda19daef3a0e4939"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1645169,
+          "sha256": "cf4d604711d955d74a13b656bdbf840015ac38a71e24821849efade730634cc6"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 661175,
+          "sha256": "e5c56ca13525aed76572852da5f69ae87cbee9e15abe2e1eff23adf92975f14a"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 330580,
+          "sha256": "2ee1b129e7ff5057a1d7e9760c4d14bb52359aa228fd8c58082238176c916abb"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1378585,
+          "sha256": "efa74b8b59a7466a295bf210505560002990183817b6c33663f3ec0dd438dd73"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 10109651,
+          "sha256": "2d152d8530e707056fce44303de71cf63503f5d95b80d0820dc7625c99d8d2d9"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/island_tree_02/textures/island_tree_02_leaves_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 1365787,
+          "sha256": "04ec4237fe0ca0c0db8ae09bdf78c3b30488d83d4a1c2ddc11828fb461c4a31c"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Pachira Aquatica 01 Leaves",
+      "asset_id": "pachira_aquatica_01_leaves_maps",
+      "kind": "texture",
+      "subkind": "Leaves",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 18079663,
+      "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
+      "author": "Rob Tuytel (scanning); Rico Cilliers (modeling)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_alpha_2k.png",
+          "format": "PNG",
+          "map": "Alpha",
+          "size_bytes": 162415,
+          "sha256": "579a63e9b680d0660ba996c0279f79e7f86f14060da22a4846f49b476fee74b3"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 1380757,
+          "sha256": "8ae92b7bee86f74a683606c5431bacf39438d4ac9e3157d3c677f162aae7fe34"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 1306823,
+          "sha256": "343639ae2e0f1577d76b9349ff6033454a5db0c1d5b7b9d6a905245105a912a5"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 1036339,
+          "sha256": "2aba98e7553d9bb3186750df320b3543ddd4b26d6932e4d452eef64d6d1c7b37"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 561422,
+          "sha256": "7bc34ad82b2db8332e6562dbd8baf3baa058ae5a47a191129a7ded8a679c7ed0"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_nor_gl_2k.jpg",
+          "format": "JPG",
+          "map": "NormalGL",
+          "size_bytes": 1682985,
+          "sha256": "d6593780f816dd901d0bf555c417d074067ea3c4a91be8f1171a504d7789e01d"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 11274169,
+          "sha256": "c06529abfd5d9850fa945ce3a807007736130d8b568fe3c44a54567d97f4d380"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 674753,
+          "sha256": "a5b17f83c81071082e484a86057bd32b31c68d85d39f72df9f0eea0183db1e2f"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Tree Small 02 Leaves",
+      "asset_id": "tree_small_02_leaves_maps",
+      "kind": "texture",
+      "subkind": "Leaves",
+      "format": "2K PBR map set (source model dependencies plus available PNG NormalGL and JPG maps)",
+      "size_bytes": 37069384,
+      "source_url": "https://polyhaven.com/a/tree_small_02",
+      "author": "Rico Cilliers (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "Map files are separated from the model entry for reuse; source-linked formats are preserved, and PNG NormalGL/alpha plus JPG color/roughness are used where available.",
+      "files": [
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_alpha_2k.png",
+          "format": "PNG",
+          "map": "Alpha",
+          "size_bytes": 636661,
+          "sha256": "566484c7047ce67af5a4435c1e4da2b773578d73f83ae45dfad0fd442df7b9d5"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_ao_2k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 2144957,
+          "sha256": "d293907d06271869f251fbf1445c38b6baef32a65bfb5cf0a60bf278df488693"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_arm_2k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 2191542,
+          "sha256": "a126c0d92b60c44c0664e4d3651831970e259b0d5a1fb39ebb67081cbecaca96"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_diff_2k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 961870,
+          "sha256": "6c984a46861562f2a20381c54106aa5e07ce0d3fce785907f8d263157e7561af"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_diff_2k.png",
+          "format": "PNG",
+          "map": "Color",
+          "size_bytes": 7729923,
+          "sha256": "da46f05805bbc3b608051b66ee9e2b3705108de3c897ea998ab98e0360dc2b72"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_disp_2k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 570214,
+          "sha256": "0efd500e404f4934b7102c336b2c848c70bdd644a893a0c51e2badad714e17bd"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_nor_gl_2k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 18978122,
+          "sha256": "01c79158aa9287cc5db2d1c660a578de9d0a1a522877f9ca40c5be6b36bdc7bf"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_rough_2k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 902847,
+          "sha256": "0bbcd4b8d68f1f28aa3619115aa7b00bbdb03215ef1fa5940a8ac1058e075955"
+        },
+        {
+          "path": "Models/PolyHaven/Trees/tree_small_02/textures/tree_small_02_leaves_rough_2k.png",
+          "format": "PNG",
+          "map": "Roughness",
+          "size_bytes": 2953248,
+          "sha256": "5e7fee2eb56afa1265178bb2bf9267dba12c95149d9e2068adfc1ebf2d44d082"
+        }
+      ],
+      "category": "vegetation"
+    },
+    {
+      "name": "Pavement 01",
+      "asset_id": "pavement_01",
+      "kind": "texture",
+      "subkind": "Pavement",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 114546478,
+      "source_url": "https://polyhaven.com/a/pavement_01",
+      "author": "Rob Tuytel (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR map set; PNG NormalGL and JPG color/roughness/other maps when available. Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 7245187,
+          "sha256": "fc1f02ad83cb1f45d011c9e8bb2f86907c486a957f2a7b55b401603b8a50ac59"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_arm_4k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 3341376,
+          "sha256": "1e3689fea464bf7c77d56b1690be5fbd858c404cb8b1b9fbdfa3806554829e67"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 6744942,
+          "sha256": "8e13de874f1f7d7fb57ac61b61fc8095b5231c393922054eff6ba564cb21c7dc"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 1404321,
+          "sha256": "ffd21119cd206718c2387f593cd640eff520a36201fd88efeff582d893c8f580"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 81266234,
+          "sha256": "55268b42b99c782391e2eca4881a2dbb974239899aef3236b856e294640c648a"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 6143596,
+          "sha256": "95500ad06abf7829baf61036c1f64e264747e52a53ffbea355c79379364db124"
+        },
+        {
+          "path": "Textures/Pavement/PolyHaven/pavement_01/pavement_01_rough_ao_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness/AO",
+          "size_bytes": 8400822,
+          "sha256": "0e8e40a6135a25813658aa3e7c5d1c7ede5b66fdba9b848aa6de87e414b8f88b"
+        }
+      ],
+      "category": "roads"
+    },
+    {
+      "name": "Stone Pavers",
+      "asset_id": "stone_pavers",
+      "kind": "texture",
+      "subkind": "Stone",
+      "format": "4K PBR texture map set (JPG maps plus PNG NormalGL)",
+      "size_bytes": 124651949,
+      "source_url": "https://polyhaven.com/a/stone_pavers",
+      "author": "Amal Kumar (All)",
+      "license": "CC0 (Creative Commons CC0 1.0 Universal)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://polyhaven.com/license",
+      "license_notice": "Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "notes": "4K PBR map set; PNG NormalGL and JPG color/roughness/other maps when available. Poly Haven states that all HDRIs, textures, and 3D models are CC0 and may be redistributed.",
+      "files": [
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_ao_4k.jpg",
+          "format": "JPG",
+          "map": "AmbientOcclusion",
+          "size_bytes": 8594586,
+          "sha256": "c7e310ec548928b98090e3188731f64fac5e672906ed147bfda3f151f482e0f1"
+        },
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_arm_4k.jpg",
+          "format": "JPG",
+          "map": "ARM",
+          "size_bytes": 8967316,
+          "sha256": "2dc7f55a0e716b1b026677b6aea86d1c1e100834c64d97a8535daee4f4be96be"
+        },
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_diff_4k.jpg",
+          "format": "JPG",
+          "map": "Color",
+          "size_bytes": 12754749,
+          "sha256": "a946dd4143e765e4f2b8b09a833955dd9cac30773e0f08971f730202988adbdb"
+        },
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_disp_4k.jpg",
+          "format": "JPG",
+          "map": "Displacement",
+          "size_bytes": 3375621,
+          "sha256": "9892cd251bf724bf59daf52c2522e8e0db0926c3dc9d8d57ecb4e940c59ef9b2"
+        },
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_nor_gl_4k.png",
+          "format": "PNG",
+          "map": "NormalGL",
+          "size_bytes": 84360757,
+          "sha256": "c0ce82d8cc407c74be829d7b9a35f5ad7e8a725e90415104d09d038d20153227"
+        },
+        {
+          "path": "Textures/Stone/PolyHaven/stone_pavers/stone_pavers_rough_4k.jpg",
+          "format": "JPG",
+          "map": "Roughness",
+          "size_bytes": 6598920,
+          "sha256": "b6f6e0fe610a3f0aac07b86f844aaf7f926407c563135fcd88cfac86bc0568e3"
+        }
+      ],
+      "category": "roads"
     }
   ]
 }
