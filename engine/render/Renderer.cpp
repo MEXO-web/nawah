@@ -68,6 +68,18 @@ uniform vec4 uBaseColor;
 uniform float uRoughness;
 uniform float uMetallic;
 
+// Surface detail: a photographed map repeats at whatever size it was authored
+// at, and that repeat is what the eye catches. When a material is named in the
+// scene, its albedo, normal and roughness maps are sampled twice, at different
+// scales with the second rotated, and the result is tinted and given a
+// roughness floor so a photographed road stops reading as a bright tiled image.
+uniform int uDetailOn;
+uniform float uDetailScaleA;
+uniform float uDetailScaleB;
+uniform float uDetailRotation;
+uniform vec3 uDetailTint;
+uniform float uDetailRoughnessFloor;
+
 uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
 uniform float uEnvIntensity;
@@ -147,7 +159,24 @@ vec3 IrradianceSH(vec3 n) {
 
 void main() {
     vec4 base = uBaseColor;
-    if (uHasAlbedo) base *= texture(uAlbedo, vUv);
+    vec2 detailUv = vUv;
+    if (uDetailOn == 1) {
+        // Two samples of the same map at different scales, the second rotated,
+        // so the eye stops finding the repeat. The scales are set per draw from
+        // the model's own uv density and the scene's repeat distance in metres.
+        float c = cos(uDetailRotation);
+        float s = sin(uDetailRotation);
+        vec2 uvA = vUv * uDetailScaleA;
+        vec2 uvB = mat2(c, -s, s, c) * (vUv * uDetailScaleB);
+        if (uHasAlbedo) {
+            vec3 a = texture(uAlbedo, uvA).rgb;
+            vec3 b = texture(uAlbedo, uvB).rgb;
+            base = vec4(mix(a, b, 0.5) * uDetailTint, 1.0) * uBaseColor;
+        }
+        detailUv = uvA;
+    } else if (uHasAlbedo) {
+        base *= texture(uAlbedo, vUv);
+    }
 
     // MASK is a hard cutout: leaf cards are either there or they are not, and a
     // discarded fragment writes no depth, so foliage sorts itself. BLEND mixes
@@ -175,7 +204,7 @@ void main() {
         float invMax = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-8));
         T *= invMax;
         B *= invMax;
-        vec3 sampled = texture(uNormalMap, vUv).xyz * 2.0 - 1.0;
+        vec3 sampled = texture(uNormalMap, uDetailOn == 1 ? detailUv : vUv).xyz * 2.0 - 1.0;
         sampled.xy *= uNormalScale;
         vec3 bent = T * sampled.x + B * sampled.y + N * sampled.z;
         if (length(bent) > 1e-4) N = normalize(bent);
@@ -194,10 +223,11 @@ void main() {
         // glTF packs both into one map: green is roughness, blue is metalness,
         // and the material's factors multiply them so a factor-only material is
         // unchanged.
-        vec4 mr = texture(uMetalRough, vUv);   // 'packed' is a GLSL reserved word
+        vec4 mr = texture(uMetalRough, uDetailOn == 1 ? detailUv : vUv);   // 'packed' is a GLSL reserved word
         roughness *= mr.g;
         metallic *= mr.b;
     }
+    if (uDetailOn == 1) roughness = max(roughness, uDetailRoughnessFloor);
     roughness = clamp(roughness, 0.04, 1.0);
     metallic = clamp(metallic, 0.0, 1.0);
     vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
@@ -630,6 +660,18 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         meshShader_.SetInt("uOcclusion", 5);
         meshShader_.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
         meshShader_.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);
+        const bool detail = materialDetail_.enabled && material != nullptr &&
+                            material->name.find(materialDetail_.nameMatch) != std::string::npos;
+        meshShader_.SetInt("uDetailOn", detail ? 1 : 0);
+        if (detail) {
+            const float scaleA = model.UvPerMetre() * materialDetail_.repeatMetres;
+            meshShader_.SetFloat("uDetailScaleA", scaleA);
+            meshShader_.SetFloat("uDetailScaleB", scaleA * materialDetail_.secondScale);
+            meshShader_.SetFloat("uDetailRotation", materialDetail_.rotationRadians);
+            meshShader_.SetVec3("uDetailTint", materialDetail_.tint);
+            meshShader_.SetFloat("uDetailRoughnessFloor", materialDetail_.roughnessFloor);
+        }
+
         const int alphaMode = material != nullptr ? material->alphaMode : 0;
         meshShader_.SetInt("uAlphaMode", alphaMode);
         meshShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);

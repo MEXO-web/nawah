@@ -39,6 +39,11 @@ public:
     // size rather than from one number picked for the whole scene.
     Vec3 LocalCenter() const { return (boundsMin_ + boundsMax_) * 0.5f; }
     float Radius() const { return Length((boundsMax_ - boundsMin_) * 0.5f); }
+
+    // How many uv units the file's own coordinates use per metre of surface.
+    // A scene that wants a repeat every N metres multiplies this by N, which
+    // turns a repeat distance into a texture coordinate scale.
+    float UvPerMetre() const { return uvPerMetre_; }
     const std::vector<Material>& Materials() const { return materials_; }
     const std::vector<Texture>& Textures() const { return textures_; }
     const Vec3& BoundsMin() const { return boundsMin_; }
@@ -66,6 +71,7 @@ private:
     std::vector<Mesh> lodMeshes_;   // level 1, one per primitive; empty Count() means none
     std::vector<VertexBuffer> lodVertexBuffers_;
     long lodTriangles_ = 0;
+    float uvPerMetre_ = 1.0f;
     Mat4 placement_;
 
     Vec3 boundsMin_;

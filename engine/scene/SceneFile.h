@@ -41,6 +41,15 @@ struct SceneDescription {
     float lodNearScale = 0.0f;
     float lodFarScale = 0.0f;
 
+    // A per-material surface tweak: material.detail <name> <metres> <rotation>,
+    // plus material.tint r g b and material.roughnessFloor f.
+    bool hasMaterialDetail = false;
+    std::string materialDetailName = "asphalt";
+    float materialDetailRepeat = 7.0f;
+    float materialDetailRotation = 0.45f;
+    Vec3 materialTint = Vec3(0.62f, 0.61f, 0.59f);
+    float materialRoughnessFloor = 0.55f;
+
     // Water. A scene that says water.level gets the engine's water surface at
     // that height; everything else has a default.
     bool hasWater = false;

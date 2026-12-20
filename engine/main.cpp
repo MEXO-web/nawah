@@ -184,6 +184,22 @@ int RunEngine(nawah::Platform& platform) {
     std::fprintf(stderr, "nawah: distance LOD at %.1f x / %.1f x model radius\n",
                  static_cast<double>(renderer.LodNearScale()), static_cast<double>(renderer.LodFarScale()));
 
+    if (description.hasMaterialDetail) {
+        nawah::MaterialDetail detail;
+        detail.enabled = true;
+        detail.nameMatch = description.materialDetailName;
+        detail.repeatMetres = description.materialDetailRepeat > 0.0f ? description.materialDetailRepeat : 7.0f;
+        detail.rotationRadians = description.materialDetailRotation;
+        detail.tint = description.materialTint;
+        detail.roughnessFloor = description.materialRoughnessFloor;
+        renderer.SetMaterialDetail(detail);
+        std::fprintf(stderr, "nawah: material detail on '%s', repeat every %.1f m, rotated %.2f rad, tint %.2f %.2f %.2f, roughness floor %.2f\n",
+                     detail.nameMatch.c_str(), static_cast<double>(detail.repeatMetres),
+                     static_cast<double>(detail.rotationRadians), static_cast<double>(detail.tint.x),
+                     static_cast<double>(detail.tint.y), static_cast<double>(detail.tint.z),
+                     static_cast<double>(detail.roughnessFloor));
+    }
+
     if (description.hasWater) {
         nawah::WaterSettings water;
         water.enabled = true;

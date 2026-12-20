@@ -72,6 +72,13 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             ok = static_cast<bool>(line >> out->cameraFovDegrees);
         } else if (key == "texture.maxSize") {
             ok = static_cast<bool>(line >> out->maxTextureSize);
+        } else if (key == "material.detail") {
+            ok = static_cast<bool>(line >> out->materialDetailName >> out->materialDetailRepeat >> out->materialDetailRotation);
+            if (ok) out->hasMaterialDetail = true;
+        } else if (key == "material.tint") {
+            ok = ReadVec3(line, &out->materialTint);
+        } else if (key == "material.roughnessFloor") {
+            ok = static_cast<bool>(line >> out->materialRoughnessFloor);
         } else if (key == "water.level") {
             ok = static_cast<bool>(line >> out->waterLevel);
             if (ok) out->hasWater = true;

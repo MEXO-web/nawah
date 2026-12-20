@@ -27,6 +27,21 @@ struct Sky {
     float fogDensity = 0.00016f;
 };
 
+// A per-material surface tweak, named in the scene. Photographed ground maps
+// repeat at whatever size the photographer's tile was, and that repeat is what
+// the eye catches, so the map is sampled twice at different scales with the
+// second rotated, tinted down to a real road's darkness and given a roughness
+// floor. It applies to the material whose name contains `nameMatch`.
+struct MaterialDetail {
+    bool enabled = false;
+    std::string nameMatch = "asphalt";
+    float repeatMetres = 7.0f;      // one texture repeat every N metres
+    float rotationRadians = 0.45f;  // the angle of the second sample
+    float secondScale = 0.37f;      // its scale relative to the first
+    Vec3 tint = Vec3(0.62f, 0.61f, 0.59f);
+    float roughnessFloor = 0.55f;
+};
+
 // Owns the GPU side of a frame: the programs, the shadow map, the clear, the
 // draw loop. It knows nothing about input or time.
 class Renderer {
@@ -66,6 +81,9 @@ public:
     void SetWater(const WaterSettings& settings) { water_.SetSettings(settings); }
     const WaterSettings& GetWater() const { return water_.Settings(); }
     void SetTime(double seconds) { water_.SetTime(seconds); }
+
+    void SetMaterialDetail(const MaterialDetail& detail) { materialDetail_ = detail; }
+    const MaterialDetail& GetMaterialDetail() const { return materialDetail_; }
     // Distance LOD thresholds as a multiple of each model's own radius, so the
     // swap distance comes from how big the model is, not from one number chosen
     // for the whole scene. A model swaps to its decimated level past `near` and
@@ -94,6 +112,7 @@ private:
     Mat4 lightViewProjection_;
     float shadowTexelWorld_;
     WaterSurface water_;
+    MaterialDetail materialDetail_;
     int frameWidth_ = 0;
     int frameHeight_ = 0;
     Environment environment_;

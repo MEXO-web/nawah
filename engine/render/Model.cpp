@@ -247,6 +247,24 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         }
     }
 
+    // uv density, from the first vertex set that has texture coordinates: the
+    // range the file uses against the size of the model it maps.
+    uvPerMetre_ = 1.0f;
+    for (const VertexSet& set : source.VertexSets()) {
+        if (!set.hasUv || set.uv.data == nullptr || set.uv.count < 2) continue;
+        float minU = 1.0e30f, maxU = -1.0e30f, minV = 1.0e30f, maxV = -1.0e30f;
+        for (int i = 0; i < set.uv.count; ++i) {
+            const float* uv = reinterpret_cast<const float*>(set.uv.data + static_cast<size_t>(i) * set.uv.stride);
+            minU = std::min(minU, uv[0]); maxU = std::max(maxU, uv[0]);
+            minV = std::min(minV, uv[1]); maxV = std::max(maxV, uv[1]);
+        }
+        const float uvRange = std::max(maxU - minU, maxV - minV);
+        const Vec3 size = source.BoundsMax() - source.BoundsMin();
+        const float extent = std::max(size.x, std::max(size.y, size.z));
+        if (uvRange > 1.0e-6f && extent > 1.0e-6f) uvPerMetre_ = uvRange / extent;
+        break;
+    }
+
     materials_ = source.Materials();
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
