@@ -47,6 +47,20 @@
      is the published page, same origin, so it is one store and not a second one. */
   #storeBtn .ic svg{width:15px;height:15px;display:block;color:#ffd9a8}
   #storeBtn .ic{color:#ffd9a8}
+  /* Placing: a strip of pieces and, under it, what the buttons do to the piece
+     that was placed last. Every button here does something. */
+  #placeBar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;
+    gap:6px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);
+    background:linear-gradient(180deg,rgba(5,7,10,0),rgba(5,7,10,.88) 40%);pointer-events:none}
+  #placeBar.hidden{display:none}
+  .plrow{display:flex;gap:6px;overflow-x:auto;pointer-events:auto}
+  .pbtn{flex:0 0 auto;padding:9px 12px;border-radius:9px;border:1px solid var(--line);
+    background:#111823;color:#e8eef6;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap}
+  .pbtn:active{background:#1b2635}
+  .pbtn.sel{border-color:#35e0cc;color:#35e0cc}
+  #selLabel{flex:0 0 auto;align-self:center;padding:0 6px;color:#8fa0b4;font:700 11px/1 inherit}
+  .abtn{flex:0 0 auto;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+    background:#16202c;color:#ffd9a8;font:800 13px/1 inherit;cursor:pointer}
   #storeOverlay{position:fixed;inset:0;z-index:60;background:#05070a;display:flex;flex-direction:column}
   #storeOverlay.hidden{display:none}
   .storebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a0e14}
@@ -606,6 +620,18 @@ Module.onAbort = function(what){
 };
 </script>
 {{{ SCRIPT }}}
+<div id="placeBar" class="hidden">
+  <div class="plrow" id="pieceList"></div>
+  <div class="plrow" id="pieceActions">
+    <span id="selLabel">لا شيء محدد</span>
+    <button class="abtn" data-nudge="0,-0.5">&#9650;</button>
+    <button class="abtn" data-nudge="0,0.5">&#9660;</button>
+    <button class="abtn" data-nudge="-0.5,0">&#9664;</button>
+    <button class="abtn" data-nudge="0.5,0">&#9654;</button>
+    <button class="abtn" data-turn="-45">&#8630;</button>
+    <button class="abtn" data-turn="45">&#8631;</button>
+  </div>
+</div>
 <div id="storeOverlay" class="hidden">
   <div class="storebar">
     <button id="storeClose">&#8592; BACK</button>
@@ -631,6 +657,66 @@ Module.onAbort = function(what){
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') overlay.classList.add('hidden');
   });
+})();
+</script>
+<script>
+// Placing from the page: pick a piece, it lands in front of the camera; then
+// nudge and turn the piece that landed last. The engine owns the position and
+// the snapping, the page only asks.
+(function () {
+  var PIECES = [
+    { label: 'طريق', path: 'scenes/city/road-20.glb' },
+    { label: 'رصيف', path: 'scenes/city/pavement-20.glb' },
+    { label: 'خط طريق', path: 'scenes/street/markings-centre-20.glb' },
+    { label: 'سيارة', path: 'Assets/Library/Models/Vehicles/CarKit/sedan.glb' },
+    { label: 'مبنى', path: 'scenes/packed/models/b02-stone.glb' },
+    { label: 'عمود نور', path: 'scenes/street/lamp-american.glb' }
+  ];
+  var bar = document.getElementById('placeBar');
+  var list = document.getElementById('pieceList');
+  var label = document.getElementById('selLabel');
+  var call = function (name, types, args) {
+    try { return Module.ccall(name, types[0], types.slice(1), args); } catch (e) { return 0; }
+  };
+  function refresh() {
+    var n = call('NawahSelected', ['number'], []);
+    if (!n) { label.textContent = 'لا شيء محدد'; return; }
+    var x = call('NawahSelectedX', ['number'], []);
+    var z = call('NawahSelectedZ', ['number'], []);
+    var t = call('NawahSelectedTurn', ['number'], []);
+    label.textContent = 'محدد: ' + x.toFixed(1) + ' , ' + z.toFixed(1) + '  ' + Math.round(t) + '°';
+  }
+  PIECES.forEach(function (piece) {
+    var b = document.createElement('button');
+    b.className = 'pbtn';
+    b.textContent = piece.label;
+    b.addEventListener('click', function () {
+      var ok = call('NawahPlaceInFront', ['number', 'string'], [piece.path]);
+      if (!ok) { label.textContent = 'تعذّر: ' + String(call('NawahPlaceError', ['string'], [])); return; }
+      refresh();
+    });
+    list.appendChild(b);
+  });
+  document.querySelectorAll('[data-nudge]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = b.getAttribute('data-nudge').split(',');
+      call('NawahNudge', ['number', 'number', 'number'], [parseFloat(p[0]), parseFloat(p[1])]);
+      refresh();
+    });
+  });
+  document.querySelectorAll('[data-turn]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      call('NawahTurn', ['number', 'number'], [parseFloat(b.getAttribute('data-turn'))]);
+      refresh();
+    });
+  });
+  // The bar belongs to the scene, not the hub: show it when the hub goes away.
+  var hub = document.getElementById('hub');
+  var openBtn = document.getElementById('openBtn');
+  function sync() { if (hub && bar) bar.classList.toggle('hidden', !hub.classList.contains('hidden')); }
+  if (openBtn) openBtn.addEventListener('click', function () { setTimeout(sync, 60); });
+  if (hub) new MutationObserver(sync).observe(hub, { attributes: true, attributeFilter: ['class'] });
+  sync();
 })();
 </script>
 </body>
