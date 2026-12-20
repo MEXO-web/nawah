@@ -53,6 +53,7 @@ uniform float uFogDensity;
 
 uniform sampler2D uAlbedo;
 uniform bool uHasAlbedo;
+uniform bool uUnlit;
 uniform sampler2D uNormalMap;
 uniform bool uHasNormalMap;
 uniform float uNormalScale;
@@ -224,6 +225,18 @@ void main() {
     if (uAlphaMode == 1) {
         if (base.a < uAlphaCutoff) discard;
         base.a = 1.0;
+    }
+
+    // A scan that declares KHR_materials_unlit carries its lighting in the
+    // photograph. Drawing it lit would darken it twice and flatten it, so it
+    // goes straight out, with only the distance haze applied so it still sits
+    // in the street's air.
+    if (uUnlit) {
+        float unlitDistance = length(uCameraPos - vWorldPos);
+        float unlitFog = 1.0 - exp(-unlitDistance * uFogDensity);
+        vec3 photographed = mix(base.rgb, uFogColor, clamp(unlitFog, 0.0, 1.0));
+        fragColor = vec4(pow(photographed, vec3(1.0 / 2.2)), 1.0);
+        return;
     }
 
     vec3 N = normalize(vNormal);
@@ -405,6 +418,7 @@ precision mediump float;
 in vec2 vUv;
 uniform sampler2D uAlbedo;
 uniform bool uHasAlbedo;
+uniform bool uUnlit;
 uniform int uAlphaMode;
 uniform float uAlphaCutoff;
 void main() {
@@ -733,6 +747,7 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         }
 
         const int alphaMode = material != nullptr ? material->alphaMode : 0;
+        meshShader_.SetInt("uUnlit", material != nullptr && material->unlit ? 1 : 0);
         meshShader_.SetInt("uAlphaMode", alphaMode);
         meshShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
         if (alphaMode == 2) {

@@ -251,6 +251,9 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             const json::Value& m = (*list)[i];
             Material& out = materials_[i];
             out.name = m.MemberString("name", "");
+            if (const json::Value* ext = m.Find("extensions")) {
+                out.unlit = ext->Find("KHR_materials_unlit") != nullptr;
+            }
             out.doubleSided = m.Find("doubleSided") != nullptr && m.Find("doubleSided")->Bool(false);
             // Alpha mode decides how the surface is cut out: MASK discards
             // fragments, BLEND mixes them, OPAQUE ignores alpha entirely.

@@ -63,6 +63,9 @@ struct Material {
     float metallicFactor = 1.0f;
     float roughnessFactor = 1.0f;
     bool doubleSided = false;
+    // KHR_materials_unlit: the lighting is baked into the base colour map, so
+    // the surface must be drawn as the photograph and not lit again.
+    bool unlit = false;
 };
 
 struct Primitive {

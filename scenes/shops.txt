@@ -1,0 +1,6 @@
+# One line per shop: name, wall family, bays, storeys, front, entrance.
+# front is open or shuttered; entrance is left, centre or right.
+shop-a brick   3 3 open      left
+shop-b plaster 2 4 open      centre
+shop-c stone   3 3 shuttered right
+shop-d brick   2 4 open      centre
