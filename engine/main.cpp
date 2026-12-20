@@ -256,7 +256,11 @@ int RunEngine(nawah::Platform& platform) {
         return 1;
     }
 
-    const double loadStart = NowSeconds(platform);
+    // A real clock for the numbers the engine reports. Platform::TimeSeconds is
+    // the scripted clock on the offscreen path, which makes every duration it
+    // measures fiction: load time came out as "ready in 0 ms" and the frame rate
+    // never printed at all.
+    const std::chrono::steady_clock::time_point loadStart = std::chrono::steady_clock::now();
 
     // Which scene to open. The web page and the offscreen renderer both use the
     // same default, and both honour NAWAH_SCENE when it is set.
@@ -498,7 +502,7 @@ int RunEngine(nawah::Platform& platform) {
     g_renderer = &renderer;
     g_scene = &scene;
     g_model = models.front();
-    g_loadMilliseconds = (NowSeconds(platform) - loadStart) * 1000.0;
+    g_loadMilliseconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - loadStart).count() * 1000.0;
     g_ready = true;
     {
         int sceneTriangles = 0;
@@ -546,7 +550,7 @@ int RunEngine(nawah::Platform& platform) {
     int renderedFrames = 0;
 
     double previous = NowSeconds(platform);
-    double fpsWindowStart = previous;
+    std::chrono::steady_clock::time_point fpsWindowStart = std::chrono::steady_clock::now();
     int fpsFrames = 0;
 
     while (platform.PumpEvents()) {
@@ -629,14 +633,16 @@ int RunEngine(nawah::Platform& platform) {
         platform.SwapBuffers();
 
         ++fpsFrames;
-        if (now - fpsWindowStart >= 0.5) {
-            g_framesPerSecond = static_cast<double>(fpsFrames) / (now - fpsWindowStart);
+        const double fpsElapsed = std::chrono::duration<double>(
+            std::chrono::steady_clock::now() - fpsWindowStart).count();
+        if (fpsElapsed >= 0.5) {
+            g_framesPerSecond = static_cast<double>(fpsFrames) / fpsElapsed;
             const nawah::Renderer::Stats& frameStats = renderer.GetStats();
             std::fprintf(stderr, "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n",
                          g_framesPerSecond, frameStats.triangles, frameStats.drawCalls,
                          frameStats.distantDraws, frameStats.culledDraws);
             fpsFrames = 0;
-            fpsWindowStart = now;
+            fpsWindowStart = std::chrono::steady_clock::now();
         }
     }
 

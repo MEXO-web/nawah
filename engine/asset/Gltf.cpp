@@ -527,6 +527,16 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                 int stride = 0, count = 0, componentType = 0;
                 const unsigned char* data = accessorBytes(bindAccessor, &stride, &count, &componentType);
                 if (data != nullptr && componentType == kFloat) {
+                    // A matrix is 16 floats. The accessor's declared element count
+                    // says how far the data actually goes: reading 16 floats per
+                    // element out of a VEC3 accessor reads 52 bytes past the end
+                    // of the buffer per element, which ASan caught.
+                    const int components = accessors[static_cast<size_t>(bindAccessor)].components;
+                    if (components != 16) {
+                        return Fail("inverseBindMatrices accessor " + std::to_string(bindAccessor) + " has "
+                                    + std::to_string(components) + " components per element, expected 16",
+                                    error);
+                    }
                     skin.inverseBindMatrices.resize(static_cast<size_t>(count));
                     for (int m = 0; m < count; ++m) {
                         const float* matrix = reinterpret_cast<const float*>(data + static_cast<size_t>(m) * stride);
@@ -690,10 +700,24 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
             stack.push_back(StackItem{root, Mat4(), 0});
         }
 
+        // A node graph is not a tree in a hostile file: a node whose children
+        // both point at the next index expands to 2^depth instances, and bounding
+        // the depth bounds nothing, because the work is in the breadth. Each node
+        // is visited once and the total number of instances is capped.
+        std::vector<bool> visited(n, false);
+        size_t instanceCount = 0;
+        const size_t kInstanceCap = 100000;
+
         while (!stack.empty()) {
             const StackItem item = stack.back();
             stack.pop_back();
             if (item.depth > 256) return Fail("node hierarchy is deeper than 256", error);
+            if (visited[static_cast<size_t>(item.node)]) continue;
+            visited[static_cast<size_t>(item.node)] = true;
+            if (++instanceCount > kInstanceCap) {
+                return Fail("the scene graph expands to more than " + std::to_string(kInstanceCap)
+                            + " node instances", error);
+            }
 
             const json::Value& node = (*nodes)[static_cast<size_t>(item.node)];
             const Mat4 local = nodes_[static_cast<size_t>(item.node)].local;
