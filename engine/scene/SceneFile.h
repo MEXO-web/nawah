@@ -40,6 +40,14 @@ struct SceneDescription {
     // engine defaults (6 and 20), so a scene that says nothing still gets them.
     float lodNearScale = 0.0f;
     float lodFarScale = 0.0f;
+
+    // Water. A scene that says water.level gets the engine's water surface at
+    // that height; everything else has a default.
+    bool hasWater = false;
+    float waterLevel = 0.0f;
+    float waterSize = 400.0f;
+    float waterWaveStrength = 1.0f;
+    float waterSpeed = 1.0f;
     bool hasCamera = false;      // false: frame the model's bounds instead
 
     DirectionalLight light;

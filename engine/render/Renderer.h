@@ -4,6 +4,7 @@
 #include "../math/Math.h"
 #include "Camera.h"
 #include "Environment.h"
+#include "Water.h"
 
 #include <vector>
 
@@ -59,6 +60,12 @@ public:
     // ambient; with one, ambient colour comes from the image.
     void SetEnvironment(const Environment& environment) { environment_ = environment; }
     void SetEnvironmentIntensity(float intensity) { environmentIntensity_ = intensity; }
+
+    // A scene turns water on and gives it its numbers; the surface itself is
+    // engine code, drawn after the opaque pass because it reads their depth.
+    void SetWater(const WaterSettings& settings) { water_.SetSettings(settings); }
+    const WaterSettings& GetWater() const { return water_.Settings(); }
+    void SetTime(double seconds) { water_.SetTime(seconds); }
     // Distance LOD thresholds as a multiple of each model's own radius, so the
     // swap distance comes from how big the model is, not from one number chosen
     // for the whole scene. A model swaps to its decimated level past `near` and
@@ -86,6 +93,9 @@ private:
     int shadowSize_;
     Mat4 lightViewProjection_;
     float shadowTexelWorld_;
+    WaterSurface water_;
+    int frameWidth_ = 0;
+    int frameHeight_ = 0;
     Environment environment_;
     float environmentIntensity_ = 1.0f;
     float lodNearScale_ = 6.0f;

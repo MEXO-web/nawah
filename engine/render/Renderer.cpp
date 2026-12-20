@@ -362,6 +362,7 @@ bool Renderer::Init() {
     // The sky draws from gl_VertexID alone; GL ES 3 still wants a bound array
     // object for the draw call to be legal.
     glGenVertexArrays(1, &emptyVao_);
+    if (!water_.Init()) std::fprintf(stderr, "renderer: water surface could not be created\n");
 
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
@@ -412,10 +413,13 @@ void Renderer::Shutdown() {
     meshShader_.Destroy();
     skyShader_.Destroy();
     shadowShader_.Destroy();
+    water_.Shutdown();
     ready_ = false;
 }
 
 void Renderer::BeginFrame(int width, int height) {
+    frameWidth_ = width;
+    frameHeight_ = height;
     glViewport(0, 0, width, height);
     glClearColor(0.05f, 0.06f, 0.08f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -651,6 +655,13 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
         stats_.drawCalls += 1;
         stats_.triangles += static_cast<int>(mesh.Count() / 3);
     }
+    }
+
+    if (water_.Enabled()) {
+        const Vec3 center = (boundsMin + boundsMax) * 0.5f;
+        water_.Draw(camera, Normalize(-light.direction), light.color * light.intensity, sky.horizon,
+                    environment_, environmentIntensity_, center, frameWidth_, frameHeight_);
+        stats_.drawCalls += 1;
     }
 }
 

@@ -184,6 +184,19 @@ int RunEngine(nawah::Platform& platform) {
     std::fprintf(stderr, "nawah: distance LOD at %.1f x / %.1f x model radius\n",
                  static_cast<double>(renderer.LodNearScale()), static_cast<double>(renderer.LodFarScale()));
 
+    if (description.hasWater) {
+        nawah::WaterSettings water;
+        water.enabled = true;
+        water.level = description.waterLevel;
+        water.size = description.waterSize > 0.0f ? description.waterSize : 400.0f;
+        water.waveStrength = description.waterWaveStrength;
+        water.speed = description.waterSpeed;
+        renderer.SetWater(water);
+        std::fprintf(stderr, "nawah: water at y %.2f, %.0f m across, wave strength %.2f, speed %.2f\n",
+                     static_cast<double>(water.level), static_cast<double>(water.size),
+                     static_cast<double>(water.waveStrength), static_cast<double>(water.speed));
+    }
+
     if (!description.environmentPath.empty()) {
         nawah::Environment environment;
         if (!environment.LoadFromHdr(platform, description.environmentPath, &error)) {
@@ -283,6 +296,7 @@ int RunEngine(nawah::Platform& platform) {
 
         if (script.Active()) script.Update(dt);
 
+        renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);

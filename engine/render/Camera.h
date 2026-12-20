@@ -31,6 +31,8 @@ public:
     float FovY() const { return fovYRadians_; }
     void SetFovDegrees(float degrees) { fovYRadians_ = Radians(Clamp(degrees, 20.0f, 100.0f)); }
     void SetClipPlanes(float nearZ, float farZ) { nearZ_ = nearZ; farZ_ = farZ; }
+    float NearZ() const { return nearZ_; }
+    float FarZ() const { return farZ_; }
 
     // Speed in metres per second at the current sprint state.
     float Speed(bool fast) const;

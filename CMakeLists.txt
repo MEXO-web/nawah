@@ -30,6 +30,7 @@ set(NAWAH_CORE
     engine/render/Camera.cpp
     engine/render/Renderer.cpp
     engine/render/Environment.cpp
+    engine/render/Water.cpp
     engine/scene/Scene.cpp
     engine/scene/SceneFile.cpp
     engine/scene/CameraPath.cpp

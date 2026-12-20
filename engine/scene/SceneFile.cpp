@@ -72,6 +72,15 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             ok = static_cast<bool>(line >> out->cameraFovDegrees);
         } else if (key == "texture.maxSize") {
             ok = static_cast<bool>(line >> out->maxTextureSize);
+        } else if (key == "water.level") {
+            ok = static_cast<bool>(line >> out->waterLevel);
+            if (ok) out->hasWater = true;
+        } else if (key == "water.size") {
+            ok = static_cast<bool>(line >> out->waterSize);
+        } else if (key == "water.waveStrength") {
+            ok = static_cast<bool>(line >> out->waterWaveStrength);
+        } else if (key == "water.speed") {
+            ok = static_cast<bool>(line >> out->waterSpeed);
         } else if (key == "lod.near") {
             ok = static_cast<bool>(line >> out->lodNearScale);
         } else if (key == "lod.far") {
