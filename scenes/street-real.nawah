@@ -83,7 +83,10 @@ model scenes/props/barrier.glb at 5.8 0.15 88.0 rot 0
 # row is scaled until a storey reads as a storey. Rotation 90 turns its frontage
 # from local +z to world +x, which is the street.
 # "Rowhouses on 29th St. Baltimore" by Taylor, CC-BY 4.0, see CREDITS.md.
-model scenes/scan/rowhouses.glb at -24.7 -0.45 0 rot 90 scale 0.52
+# The scan is one photograph over a whole building: every texel it has is
+# visible on screen, so it gets the most the machine can hold. The kit facades
+# tile their maps every 0.75 to 2.7 m and are already at their density at 512.
+model scenes/scan/rowhouses.glb at -24.7 -0.45 0 rot 90 scale 0.52 tex 2048
 model scenes/street/lamp-american.glb at 6.55 0.15 8 rot -90
 model scenes/street/lamp-american.glb at -6.55 0.15 23 rot 90
 model scenes/street/lamp-american.glb at 6.55 0.15 38 rot -90
@@ -109,7 +112,7 @@ model scenes/street/lamp-american.glb at -6.55 0.15 143 rot 90
 # lane, parallel to the kerb and facing the direction of travel on its side.
 # Balboa on the corner where the row ends: 16 m of frontage cleared for it,
 # the cross street beyond, and its own row starting on the far side.
-model scenes/scan/balboa-corner.glb at 9.0 0.1 121.0 rot -90
+model scenes/scan/balboa-corner.glb at 9.0 0.1 121.0 rot -90 tex 2048
 
 # The block ends at a T junction: Balboa sits on the corner, the cross street
 # runs across the end of the view, and its far row closes the vanishing point.
@@ -226,11 +229,11 @@ model scenes/facade/b04-plaster.glb at -9.40 0.15 57.30 rot 90
 # Each car gets the soft dark it puts on the road under it. A car with nothing
 # under its tyres floats, and no amount of work on the car fixes that.
 model scenes/street/contact-shadow.glb at 4.15 0 25.5 rot 180
-model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
+model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180 tex 1024
 model scenes/street/contact-shadow.glb at 4.15 0 20.0 rot 180 scale 0.98
-model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96
+model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96 tex 1024
 model scenes/street/contact-shadow.glb at -4.42 0 27.5 rot 0 scale 1.05
-model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.32
+model scenes/vehicles/jeep_grand_cherokee.glb at -4.42 0.87 27.5 rot 0 scale 0.32 tex 1024
 # END VEHICLES
 
 # BEGIN FURNITURE

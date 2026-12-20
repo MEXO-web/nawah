@@ -46,6 +46,8 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
                     ok = static_cast<bool>(line >> placement.rotationYDegrees);
                 } else if (word == "scale") {
                     ok = static_cast<bool>(line >> placement.scale);
+                } else if (word == "tex") {
+                    ok = static_cast<bool>(line >> placement.maxTextureSize);
                 } else {
                     ok = false;
                 }

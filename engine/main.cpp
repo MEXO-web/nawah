@@ -126,7 +126,8 @@ int RunEngine(nawah::Platform& platform) {
         }
 
         std::unique_ptr<nawah::Model> model(new nawah::Model());
-        if (!model->Upload(gltf, description.maxTextureSize, &error)) {
+        const int textureCap = placement.maxTextureSize > 0 ? placement.maxTextureSize : description.maxTextureSize;
+        if (!model->Upload(gltf, textureCap, &error)) {
             std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
             ++skipped;
             continue;

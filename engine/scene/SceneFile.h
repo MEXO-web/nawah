@@ -21,6 +21,11 @@ struct ModelPlacement {
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
     float rotationYDegrees = 0.0f;
     float scale = 1.0f;
+    // A texture cap for this model, overriding the scene's. A surface's budget
+    // is not one number: a photogrammetry scan stretched over a whole building
+    // needs every texel it has, and a brick wall tiled every 0.75 m is already
+    // at 683 texels a metre at 512. 0 means use the scene's.
+    int maxTextureSize = 0;
 };
 
 struct SceneDescription {
