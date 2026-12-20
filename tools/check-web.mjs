@@ -30,7 +30,7 @@ const child = spawn(chrome, [
   '--disable-gpu-sandbox',
   '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader',
-  '--window-size=1280,800',
+  '--window-size=' + (process.env.WINDOW || '1280,800'),
   '--hide-scrollbars',
   `--user-data-dir=${profile}`,
   '--remote-debugging-port=9222',
@@ -127,7 +127,7 @@ await send('Log.enable');
 const deadline = Date.now() + waitSeconds * 1000;
 let state = null;
 while (Date.now() < deadline) {
-  state = await evaluate(`(() => {
+  state = await evaluate(`(() => { try {
     if (typeof Module === 'undefined' || typeof Module._NawahReady !== 'function') return { phase: 'boot' };
     if (typeof Module._NawahStats !== 'function' || typeof Module._NawahStatsBuffer !== 'function') return { phase: 'boot' };
     const err = typeof Module._NawahLastError === 'function'
@@ -139,7 +139,7 @@ while (Date.now() < deadline) {
     for (let i = 0; i < count; i++) s.push(Module.HEAPF64[(ptr >> 3) + i]);
     return { phase: ready ? 'ready' : 'loading', error: err, stats: s,
              name: Module._NawahSceneName ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '' };
-  })()`);
+  } catch (e) { return { phase: 'boot', thrown: String(e) }; } })()`);
   if (state && state.error) break;
   if (state && state.phase === 'ready') break;
   await sleep(500);

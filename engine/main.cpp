@@ -26,9 +26,33 @@
 
 namespace {
 
+// A file the scene named that was not there. A missing model or texture used to
+// be one line in a log and a hole in the picture, which reads to whoever receives
+// the build as a broken engine rather than as a missing file. They are collected
+// during the load, reported once when it finishes, and the process leaves with a
+// non-zero status so a script or a person notices.
+struct MissingFile {
+    std::string kind;
+    std::string path;
+};
+std::vector<MissingFile> g_missing;
+std::string g_missingReport;
+
+// The page can name a scene with ?scene=; the browser has no environment.
+std::string g_sceneOverride;
+
+void NoteMissing(const char* kind, const std::string& path) {
+    for (const MissingFile& entry : g_missing) {
+        if (entry.kind == kind && entry.path == path) return;
+    }
+    g_missing.push_back({kind, path});
+}
+
 // Lets the glTF reader pull a texture that sits next to the model file.
 bool LoadExternalFile(void* user, const char* path, std::vector<unsigned char>* out) {
-    return static_cast<nawah::Platform*>(user)->LoadFile(path, out);
+    const bool loaded = static_cast<nawah::Platform*>(user)->LoadFile(path, out);
+    if (!loaded) NoteMissing("texture", path);
+    return loaded;
 }
 
 // The Hub page asks the engine what it is doing. These pointers are set once the
@@ -82,8 +106,13 @@ int RunEngine(nawah::Platform& platform) {
     // Which scene to open. The web page and the offscreen renderer both use the
     // same default, and both honour NAWAH_SCENE when it is set.
     const char* sceneEnvironment = std::getenv("NAWAH_SCENE");
+    // The packed corner carries its own textures, so a fresh clone opens
+    // something real with no setup. The full street is one variable away
+    // (NAWAH_SCENE=scenes/street-real.nawah, or ?scene= in the page).
     const std::string scenePath = (sceneEnvironment != nullptr && *sceneEnvironment != '\0')
-                                ? sceneEnvironment : "scenes/dallas.nawah";
+                                ? sceneEnvironment
+                                : (g_sceneOverride.empty() ? std::string("scenes/packed/corner.nawah")
+                                                           : g_sceneOverride);
 
     nawah::SceneDescription description;
     std::string error;
@@ -109,6 +138,7 @@ int RunEngine(nawah::Platform& platform) {
         std::vector<unsigned char> fileBytes;
         if (!platform.LoadFile(modelPath.c_str(), &fileBytes)) {
             std::fprintf(stderr, "engine: skipping '%s': could not be read\n", modelPath.c_str());
+            NoteMissing("model", modelPath);
             ++skipped;
             continue;
         }
@@ -121,6 +151,7 @@ int RunEngine(nawah::Platform& platform) {
         nawah::GltfModel gltf;
         if (!gltf.Load(std::move(fileBytes), basePath, LoadExternalFile, &platform, &error)) {
             std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
+            NoteMissing("model", modelPath);
             ++skipped;
             continue;
         }
@@ -129,6 +160,7 @@ int RunEngine(nawah::Platform& platform) {
         const int textureCap = placement.maxTextureSize > 0 ? placement.maxTextureSize : description.maxTextureSize;
         if (!model->Upload(gltf, textureCap, &error)) {
             std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
+            NoteMissing("model", modelPath);
             ++skipped;
             continue;
         }
@@ -165,6 +197,34 @@ int RunEngine(nawah::Platform& platform) {
         }
         models.push_back(model.get());
         ownedModels.push_back(std::move(model));
+    }
+
+    // One block, once, at the end of the load: what is missing, where each file was
+    // expected, and what to do about it. A list of paths with no next step is only
+    // half a fix.
+    if (!g_missing.empty()) {
+        int missingModels = 0;
+        int missingTextures = 0;
+        for (const MissingFile& entry : g_missing) {
+            if (entry.kind == "model") ++missingModels; else ++missingTextures;
+        }
+        char line[512];
+        g_missingReport = "scene '" + scenePath + "': ";
+        std::snprintf(line, sizeof(line), "%d file(s) it names are not here (%d model(s), %d texture(s))\n",
+                      static_cast<int>(g_missing.size()), missingModels, missingTextures);
+        g_missingReport += line;
+        for (const MissingFile& entry : g_missing) {
+            std::snprintf(line, sizeof(line), "  %-7s %s\n", entry.kind.c_str(), entry.path.c_str());
+            g_missingReport += line;
+        }
+        g_missingReport +=
+            "what to do: every path above is relative to the top of the checkout, so run the\n"
+            "  engine from there. The street scenes take their textures from Assets/Library,\n"
+            "  which is part of this repository (33 files, 274 MB for the full street): if that\n"
+            "  directory is missing, the checkout is partial. A scene that carries its own\n"
+            "  textures needs none of it: try scenes/packed/corner.nawah.\n";
+        std::fprintf(stderr, "engine: %s", g_missingReport.c_str());
+        std::fflush(stderr);
     }
 
     if (models.empty()) {
@@ -362,7 +422,9 @@ int RunEngine(nawah::Platform& platform) {
     ownedModels.clear();
     renderer.Shutdown();
     platform.Shutdown();
-    return 0;
+    // 2, not 1: the engine ran, the picture is there, and files it needed were
+    // missing. A caller can tell that apart from a failure to start.
+    return g_missing.empty() ? 0 : 2;
 }
 
 #if !defined(__ANDROID__)
@@ -409,6 +471,15 @@ EMSCRIPTEN_KEEPALIVE const char* NawahSceneName() {
 }
 
 EMSCRIPTEN_KEEPALIVE const char* NawahLastError() { return g_lastError; }
+
+// What the scene asked for and did not get, with the path each file was expected
+// at. Empty when the load was clean.
+EMSCRIPTEN_KEEPALIVE void NawahSetSceneOverride(const char* path) {
+    g_sceneOverride = (path != nullptr) ? path : "";
+}
+
+EMSCRIPTEN_KEEPALIVE const char* NawahMissingReport() { return g_missingReport.c_str(); }
+EMSCRIPTEN_KEEPALIVE int NawahMissingCount() { return static_cast<int>(g_missing.size()); }
 
 // The page reads the numbers out of this buffer. Handing out a fixed address
 // keeps the JavaScript free of allocation and the ABI of one pointer.

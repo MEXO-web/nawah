@@ -34,6 +34,17 @@ WebPlatform* g_platform = nullptr;
 WebPlatform::WebPlatform() : width_(0), height_(0), context_(0) { g_platform = this; }
 
 bool WebPlatform::Init() {
+    // ?scene=scenes/street-real.nawah opens another scene from the page. The
+    // browser has no environment to set, so the query string is the flag.
+    EM_ASM({
+        try {
+            var wanted = new URLSearchParams(location.search).get('scene');
+            if (wanted && Module && typeof Module.ccall === 'function') {
+                Module.ccall('NawahSetSceneOverride', null, ['string'], [wanted]);
+            }
+        } catch (error) {}
+    });
+
     // Give the page one layout pass before asking it how big the canvas is.
     emscripten_sleep(0);
     ResizeIfNeeded();
@@ -149,6 +160,9 @@ bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
     };
     attr.onerror = [](emscripten_fetch_t* fetch) {
         Context* ctx = static_cast<Context*>(fetch->userData);
+        std::fprintf(stderr, "nawah: fetch '%s' failed: status %d %s\n",
+                     fetch->url, static_cast<int>(fetch->status),
+                     fetch->statusText != nullptr ? fetch->statusText : "");
         ctx->done = true;
         emscripten_fetch_close(fetch);
     };

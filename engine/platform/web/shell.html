@@ -30,6 +30,7 @@
   #error.on{display:flex}
   #error h2{margin:0;font-size:15px;letter-spacing:.10em;color:#ff8f7a}
   #error pre{margin:0;font-size:11px;line-height:1.6;color:#c9b6b1;white-space:pre-wrap;word-break:break-word}
+  #errorDismiss{display:none;margin-top:14px;align-self:flex-start;padding:9px 14px;border:0;border-radius:8px;background:#1fbfa9;color:#04211d;font-weight:800;font-size:11px;letter-spacing:.09em;font-family:inherit;cursor:pointer}
 
   /* ---------- Project Hub ---------- */
   #hub{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
@@ -140,8 +141,9 @@
 </div>
 
 <div id="error">
-  <h2>THE ENGINE STOPPED</h2>
+  <h2 id="errorHeading">THE ENGINE STOPPED</h2>
   <pre id="errorText"></pre>
+  <button id="errorDismiss" class="open">SHOW THE SCENE ANYWAY</button>
 </div>
 
 <div id="hud">
@@ -256,6 +258,7 @@
   // ---- engine state, polled from the C++ side -------------------------------
   var statsPtr = 0;
   var lastError = '';
+  var missingShown = false;
   var ready = false;
 
   function refresh(){
@@ -273,6 +276,19 @@
     if (err && !lastError) {
       lastError = err;
       document.getElementById('errorText').textContent = err;
+      errorBox.classList.add('on');
+    }
+
+    // Files the scene named that are not there. The engine keeps rendering the
+    // rest, so this panel can be dismissed and the scene looked at; it says what
+    // is missing, where it was expected, and what to do about it.
+    var missing = (typeof Module._NawahMissingReport === 'function')
+      ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahMissingReport()) : '';
+    if (missing && !missingShown) {
+      missingShown = true;
+      document.getElementById('errorHeading').textContent = 'SOME FILES ARE MISSING';
+      document.getElementById('errorText').textContent = missing;
+      document.getElementById('errorDismiss').style.display = 'block';
       errorBox.classList.add('on');
     }
 
@@ -398,6 +414,10 @@
     hud.classList.add('on');
     if (canvas.requestPointerLock) { /* a click on the canvas takes the mouse */ }
   }
+  document.getElementById('errorDismiss').addEventListener('click', function(){
+    errorBox.classList.remove('on');
+  });
+
   document.getElementById('openBtn').addEventListener('click', openScene);
   document.getElementById('backBtn').addEventListener('click', function(){
     hud.classList.remove('on');

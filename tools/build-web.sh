@@ -29,14 +29,16 @@ if [ -d Assets/Library/HDRIs ]; then
     mkdir -p dist/Assets/Library
     cp -r Assets/Library/HDRIs dist/Assets/Library/
 fi
-mkdir -p dist/models
-if ls models/*.glb >/dev/null 2>&1; then
+# The default scene is scenes/packed/corner.nawah, which carries its own textures
+# and needs nothing else. A scene that names models/*.glb needs those files
+# beside the page; models/ is not committed, so copy it yourself if you serve one.
+if [ -d models ] && ls models/*.glb >/dev/null 2>&1; then
+    mkdir -p dist/models
     cp models/*.glb dist/models/
-else
-    echo "warning: no models/*.glb found; the page will report a load error" >&2
 fi
 
 echo "dist/ is ready: $(du -sh dist | cut -f1)"
+echo "the page asks for scenes/packed/corner.nawah"
 
 if [ "$1" = "--serve" ]; then
     echo "serving http://localhost:8080"
