@@ -623,9 +623,13 @@ void Renderer::Shutdown() {
     // were the two that Shutdown forgot.
     if (aoFramebuffer_ != 0) { glDeleteFramebuffers(1, &aoFramebuffer_); aoFramebuffer_ = 0; }
     if (aoTexture_ != 0) { glDeleteTextures(1, &aoTexture_); aoTexture_ = 0; }
+    if (aoDepthTexture_ != 0) { glDeleteTextures(1, &aoDepthTexture_); aoDepthTexture_ = 0; }
     if (probeFramebuffer_ != 0) { glDeleteFramebuffers(1, &probeFramebuffer_); probeFramebuffer_ = 0; }
     if (probeTexture_ != 0) { glDeleteTextures(1, &probeTexture_); probeTexture_ = 0; }
-    if (probeColor_ != 0) { glDeleteRenderbuffers(1, &probeColor_); probeColor_ = 0; }
+    // probeColor_ is a texture, not a renderbuffer: deleting it with the
+    // renderbuffer call left the texture alive and handed the driver a name that
+    // is not a renderbuffer.
+    if (probeColor_ != 0) { glDeleteTextures(1, &probeColor_); probeColor_ = 0; }
     if (probeDepth_ != 0) { glDeleteRenderbuffers(1, &probeDepth_); probeDepth_ = 0; }
     aoKeyValid_ = false;
     meshShader_.Destroy();
