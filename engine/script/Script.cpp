@@ -131,6 +131,38 @@ int l_model_bounds(lua_State* L) {
     return 6;
 }
 
+// model.mode(name) -> "solid" | "ghost" | "physical", or nil when the node is
+// not there. The editor's object panel reads this to show the current mode.
+int l_model_mode(lua_State* L) {
+    const char* name = luaL_checkstring(L, 1);
+    if (g_context == nullptr || g_context->nodeMode == nullptr) return 0;
+    const char* mode = g_context->nodeMode(name);
+    if (mode == nullptr) return 0;
+    lua_pushstring(L, mode);
+    return 1;
+}
+
+// model.setMode(name, mode) -> true, or nil plus the reason. Changing the mode of
+// an object that is already placed must keep its transform: this only changes how
+// the instance behaves, never where it is.
+int l_model_set_mode(lua_State* L) {
+    const char* name = luaL_checkstring(L, 1);
+    const char* mode = luaL_checkstring(L, 2);
+    if (g_context == nullptr || g_context->setNodeMode == nullptr) {
+        lua_pushnil(L);
+        lua_pushstring(L, "this engine build cannot change a node's mode");
+        return 2;
+    }
+    if (!g_context->setNodeMode(name, mode)) {
+        lua_pushnil(L);
+        const char* why = g_context->nodeError != nullptr ? g_context->nodeError() : nullptr;
+        lua_pushstring(L, why != nullptr ? why : "the node or the mode was refused");
+        return 2;
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 void RegisterFunction(lua_State* L, const char* name, lua_CFunction function) {
     lua_pushcfunction(L, function);
     lua_setglobal(L, name);
@@ -267,6 +299,8 @@ void OpenLibraries(lua_State* L) {
 
     lua_newtable(L); lua_setglobal(L, "model");
     RegisterTableFunction(L, "model", "bounds", l_model_bounds);
+    RegisterTableFunction(L, "model", "mode", l_model_mode);
+    RegisterTableFunction(L, "model", "setMode", l_model_set_mode);
 }
 
 } // namespace

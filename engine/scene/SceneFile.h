@@ -22,6 +22,12 @@ struct ModelPlacement {
     // instance at runtime; a scene that names nothing still has names, built
     // from the path and the instance's place in the file.
     std::string name;
+    // How this placed instance behaves: "solid" (stands, blocks, does not move),
+    // "ghost" (visible, no collision at all) or "physical" (falls, can be pushed,
+    // comes to rest). It belongs to the instance, not to the model, so the same
+    // model placed twice can be solid in one place and a ghost in another, and it
+    // lives in the scene file, so it survives a reload.
+    std::string mode = "solid";
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
     float rotationYDegrees = 0.0f;
     float scale = 1.0f;

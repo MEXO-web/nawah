@@ -32,6 +32,12 @@ public:
         const Input* input = nullptr;
         double time = 0.0;
         double delta = 0.0;
+        // Per-instance mode, by node name. The engine supplies these so the script
+        // layer does not have to know how nodes are stored; both return false when
+        // the node does not exist, and the engine sets its own loud error.
+        const char* (*nodeMode)(const char* name) = nullptr;
+        bool (*setNodeMode)(const char* name, const char* mode) = nullptr;
+        const char* (*nodeError)() = nullptr;
     };
 
     ScriptHost() : state_(nullptr), active_(false), failed_(false) {}

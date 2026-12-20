@@ -50,9 +50,19 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
                     ok = static_cast<bool>(line >> placement.maxTextureSize);
                 } else if (word == "name") {
                     ok = static_cast<bool>(line >> placement.name);
+                } else if (word == "mode") {
+                    ok = static_cast<bool>(line >> placement.mode);
                 } else {
                     ok = false;
                 }
+            }
+            if (ok && placement.mode != "solid" && placement.mode != "ghost" &&
+                placement.mode != "physical") {
+                if (error) {
+                    *error = "model '" + placement.path + "' has mode '" + placement.mode +
+                             "', which is not solid, ghost or physical";
+                }
+                ok = false;
             }
             if (ok) out->models.push_back(placement);
         } else if (key == "environment.intensity") {

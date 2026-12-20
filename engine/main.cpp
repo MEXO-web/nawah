@@ -75,6 +75,31 @@ int FindNode(const std::string& name) {
     return -1;
 }
 
+bool IsModeWord(const std::string& mode) {
+    return mode == "solid" || mode == "ghost" || mode == "physical";
+}
+
+// Change how a placed instance behaves without touching where it is: the
+// transform is left exactly as it was, because this is a behaviour change.
+int SetNodeModeByName(const std::string& name, const char* mode) {
+    const int index = FindNode(name);
+    if (index < 0) {
+        std::fprintf(stderr, "engine: setMode: no node named '%s' (scene has %d)\n",
+                     name.c_str(), static_cast<int>(g_nodes.size()));
+        g_nodeError = "no node named '" + name + "'";
+        return 0;
+    }
+    const std::string wanted = (mode != nullptr) ? std::string(mode) : std::string();
+    if (!IsModeWord(wanted)) {
+        std::fprintf(stderr, "engine: setMode: '%s' is not solid, ghost or physical\n", wanted.c_str());
+        g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
+        return 0;
+    }
+    g_nodes[static_cast<size_t>(index)].placement.mode = wanted;
+    g_nodeError.clear();
+    return 1;
+}
+
 void RebuildNodeMatrix(SceneNode& node) {
     node.matrix = nawah::Mat4::Translation(node.placement.position) *
                   nawah::Mat4::RotationY(node.placement.rotationYDegrees * 3.14159265358979323846f / 180.0f) *
@@ -584,6 +609,18 @@ int RunEngine(nawah::Platform& platform) {
         scriptContext.model = models.front();
         scriptContext.renderer = &renderer;
         scriptContext.input = &platform.GetInput();
+        scriptContext.nodeMode = [](const char* name) -> const char* {
+            const int index = FindNode(std::string(name != nullptr ? name : ""));
+            if (index < 0) {
+                g_nodeError = std::string("no node named '") + (name != nullptr ? name : "") + "'";
+                return nullptr;
+            }
+            return g_nodes[static_cast<size_t>(index)].placement.mode.c_str();
+        };
+        scriptContext.setNodeMode = [](const char* name, const char* mode) -> bool {
+            return SetNodeModeByName(std::string(name != nullptr ? name : ""), mode) != 0;
+        };
+        scriptContext.nodeError = []() -> const char* { return g_nodeError.c_str(); };
         script.SetContext(scriptContext);
         if (!script.Load(platform, description.scriptPath, &error)) {
             // A broken script is a warning, not a crash: the scene still renders.
@@ -816,6 +853,21 @@ EMSCRIPTEN_KEEPALIVE int NawahSetNodeRotation(const char* name, double degrees) 
 
 EMSCRIPTEN_KEEPALIVE int NawahSetNodeScale(const char* name, double scale) {
     return SetNodeScaleByName(name != nullptr ? name : "", scale) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSetNodeMode(const char* name, const char* mode) {
+    return SetNodeModeByName(name != nullptr ? name : "", mode);
+}
+
+// The mode of a placed instance, or "" and a loud error when there is no such node.
+EMSCRIPTEN_KEEPALIVE const char* NawahNodeMode(const char* name) {
+    const int index = FindNode(std::string(name != nullptr ? name : ""));
+    if (index < 0) {
+        g_nodeError = std::string("no node named '") + (name != nullptr ? name : "") + "'";
+        return "";
+    }
+    g_nodeError.clear();
+    return g_nodes[static_cast<size_t>(index)].placement.mode.c_str();
 }
 
 EMSCRIPTEN_KEEPALIVE const char* NawahLastNodeError() { return g_nodeError.c_str(); }
