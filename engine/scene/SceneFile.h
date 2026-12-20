@@ -18,6 +18,10 @@ class Platform;
 // same tree along a kerb.
 struct ModelPlacement {
     std::string path;
+    // Optional: `name <id>` on the model line. The host page uses it to move one
+    // instance at runtime; a scene that names nothing still has names, built
+    // from the path and the instance's place in the file.
+    std::string name;
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
     float rotationYDegrees = 0.0f;
     float scale = 1.0f;

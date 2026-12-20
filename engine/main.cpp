@@ -1,6 +1,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <map>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -42,6 +45,117 @@ std::string g_missingReport;
 // What the page reads its numbers from: every model that loaded, not just the
 // last one through the loop.
 std::vector<nawah::Model*>* g_loadedModels = nullptr;
+
+// A node is one model instance in the scene, in the order the file lists them.
+// Its name is `name <id>` when the scene gives one, and "<path>#<n>" otherwise,
+// where n counts that path's earlier appearances in the same file. That is the
+// identity the host page already has: it reads the same lines.
+struct SceneNode {
+    std::string name;
+    nawah::ModelPlacement placement;
+    nawah::Model* model = nullptr;
+    nawah::Mat4 matrix;
+};
+std::vector<SceneNode> g_nodes;
+std::string g_nodeError;
+
+nawah::Vec3 g_boundsMin(0.0f, 0.0f, 0.0f);
+nawah::Vec3 g_boundsMax(0.0f, 0.0f, 0.0f);
+bool g_haveBounds = false;
+
+int FindNode(const std::string& name) {
+    for (size_t i = 0; i < g_nodes.size(); ++i) {
+        if (g_nodes[i].name == name) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+void RebuildNodeMatrix(SceneNode& node) {
+    node.matrix = nawah::Mat4::Translation(node.placement.position) *
+                  nawah::Mat4::RotationY(node.placement.rotationYDegrees * 3.14159265358979323846f / 180.0f) *
+                  nawah::Mat4::Scale(nawah::Vec3(node.placement.scale, node.placement.scale, node.placement.scale));
+    node.model->SetPlacement(node.matrix);
+}
+
+// The shadow volume is fitted to the placed bounds, so a piece that moves has to
+// move the bounds with it or it walks out of its own shadow.
+void UpdateNodeBounds() {
+    nawah::Vec3 low(1e30f, 1e30f, 1e30f);
+    nawah::Vec3 high(-1e30f, -1e30f, -1e30f);
+    bool any = false;
+    for (const SceneNode& node : g_nodes) {
+        if (node.model == nullptr) continue;
+        for (int corner = 0; corner < 8; ++corner) {
+            const nawah::Vec3 local((corner & 1) ? node.model->BoundsMax().x : node.model->BoundsMin().x,
+                                    (corner & 2) ? node.model->BoundsMax().y : node.model->BoundsMin().y,
+                                    (corner & 4) ? node.model->BoundsMax().z : node.model->BoundsMin().z);
+            const nawah::Vec3 world = node.matrix.TransformPoint(local);
+            low = nawah::Min(low, world);
+            high = nawah::Max(high, world);
+            any = true;
+        }
+    }
+    if (any) {
+        g_boundsMin = low;
+        g_boundsMax = high;
+        g_haveBounds = true;
+    }
+}
+
+bool SetNodePositionByName(const std::string& name, double x, double y, double z) {
+    const int index = FindNode(name);
+    if (index < 0) {
+        char line[512];
+        std::snprintf(line, sizeof(line),
+                      "no node named '%s'; this scene has %d node(s), NawahNodeName(0..%d) lists them",
+                      name.c_str(), static_cast<int>(g_nodes.size()), static_cast<int>(g_nodes.size()) - 1);
+        g_nodeError = line;
+        std::fprintf(stderr, "engine: %s\n", line);
+        return false;
+    }
+    SceneNode& node = g_nodes[static_cast<size_t>(index)];
+    node.placement.position = nawah::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+    RebuildNodeMatrix(node);
+    UpdateNodeBounds();
+    g_nodeError.clear();
+    return true;
+}
+
+bool SetNodeRotationByName(const std::string& name, double degrees) {
+    const int index = FindNode(name);
+    if (index < 0) {
+        char line[512];
+        std::snprintf(line, sizeof(line), "no node named '%s'; this scene has %d node(s)",
+                      name.c_str(), static_cast<int>(g_nodes.size()));
+        g_nodeError = line;
+        std::fprintf(stderr, "engine: %s\n", line);
+        return false;
+    }
+    SceneNode& node = g_nodes[static_cast<size_t>(index)];
+    node.placement.rotationYDegrees = static_cast<float>(degrees);
+    RebuildNodeMatrix(node);
+    UpdateNodeBounds();
+    g_nodeError.clear();
+    return true;
+}
+
+bool SetNodeScaleByName(const std::string& name, double scale) {
+    const int index = FindNode(name);
+    if (index < 0) {
+        char line[512];
+        std::snprintf(line, sizeof(line), "no node named '%s'; this scene has %d node(s)",
+                      name.c_str(), static_cast<int>(g_nodes.size()));
+        g_nodeError = line;
+        std::fprintf(stderr, "engine: %s\n", line);
+        return false;
+    }
+    SceneNode& node = g_nodes[static_cast<size_t>(index)];
+    node.placement.scale = static_cast<float>(scale);
+    RebuildNodeMatrix(node);
+    UpdateNodeBounds();
+    g_nodeError.clear();
+    return true;
+}
 
 // The renderer's counters are reset at the start of a frame, so a reader that
 // arrives mid-frame sees half a frame. The page reads this snapshot instead,
@@ -168,6 +282,7 @@ int RunEngine(nawah::Platform& platform) {
     nawah::Vec3 boundsMax(0.0f, 0.0f, 0.0f);
     bool haveBounds = false;
     int skipped = 0;
+    std::map<std::string, int> pathCounts;
 
     for (const nawah::ModelPlacement& placement : description.models) {
         const std::string& modelPath = placement.path;
@@ -233,6 +348,17 @@ int RunEngine(nawah::Platform& platform) {
         }
         models.push_back(model.get());
         ownedModels.push_back(std::move(model));
+
+        SceneNode node;
+        node.placement = placement;
+        node.model = models.back();
+        node.matrix = instance;
+        if (placement.name.empty()) {
+            node.name = placement.path + "#" + std::to_string(pathCounts[placement.path]++);
+        } else {
+            node.name = placement.name;
+        }
+        g_nodes.push_back(node);
     }
 
     // One block, once, at the end of the load: what is missing, where each file was
@@ -269,7 +395,17 @@ int RunEngine(nawah::Platform& platform) {
         platform.Shutdown();
         return 1;
     }
+    if (!g_nodes.empty()) {
+        std::fprintf(stderr, "nawah: %d node(s), first: %s", static_cast<int>(g_nodes.size()),
+                     g_nodes.front().name.c_str());
+        if (g_nodes.size() > 1) std::fprintf(stderr, ", %s", g_nodes[1].name.c_str());
+        if (g_nodes.size() > 2) std::fprintf(stderr, ", %s", g_nodes[2].name.c_str());
+        std::fprintf(stderr, "\n");
+    }
     g_loadedModels = &models;
+    g_boundsMin = boundsMin;
+    g_boundsMax = boundsMax;
+    g_haveBounds = haveBounds;
     std::fprintf(stderr, "nawah: %d model(s) loaded, %d skipped\n",
                  static_cast<int>(models.size()), skipped);
 
@@ -394,6 +530,16 @@ int RunEngine(nawah::Platform& platform) {
         }
     }
 
+    // A way to see the runtime transform working with nothing but a command line:
+    //   NAWAH_MOVE_NODE="<name> <dx> <dy> <dz>" NAWAH_MOVE_AT=<frame index>
+    // moves that node before the given frame is drawn, so two frames show it in
+    // two places, and prints how long a move costs.
+    std::string moveSpec;
+    if (const char* moveEnvironment = std::getenv("NAWAH_MOVE_NODE")) moveSpec = moveEnvironment;
+    int moveAtFrame = 1;
+    if (const char* atEnvironment = std::getenv("NAWAH_MOVE_AT")) moveAtFrame = std::atoi(atEnvironment);
+    int renderedFrames = 0;
+
     double previous = NowSeconds(platform);
     double fpsWindowStart = previous;
     int fpsFrames = 0;
@@ -433,10 +579,39 @@ int RunEngine(nawah::Platform& platform) {
 
         if (script.Active()) script.Update(dt);
 
+        if (!moveSpec.empty() && renderedFrames == moveAtFrame) {
+            std::string moveName;
+            double dx = 0.0, dy = 0.0, dz = 0.0;
+            std::istringstream moveStream(moveSpec);
+            moveStream >> moveName >> dx >> dy >> dz;
+            const int nodeIndex = FindNode(moveName);
+            if (nodeIndex < 0) {
+                std::fprintf(stderr, "engine: NAWAH_MOVE_NODE: no node named '%s' (scene has %d)\n",
+                             moveName.c_str(), static_cast<int>(g_nodes.size()));
+            } else {
+                const nawah::Vec3 before = g_nodes[static_cast<size_t>(nodeIndex)].placement.position;
+                const std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
+                const int repetitions = 20000;
+                for (int i = 0; i < repetitions; ++i) {
+                    SetNodePositionByName(moveName, before.x + dx, before.y + dy, before.z + dz);
+                }
+                const double elapsed = std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - startTime).count();
+                std::fprintf(stderr,
+                             "engine: moved '%s' from %.2f %.2f %.2f to %.2f %.2f %.2f, %.1f us per call "
+                             "(%d calls), node %d of %d\n",
+                             moveName.c_str(), static_cast<double>(before.x), static_cast<double>(before.y),
+                             static_cast<double>(before.z), before.x + dx, before.y + dy, before.z + dz,
+                             elapsed * 1e6 / repetitions, repetitions, nodeIndex,
+                             static_cast<int>(g_nodes.size()));
+            }
+        }
+        ++renderedFrames;
+
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
-        renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), boundsMin, boundsMax);
+        renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
         renderer.EndFrame();
         g_lastFrameStats = renderer.GetStats();
 #if defined(__EMSCRIPTEN__)
@@ -523,6 +698,31 @@ EMSCRIPTEN_KEEPALIVE void NawahSetSceneOverride(const char* path) {
 
 EMSCRIPTEN_KEEPALIVE const char* NawahMissingReport() { return g_missingReport.c_str(); }
 EMSCRIPTEN_KEEPALIVE int NawahMissingCount() { return static_cast<int>(g_missing.size()); }
+
+// The scene's nodes, for a host page that wants to move one. Index order is the
+// order the scene file lists them, which is the order the page already reads.
+EMSCRIPTEN_KEEPALIVE int NawahNodeCount() { return static_cast<int>(g_nodes.size()); }
+
+EMSCRIPTEN_KEEPALIVE const char* NawahNodeName(int index) {
+    if (index < 0 || index >= static_cast<int>(g_nodes.size())) return "";
+    return g_nodes[static_cast<size_t>(index)].name.c_str();
+}
+
+// Move a node. 1 when the node was found and the next frame draws it there, 0
+// when it was not, with NawahLastNodeError() saying which name was asked for.
+EMSCRIPTEN_KEEPALIVE int NawahSetNodePosition(const char* name, double x, double y, double z) {
+    return SetNodePositionByName(name != nullptr ? name : "", x, y, z) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSetNodeRotation(const char* name, double degrees) {
+    return SetNodeRotationByName(name != nullptr ? name : "", degrees) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSetNodeScale(const char* name, double scale) {
+    return SetNodeScaleByName(name != nullptr ? name : "", scale) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* NawahLastNodeError() { return g_nodeError.c_str(); }
 
 // The page reads the numbers out of this buffer. Handing out a fixed address
 // keeps the JavaScript free of allocation and the ABI of one pointer.
