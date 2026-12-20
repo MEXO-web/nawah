@@ -109,6 +109,61 @@ the load finishes, then one block names every missing file with the path it was
 expected at and what to do about it, the page shows the same block, and the
 process exits **2**. Exit **1** means the engine could not start at all.
 
+## What an outside audit found
+
+A collaborator built the engine and audited it. Each finding was checked against
+the code before anything changed; the ones below are the ones that were real.
+
+Fixed, with how each was proved:
+
+* **A scene root node index was not checked against the node list.** The children
+  loop checked its indices; the roots were taken on trust. Proved with a copy of a
+  real `.glb` whose scene names root node 999 in a file with one node: it used to
+  load, it now refuses with "the scene names root node 999 but the file has 1
+  node(s)".
+* **bufferViews were not checked against the binary chunk**, so an accessor or an
+  image could start outside the buffer. Checked once for every view; a view of
+  100 MB declared in a 124 KB chunk is refused by name.
+* **byteStride was read from the accessor**, where glTF does not put it. It comes
+  from the bufferView now, with the accessor's value kept as a fallback, and the
+  accessor range check divides instead of multiplying so a hostile count and
+  stride cannot wrap. Not demonstrated on a real interleaved file: this
+  repository has none.
+* **Two samplers shared a texture unit.** The guard for exactly that problem
+  pointed the unused probe sampler at unit 7, which is the ambient occlusion map.
+  A cube sampler and a 2D sampler on one unit is an invalid draw that writes
+  nothing. Moved to unit 8.
+* **Ambient occlusion was rebuilt every frame**, including a full readback. It is
+  cached now against the camera, the viewport and a geometry generation counter
+  that the runtime transform setter bumps. Proved by log: a still camera reuses,
+  a moved node rebuilds, a moving camera rebuilds.
+* **The web input deltas were never drained**, so the camera kept turning after
+  the mouse stopped and one recentre pinned it for the session.
+* **VertexBuffer and Mesh were copyable** while owning GL handles. Copying is
+  deleted, moving transfers.
+* **extensionsRequired refused everything**, including `KHR_materials_unlit`,
+  which this loader implements. It is checked against a list now.
+* **The JSON reader accepted C's number grammar and lone surrogates**: `+5`,
+  `01`, `1.`, a bare `1e`, raw control characters in strings, and half a
+  surrogate pair. Strict now, with the byte offset in the error.
+* **Renderer::Shutdown leaked the occlusion and probe objects.**
+* **The probe pass left `glDepthFunc(GL_LESS)` behind.** The engine draws with
+  `GL_LEQUAL` because the road markings sit exactly on the road, so after the
+  first probe the markings were being lost for the rest of the session. This one
+  changed the picture: 534 pixels of the corner frame.
+
+Deliberately not changed:
+
+* **Transparent draws are not sorted.** Blending is per draw in file order. A
+  correct fix is a sorting pass, not a guard, and half of one is worse than the
+  current behaviour.
+* **Android has not been built.** There is no NDK on the machine it was audited
+  on, and the platform code has not been compiled since the platform interface
+  grew two methods.
+
+Checked and not a problem: **index alignment on ARM.** The loader assembles
+32-bit indices byte by byte, so there is no unaligned load to fix.
+
 ## Scenes
 
 A scene is a text file (`scenes/street-real.nawah`), one setting per line, `#`
