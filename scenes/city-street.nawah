@@ -1,0 +1,144 @@
+# A two-lane street to walk down. Road, pavement and kerb are packed pieces
+# that carry their own geometry; the street kit's markings sit on top. The
+# kit's own road and kerb pieces are NOT used: their glb points at
+# ../../Assets/Library textures, which the loader refuses by design, so they
+# would be skipped and leave a hole in the street.
+name City Street
+
+# The ground the whole street stands on: without it the environment map shows
+# through the gaps between pieces and everything reads as floating.
+model scenes/packed/models/ground.glb at 0 0 0
+
+model scenes/city/road-20.glb at 0 0 -8
+model scenes/city/road-20.glb at 0 0 10
+model scenes/street/markings-centre-20.glb at 0 0.021 10
+model scenes/street/markings-edge-20.glb at 2.6 0.021 10
+model scenes/street/markings-edge-20.glb at -2.6 0.021 10
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 10
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 10 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 10
+model scenes/city/pavement-20.glb at -3.9 0 10
+model scenes/city/road-20.glb at 0 0 30
+model scenes/street/markings-centre-20.glb at 0 0.021 30
+model scenes/street/markings-edge-20.glb at 2.6 0.021 30
+model scenes/street/markings-edge-20.glb at -2.6 0.021 30
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 30
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 30 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 30
+model scenes/city/pavement-20.glb at -3.9 0 30
+model scenes/city/road-20.glb at 0 0 50
+model scenes/street/markings-centre-20.glb at 0 0.021 50
+model scenes/street/markings-edge-20.glb at 2.6 0.021 50
+model scenes/street/markings-edge-20.glb at -2.6 0.021 50
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 50
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 50 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 50
+model scenes/city/pavement-20.glb at -3.9 0 50
+model scenes/city/road-20.glb at 0 0 70
+model scenes/street/markings-centre-20.glb at 0 0.021 70
+model scenes/street/markings-edge-20.glb at 2.6 0.021 70
+model scenes/street/markings-edge-20.glb at -2.6 0.021 70
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 70
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 70 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 70
+model scenes/city/pavement-20.glb at -3.9 0 70
+model scenes/city/road-20.glb at 0 0 90
+model scenes/street/markings-centre-20.glb at 0 0.021 90
+model scenes/street/markings-edge-20.glb at 2.6 0.021 90
+model scenes/street/markings-edge-20.glb at -2.6 0.021 90
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 90
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 90 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 90
+model scenes/city/pavement-20.glb at -3.9 0 90
+model scenes/city/road-20.glb at 0 0 110
+model scenes/street/markings-centre-20.glb at 0 0.021 110
+model scenes/street/markings-edge-20.glb at 2.6 0.021 110
+model scenes/street/markings-edge-20.glb at -2.6 0.021 110
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 110
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 110 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 110
+model scenes/city/pavement-20.glb at -3.9 0 110
+model scenes/city/road-20.glb at 0 0 130
+model scenes/street/markings-centre-20.glb at 0 0.021 130
+model scenes/street/markings-edge-20.glb at 2.6 0.021 130
+model scenes/street/markings-edge-20.glb at -2.6 0.021 130
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 130
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 130 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 130
+model scenes/city/pavement-20.glb at -3.9 0 130
+model scenes/city/road-20.glb at 0 0 150
+model scenes/street/markings-centre-20.glb at 0 0.021 150
+model scenes/street/markings-edge-20.glb at 2.6 0.021 150
+model scenes/street/markings-edge-20.glb at -2.6 0.021 150
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 150
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 150 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 150
+model scenes/city/pavement-20.glb at -3.9 0 150
+model scenes/city/road-20.glb at 0 0 170
+model scenes/street/markings-centre-20.glb at 0 0.021 170
+model scenes/street/markings-edge-20.glb at 2.6 0.021 170
+model scenes/street/markings-edge-20.glb at -2.6 0.021 170
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 170
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 170 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 170
+model scenes/city/pavement-20.glb at -3.9 0 170
+model scenes/city/road-20.glb at 0 0 190
+model scenes/street/markings-centre-20.glb at 0 0.021 190
+model scenes/street/markings-edge-20.glb at 2.6 0.021 190
+model scenes/street/markings-edge-20.glb at -2.6 0.021 190
+model scenes/packed/models/kerb-pavement-20.glb at 2.75 0 190
+model scenes/packed/models/kerb-pavement-20.glb at -2.75 0 190 rot 180
+model scenes/city/pavement-20.glb at 3.9 0 190
+model scenes/city/pavement-20.glb at -3.9 0 190
+
+model scenes/street/markings-zebra.glb at 0 0.021 197
+model scenes/street/drain-manhole.glb at 2.4 0.021 9
+model scenes/street/drain-manhole.glb at -2.4 0.021 49
+model scenes/street/drain-manhole.glb at 2.4 0.021 129
+
+model scenes/packed/models/b02-stone.glb at -13 0 8 rot 90
+model scenes/packed/models/b09-brick.glb at 13 0 18 rot 270
+model scenes/packed/models/b04-plaster.glb at -13 0 32 rot 90
+model scenes/packed/models/b05-stone.glb at 13 0 42 rot 270
+model scenes/packed/models/b01-plaster.glb at -13 0 56 rot 90
+model scenes/packed/models/b10-plaster.glb at 13 0 66 rot 270
+model scenes/packed/models/b09-brick.glb at -13 0 80 rot 90
+model scenes/packed/models/b02-stone.glb at 13 0 90 rot 270
+model scenes/packed/models/b05-stone.glb at -13 0 104 rot 90
+model scenes/packed/models/b04-plaster.glb at 13 0 114 rot 270
+model scenes/packed/models/b10-plaster.glb at -13 0 128 rot 90
+model scenes/packed/models/b01-plaster.glb at 13 0 138 rot 270
+model scenes/packed/models/b02-stone.glb at -13 0 152 rot 90
+model scenes/packed/models/b09-brick.glb at 13 0 162 rot 270
+model scenes/packed/models/b04-plaster.glb at -13 0 176 rot 90
+model scenes/packed/models/b05-stone.glb at 13 0 186 rot 270
+
+model Assets/Library/Models/Vehicles/CarKit/sedan.glb at 1.6 0 34 rot 0
+model Assets/Library/Models/Vehicles/CarKit/taxi.glb at -1.6 0 62 rot 180
+model Assets/Library/Models/Vehicles/CarKit/delivery.glb at 1.6 0 104 rot 0
+model Assets/Library/Models/Vehicles/CarKit/sedan.glb at -1.6 0 146 rot 180
+
+model scenes/street/lamp-american.glb at -3.3 0 14
+model scenes/street/bollard.glb at 3.3 0 22
+model scenes/street/lamp-american.glb at -3.3 0 54
+model scenes/street/bollard.glb at 3.3 0 62
+model scenes/street/lamp-american.glb at -3.3 0 94
+model scenes/street/bollard.glb at 3.3 0 102
+model scenes/street/lamp-american.glb at -3.3 0 134
+model scenes/street/bollard.glb at 3.3 0 142
+model scenes/street/lamp-american.glb at -3.3 0 174
+model scenes/street/bollard.glb at 3.3 0 182
+
+camera.position 0 1.65 1
+camera.target 0 1.1 40
+camera.fov 62
+
+environment Assets/Library/HDRIs/urban_street_01_2k.hdr
+environment.intensity 0.9
+light.direction 0.35 -0.55 -0.76
+light.intensity 3.2
+sky.zenith 0.05 0.14 0.38
+sky.horizon 0.45 0.55 0.66
+sky.ground 0.10 0.10 0.10
+
+script tests/scripts/city-walk.lua

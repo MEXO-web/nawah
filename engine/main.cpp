@@ -133,6 +133,11 @@ struct Walker {
 };
 Walker g_walker;
 
+// The body that shows where the walker is. It is a placed instance like any
+// other, named 'player-body' in the scene, and its mode is ghost so that the
+// walker never collides with its own body.
+bool g_playerFollow = true;
+
 bool NodeWorldBox(const SceneNode& node, nawah::Vec3* low, nawah::Vec3* high) {
     if (node.model == nullptr) return false;
     const nawah::Vec3 lo = node.model->BoundsMin();
@@ -851,6 +856,7 @@ int RunEngine(nawah::Platform& platform) {
             *x = g_walker.feet.x; *y = g_walker.feet.y; *z = g_walker.feet.z;
         };
         scriptContext.walkerGrounded = []() -> bool { return g_walker.grounded; };
+        scriptContext.walkerFollow = [](bool on) { g_playerFollow = on; };
         scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
             return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
                                    nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),
@@ -925,9 +931,20 @@ int RunEngine(nawah::Platform& platform) {
                 WalkerStep(static_cast<float>(fixedStep));
                 g_walker.accumulator -= fixedStep;
             }
-            scene.GetCamera().SetPosition(nawah::Vec3(g_walker.feet.x,
-                                                      g_walker.feet.y + g_walker.eye,
-                                                      g_walker.feet.z));
+            if (g_playerFollow) {
+                scene.GetCamera().SetPosition(nawah::Vec3(g_walker.feet.x,
+                                                          g_walker.feet.y + g_walker.eye,
+                                                          g_walker.feet.z));
+            }
+            // The body follows the feet. No geometry-generation bump: the body
+            // moves every frame, and invalidating baked occlusion every frame
+            // would cost more than the body is worth.
+            const int bodyIndex = FindNode("player-body");
+            if (bodyIndex >= 0) {
+                SceneNode& body = g_nodes[static_cast<size_t>(bodyIndex)];
+                body.matrix = nawah::Mat4::Translation(g_walker.feet);
+                if (body.model != nullptr) body.model->SetPlacement(body.matrix);
+            }
         }
 
         if (!moveSpec.empty() && renderedFrames == moveAtFrame) {

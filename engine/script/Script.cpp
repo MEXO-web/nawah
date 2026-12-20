@@ -191,6 +191,15 @@ int l_player_position(lua_State* L) {
     return 4;
 }
 
+// player.follow(on): whether the camera rides on the walker. Off lets a scene
+// camera watch the body instead, which is how a capture shows a person stopped
+// by a wall rather than the wall filling the frame.
+int l_player_follow(lua_State* L) {
+    const bool on = lua_toboolean(L, 1) != 0;
+    if (g_context != nullptr && g_context->walkerFollow != nullptr) g_context->walkerFollow(on);
+    return 0;
+}
+
 // collide.box(x0,y0,z0,x1,y1,z1) -> how many placed instances it overlaps.
 // Ghosts are not among them: they are not there for anything that asks.
 int l_collide_box(lua_State* L) {
@@ -344,6 +353,7 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "player", "enable", l_player_enable);
     RegisterTableFunction(L, "player", "drive", l_player_drive);
     RegisterTableFunction(L, "player", "position", l_player_position);
+    RegisterTableFunction(L, "player", "follow", l_player_follow);
 
     lua_newtable(L); lua_setglobal(L, "collide");
     RegisterTableFunction(L, "collide", "box", l_collide_box);

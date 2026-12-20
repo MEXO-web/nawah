@@ -42,6 +42,19 @@
       linear-gradient(180deg,#0a0e14 0%,#0b1118 45%,#080b10 100%)}
   #hub.hidden{display:none}
 
+  /* The store lives inside the app, not in another tab: a button in the app's
+     own bar, and the store page itself in a frame over the viewport. The frame
+     is the published page, same origin, so it is one store and not a second one. */
+  #storeBtn .ic svg{width:15px;height:15px;display:block;color:#ffd9a8}
+  #storeBtn .ic{color:#ffd9a8}
+  #storeOverlay{position:fixed;inset:0;z-index:60;background:#05070a;display:flex;flex-direction:column}
+  #storeOverlay.hidden{display:none}
+  .storebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a0e14}
+  #storeClose{padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#111823;
+    color:#e8eef6;font:800 11px/1 inherit;letter-spacing:.09em;cursor:pointer}
+  #storeTitle{font:800 11px/1 inherit;letter-spacing:.12em;color:#8fa0b4}
+  #storeFrame{flex:1 1 auto;width:100%;border:0;background:#05070a}
+
   .topbar{display:flex;align-items:flex-start;gap:11px;padding:2px 0 12px;border-bottom:1px solid var(--line)}
   .mark{width:40px;height:44px;flex:0 0 40px}
   .mark svg{display:block;width:100%;height:100%}
@@ -219,6 +232,11 @@
     <button class="qbtn" id="recenterBtn"><div class="ic">&#8634;</div>RECENTER</button>
     <button class="qbtn" id="statsBtn"><div class="ic">&#9636;</div>STATS</button>
     <button class="qbtn" id="reloadBtn"><div class="ic">&#8681;</div>RELOAD</button>
+    <button class="qbtn" id="storeBtn" title="Store"><div class="ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 8h16l-1.2 12H5.2L4 8Z"/><path d="M8.5 8V6.2a3.5 3.5 0 0 1 7 0V8"/>
+      </svg></div>STORE</button>
   </div>
 
   <div class="system">
@@ -588,5 +606,32 @@ Module.onAbort = function(what){
 };
 </script>
 {{{ SCRIPT }}}
+<div id="storeOverlay" class="hidden">
+  <div class="storebar">
+    <button id="storeClose">&#8592; BACK</button>
+    <div id="storeTitle">STORE</div>
+  </div>
+  <iframe id="storeFrame" title="Store" src="about:blank"></iframe>
+</div>
+<script>
+// Open the published store inside the app. The frame is loaded the first time
+// the button is pressed, so the hub does not pay for it on a cold start.
+(function () {
+  var btn = document.getElementById('storeBtn');
+  var overlay = document.getElementById('storeOverlay');
+  var frame = document.getElementById('storeFrame');
+  var close = document.getElementById('storeClose');
+  var url = '/isla-web/nawah-shop/';
+  if (!btn || !overlay || !frame) return;
+  btn.addEventListener('click', function () {
+    if (frame.getAttribute('src') === 'about:blank') frame.setAttribute('src', url);
+    overlay.classList.remove('hidden');
+  });
+  close.addEventListener('click', function () { overlay.classList.add('hidden'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') overlay.classList.add('hidden');
+  });
+})();
+</script>
 </body>
 </html>

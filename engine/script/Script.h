@@ -44,6 +44,10 @@ public:
         void (*walkerDrive)(double dx, double dz) = nullptr;
         void (*walkerPosition)(double* x, double* y, double* z) = nullptr;
         bool (*walkerGrounded)() = nullptr;
+        // Whether the camera rides on the walker. Off is what a third-person
+        // capture needs: the body is drawn where the walker is, and the scene's
+        // own camera looks at it.
+        void (*walkerFollow)(bool on) = nullptr;
         int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 
