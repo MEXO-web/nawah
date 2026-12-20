@@ -177,7 +177,15 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # A dim room behind the frontage: floor, back wall, and for a shopfront a
     # counter and shelving. It needs no detail - a window is a way into a space,
     # and the depth is what stops the glass reading as a hole.
-    interior = piece.material("interior", None, colour=[0.030, 0.028, 0.026, 1.0], roughness=0.95)
+    # The room is lit by its own fittings, not by the sky: an enclosed shop in
+    # daylight is a bright warm box seen through a dark pane. Unlit is the honest
+    # way to say that - the surface carries its own light - and it means the
+    # interior reads from the street instead of being a hole.
+    interior = piece.material("interior", None, colour=[0.46, 0.42, 0.35, 1.0], roughness=0.95, unlit=True)
+    # The counter and the shelving stay lit by the room's ambient, so they
+    # silhouette against the back wall and the room has depth rather than being
+    # one flat card.
+    fitting = piece.material("fitting", None, colour=[0.10, 0.085, 0.07, 1.0], roughness=0.9)
     m = (body, trim, glass)
     acc = Acc()
 
@@ -186,6 +194,11 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     gh = 4.20 if ground == "shop" else storey
 
     # Ground floor.
+    # Shopfront glass is thinner-looking than a window pane: a shopfront is a
+    # big single sheet and you are meant to see the room through it. At the
+    # window glass's 0.95 alpha the lit room behind contributed five per cent
+    # and the pane read as an opaque panel.
+    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.30)
     if ground == "shop":
         # A shopfront: plinth, glazing, mullions, a door leaf and the fascia over
         # it. One dark pane across the whole frontage reads as a hole in the
@@ -193,7 +206,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
         px0, px1 = -half + 0.45, half - 0.45
         front_lo, front_hi = 0.36, gh - 0.85
-        acc.quad(glass, [(px0, front_lo, -0.34), (px1, front_lo, -0.34), (px1, front_hi, -0.34), (px0, front_hi, -0.34)], (0, 0, 1), 1.0)
+        acc.quad(shop_glass, [(px0, front_lo, -0.34), (px1, front_lo, -0.34), (px1, front_hi, -0.34), (px0, front_hi, -0.34)], (0, 0, 1), 1.0)
         acc.quad(trim, (px0, front_lo, 0.0), (px0, front_lo, -0.24), (px0, front_hi, -0.24), (px0, front_hi, 0.0), (1, 0, 0), trim_tile)
         acc.quad(trim, (px1, front_lo, 0.0), (px1, front_lo, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (-1, 0, 0), trim_tile)
         acc.quad(trim, (px0, front_hi, 0.0), (px0, front_hi, -0.24), (px1, front_hi, -0.24), (px1, front_hi, 0.0), (0, -1, 0), trim_tile)
@@ -227,7 +240,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
                 acc.quad(body, (bx0, 0.0, 0.0), (dx0, 0.0, 0.0), (dx0, storey, 0.0), (bx0, storey, 0.0), (0, 0, 1), tile)
                 acc.quad(body, (dx1, 0.0, 0.0), (bx1, 0.0, 0.0), (bx1, storey, 0.0), (dx1, storey, 0.0), (0, 0, 1), tile)
                 acc.quad(body, (dx0, door_top, 0.0), (dx1, door_top, 0.0), (dx1, storey, 0.0), (dx0, storey, 0.0), (0, 0, 1), tile)
-                acc.quad(glass, (dx0, 0.0, -0.22), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx0, door_top, -0.22), (0, 0, 1), 1.0)
+                acc.quad(shop_glass, (dx0, 0.0, -0.22), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx0, door_top, -0.22), (0, 0, 1), 1.0)
                 acc.quad(trim, (dx0, 0.0, 0.0), (dx0, 0.0, -0.22), (dx0, door_top, -0.22), (dx0, door_top, 0.0), (1, 0, 0), trim_tile)
                 acc.quad(trim, (dx1, 0.0, 0.0), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx1, door_top, 0.0), (-1, 0, 0), trim_tile)
                 acc.quad(trim, (dx0, door_top, 0.0), (dx0, door_top, -0.22), (dx1, door_top, -0.22), (dx1, door_top, 0.0), (0, -1, 0), trim_tile)
@@ -263,8 +276,8 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     acc.quad(interior, [(-room_in, 0.0, -room), (-room_in, 0.0, 0.0), (-room_in, height, 0.0), (-room_in, height, -room)], (1, 0, 0), 2.0)
     acc.quad(interior, [(room_in, 0.0, 0.0), (room_in, 0.0, -room), (room_in, height, -room), (room_in, height, 0.0)], (-1, 0, 0), 2.0)
     if ground == "shop":
-        acc.box(interior, (-half * 0.55, 0.0, -2.6), (half * 0.55, 1.05, -1.9), 1.0)
-        acc.box(interior, (-half * 0.85, 0.0, -4.7), (half * 0.85, 2.10, -4.2), 1.0)
+        acc.box(fitting, (-half * 0.55, 0.0, -2.6), (half * 0.55, 1.05, -1.9), 1.0)
+        acc.box(fitting, (-half * 0.85, 0.0, -4.7), (half * 0.85, 2.10, -4.2), 1.0)
 
     # Sides, back and roof, so the block is solid in the gaps and at the ends.
     acc.quad(body, (-half, 0.0, -DEPTH), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -DEPTH), (-1, 0, 0), tile)

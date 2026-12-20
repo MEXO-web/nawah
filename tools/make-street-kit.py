@@ -71,11 +71,11 @@ class Piece:
         self.materials = []
         self._material_index = {}
 
-    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0):
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0, alpha=1.0, unlit=False):
         if name in self._material_index:
             return self._material_index[name]
         entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name,
-                 "colour": colour, "alpha": alpha}
+                 "colour": colour, "alpha": alpha, "unlit": unlit}
         self.materials.append(entry)
         index = len(self.materials) - 1
         self._material_index[name] = index
@@ -201,6 +201,11 @@ class Piece:
             # room behind it is what a window shows, not a black rectangle.
             if entry.get("alpha", 1.0) < 1.0:
                 material["alphaMode"] = "BLEND"
+            # KHR_materials_unlit: the surface carries its own light. A shop
+            # interior seen through a pane is lit by its own fittings, and no
+            # amount of sky ambient in an enclosed room will ever say that.
+            if entry.get("unlit"):
+                material["extensions"] = {"KHR_materials_unlit": {}}
             materials.append(material)
 
         document = {
