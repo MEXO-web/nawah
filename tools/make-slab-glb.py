@@ -20,7 +20,10 @@ def slab(path, W, H, D, rgb):
         ((0, 0, -1), [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)]),
         ((1, 0, 0), [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)]),
         ((-1, 0, 0), [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)]),
-        ((0, 1, 0), [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]),
+        # Top face, counter-clockwise seen from above: (z1 -> z1 -> z0 -> z0)
+        # with x rising first gives +y. The reverse order gives -y and the face
+        # is culled from above, which is how a road becomes a hole.
+        ((0, 1, 0), [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)]),
         ((0, -1, 0), [(x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0)]),
     ]
     pos, nrm, uv, idx = [], [], [], []
@@ -37,7 +40,7 @@ def slab(path, W, H, D, rgb):
     g = {"asset": {"version": "2.0", "generator": "tools/make-slab-glb.py"},
          "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "slab"}],
          "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2},
-                                     "indices": 3, "material": 0}]}],
+                                     "indices": 3, "material": 0, "mode": 4}]}],
          "materials": [{"name": "slab", "pbrMetallicRoughness": {
              "baseColorFactor": [rgb[0], rgb[1], rgb[2], 1.0],
              "metallicFactor": 0.0, "roughnessFactor": 0.92}}],
