@@ -66,8 +66,8 @@ model scenes/props/trash-can.glb at 7 0.15 13.5 rot 20
 model scenes/props/trash-can.glb at -7.05 0.15 34.0 rot -160
 model scenes/props/hydrant.glb at 6.2 0.15 22.0 rot 90
 model scenes/props/hydrant.glb at -6.2 0.15 71.5 rot -90
-model scenes/props/seating.glb at 6.7 0.15 44.0 rot 90
-model scenes/props/seating.glb at -6.7 0.15 18.0 rot -90
+model scenes/props/seating-bench.glb at 6.7 0.15 44.0 rot 90
+model scenes/props/seating-bench.glb at -6.7 0.15 18.0 rot -90
 model scenes/props/planter.glb at 7.15 0.15 9.0 rot 0
 model scenes/props/planter.glb at 7.15 0.15 25.5 rot 0
 model scenes/props/potted-plant.glb at 7.17 0.15 9.0 rot 0

@@ -119,6 +119,13 @@ def window_bay(acc, m, bx0, bx1, x0, x1, base, top, sill, win_top, tile, trim_ti
     acc.quad(trim, [(x0, win_top, 0.0), (x0, win_top, -REVEAL), (x1, win_top, -REVEAL), (x1, win_top, 0.0)], (0, -1, 0), trim_tile)
     acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, sill, 0.0)], (0, 1, 0), trim_tile)
     acc.quad(glass, [(x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x0, win_top, -REVEAL)], (0, 0, 1), 1.0)
+    # Glazing bars: one upright and one transom across the pane. Without them a
+    # window is a single dark rectangle with nothing in it, which at street
+    # level reads as a hole punched through the wall rather than as a window.
+    cx = (x0 + x1) * 0.5
+    my = (sill + win_top) * 0.5
+    acc.box(trim, (cx - 0.025, sill, -REVEAL - 0.015), (cx + 0.025, win_top, -REVEAL + 0.015), 1.0)
+    acc.box(trim, (x0, my - 0.025, -REVEAL - 0.015), (x1, my + 0.025, -REVEAL + 0.015), 1.0)
     # Sill and lintel project past the wall face; a sill that drips, a lintel
     # over the head, and a frame inside the opening, so the wall shows its
     # thickness instead of just a hole.
