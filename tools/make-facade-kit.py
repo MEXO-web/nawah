@@ -186,16 +186,21 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # falls on it by normal: the floor sees the whole sky and comes up bright,
     # the walls see half of it, the ceiling sees the ground and stays dim. That
     # shading is the room, and it costs nothing.
-    interior = piece.material("interior", None, colour=[0.80, 0.76, 0.70, 1.0], roughness=0.95)
+    interior = piece.material("interior", None, colour=[0.30, 0.27, 0.23, 1.0], roughness=0.95, unlit=True)
     # The fitting itself carries its own light, so there is something in the
     # room that is brighter than the room.
-    lamp = piece.material("ceiling-lamp", None, colour=[0.95, 0.90, 0.78, 1.0], roughness=0.5, unlit=True)
+    lamp = piece.material("ceiling-lamp", None, colour=[1.00, 0.97, 0.90, 1.0], roughness=0.5, unlit=True)
     # A room reads as a room because its surfaces are at different values: the
     # floor is darker than the wall, the back wall darker than the sides, and
     # what is in the shop is darker than the wall behind it. One tone for all of
     # it is a card, however bright.
-    shop_floor = piece.material("shop-floor", None, colour=[0.20, 0.18, 0.16, 1.0], roughness=0.9)
-    shop_back = piece.material("shop-back", None, colour=[0.44, 0.40, 0.34, 1.0], roughness=0.95)
+    shop_floor = piece.material("shop-floor", None, colour=[0.20, 0.18, 0.16, 1.0], roughness=0.9, unlit=True)
+    shop_back = piece.material("shop-back", None, colour=[0.44, 0.40, 0.34, 1.0], roughness=0.95, unlit=True)
+    # A shop with its lights on spills onto its own threshold. There is no bounce
+    # in the renderer to gather it, so the pool of light on the pavement in front
+    # of the opening is drawn: the first half metre only, and dim, so it reads as
+    # spill rather than a decal.
+    glow = piece.material("shop-glow", None, colour=[0.255, 0.235, 0.205, 1.0], roughness=1.0, unlit=True)
     stock_a = piece.material("stock-a", None, colour=[0.30, 0.20, 0.12, 1.0], roughness=0.85)
     stock_b = piece.material("stock-b", None, colour=[0.14, 0.17, 0.21, 1.0], roughness=0.85)
     # The counter and the shelving stay lit by the room's ambient, so they
@@ -214,7 +219,7 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # big single sheet and you are meant to see the room through it. At the
     # window glass's 0.95 alpha the lit room behind contributed five per cent
     # and the pane read as an opaque panel.
-    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.50)
+    shop_glass = piece.material("glass-shop", None, colour=[0.050, 0.052, 0.058, 1.0], roughness=0.32, alpha=0.28)
     if ground == "shop":
         # A shopfront: plinth, glazing, mullions, a door leaf and the fascia over
         # it. One dark pane across the whole frontage reads as a hole in the
@@ -311,6 +316,8 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
         # A stack of goods on the floor at the near end, closer than the counter.
         acc.box(stock_a, (-half * 0.75, 0.0, -1.45), (-half * 0.35, 0.55, -1.10), 1.0)
         acc.box(stock_b, (-half * 0.72, 0.55, -1.40), (-half * 0.42, 0.95, -1.14), 1.0)
+        # Spill on the pavement in front of the opening, in the block's own frame.
+        acc.quad(glow, [(-half + 0.2, -0.145, 0.02), (half - 0.2, -0.145, 0.02), (half - 0.2, -0.145, 0.55), (-half + 0.2, -0.145, 0.55)], (0, 1, 0), 1.0)
         # A ceiling strip light down the middle of the room.
         acc.box(lamp, (-half * 0.45, gh - 0.10, -2.4), (half * 0.45, gh - 0.04, -1.7), 1.0)
 
