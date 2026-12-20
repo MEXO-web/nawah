@@ -1,10 +1,15 @@
-"""Builds the facade kit: modular wall pieces at metre dimensions, with real
-openings cut through them and real photographed material maps.
+"""Builds the facade kit: a street of individual buildings, each a solid block
+of wall with real openings cut through it and real photographed material maps.
 
-The point is not photogrammetry. A city street is modular boxes with real
-material maps and real openings, and the test is that a person looking at it
-does not see a box: a window has to be a hole with a reveal, a sill and a
-lintel, not a painted rectangle.
+Two rules drive the shape of this file:
+
+  * One primitive per material per building. The earlier version emitted one
+    primitive per quad, eleven per bay-storey, and the renderer drew a
+    brick/white checkerboard out of them. A bay cannot alternate if a whole
+    building is a single draw.
+  * Buildings, not a terrace. A row of forty identical bays is a barracks. Each
+    building here has its own width, height, family, ground floor and party
+    wall, so the frontage steps and the roofline breaks.
 
 Run from the repository root: python3 tools/make-facade-kit.py
 """
@@ -21,151 +26,223 @@ streetkit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(streetkit)
 Piece = streetkit.Piece
 
-# The writer resolves a material's set through the street kit's own table, so
-# the new families are added to that table rather than to a copy of it.
 streetkit.SETS.update({
     "brick": ("Brick/Bricks101", "Bricks101", True),
-    "plaster": ("Plaster/Plaster001", "Plaster001", False),   # this set has no AO map
+    "plaster": ("Plaster/Plaster001", "Plaster001", False),   # this set ships no AO map
     "stone": ("Stone/PolyHaven/stone_pavers", "stone_pavers", True),
 })
 SETS = streetkit.SETS
 
-TILE = 2.0
-WALL_W = 3.0
-STOREY = 3.2
+# Per family: bay width, storey height and texture tile. Varying the bay width
+# by family is what stops two neighbours sharing a window rhythm.
+FAMILY = {
+    "brick":   {"bay": 3.00, "storey": 3.20, "tile": 0.9, "win": 0.42},
+    "plaster": {"bay": 2.70, "storey": 3.05, "tile": 1.8, "win": 0.44},
+    "stone":   {"bay": 3.30, "storey": 3.40, "tile": 1.4, "win": 0.40},
+}
+
 WALL_T = 0.30
-WIN_W = 1.20
-WIN_H = 1.40
+DEPTH = 8.0
 SILL_Y = 0.90
+WIN_H = 1.45
+REVEAL = 0.18
 
 
-def quad(piece, corners, normal, material, tile=TILE):
-    """A quad whose uv comes from whichever two axes vary, so a vertical wall is
-    not textured with a stretched horizontal mapping."""
-    xs = [c[0] for c in corners]
-    ys = [c[1] for c in corners]
-    zs = [c[2] for c in corners]
-    span = [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
-    flat = span.index(min(span))
-    u_axis, v_axis = [i for i in (0, 1, 2) if i != flat]
-    positions, normals, uvs = [], [], []
-    for c in corners:
-        positions += list(c)
-        normals += list(normal)
-        uvs += [c[u_axis] / tile, c[v_axis] / tile]
-    piece.primitives.append({"positions": positions, "normals": normals, "uvs": uvs,
-                             "indices": [0, 1, 2, 0, 2, 3], "material": material})
+class Acc:
+    """Collects quads into one buffer per material, so each material becomes a
+    single primitive."""
+
+    def __init__(self):
+        self.groups = {}
+
+    def quad(self, material, *rest):
+        """quad(material, [c0, c1, c2, c3], normal, tile) or the same corners
+        passed loose, which reads better for four explicit points."""
+        if len(rest) == 3:
+            corners, normal, tile = rest
+        else:
+            corners, normal, tile = list(rest[:-2]), rest[-2], rest[-1]
+        g = self.groups.setdefault(material, {"positions": [], "normals": [], "uvs": [], "indices": []})
+        xs = [c[0] for c in corners]
+        ys = [c[1] for c in corners]
+        zs = [c[2] for c in corners]
+        span = [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
+        flat = span.index(min(span))
+        u_axis, v_axis = [i for i in (0, 1, 2) if i != flat]
+        base = len(g["positions"]) // 3
+        for c in corners:
+            g["positions"] += list(c)
+            g["normals"] += list(normal)
+            g["uvs"] += [c[u_axis] / tile, c[v_axis] / tile]
+        g["indices"] += [base, base + 1, base + 2, base, base + 2, base + 3]
+
+    def box(self, material, lo, hi, tile):
+        x0, y0, z0 = lo
+        x1, y1, z1 = hi
+        self.quad(material, [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, 1, 0), tile)
+        self.quad(material, [(x0, y0, z0), (x0, y0, z1), (x1, y0, z1), (x1, y0, z0)], (0, -1, 0), tile)
+        self.quad(material, [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1), tile)
+        self.quad(material, [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], (0, 0, -1), tile)
+        self.quad(material, [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], (-1, 0, 0), tile)
+        self.quad(material, [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (1, 0, 0), tile)
 
 
-def box(piece, lo, hi, material, tile=TILE):
-    x0, y0, z0 = lo
-    x1, y1, z1 = hi
-    quad(piece, [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, 1, 0), material, tile)
-    quad(piece, [(x0, y0, z0), (x0, y0, z1), (x1, y0, z1), (x1, y0, z0)], (0, -1, 0), material, tile)
-    quad(piece, [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1), material, tile)
-    quad(piece, [(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], (0, 0, -1), material, tile)
-    quad(piece, [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], (-1, 0, 0), material, tile)
-    quad(piece, [(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], (1, 0, 0), material, tile)
+def window_bay(acc, m, x0, x1, base, top, sill, win_top, tile, trim_tile):
+    """The wall around one opening, plus its reveal, sill and lintel. The wall is
+    four bands and each band runs the full bay, so there is no gap to see the sky
+    through and no overlapping faces to fight over depth."""
+    body, trim, glass = m
+    pier = x0 - (x1 - x0) * 0.0    # kept for clarity: bands span the whole bay
+    acc.quad(body, [(x0 - pier, base, 0.0), (x1 + pier, base, 0.0), (x1 + pier, sill, 0.0), (x0 - pier, sill, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(x0 - pier, win_top, 0.0), (x1 + pier, win_top, 0.0), (x1 + pier, top, 0.0), (x0 - pier, top, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(x0 - 0.55, sill, 0.0), (x0, sill, 0.0), (x0, win_top, 0.0), (x0 - 0.55, win_top, 0.0)], (0, 0, 1), tile)
+    acc.quad(body, [(x1, sill, 0.0), (x1 + 0.55, sill, 0.0), (x1 + 0.55, win_top, 0.0), (x1, win_top, 0.0)], (0, 0, 1), tile)
+    # Reveal: the sides and head of the hole, then the dark room behind it.
+    acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x0, win_top, -REVEAL), (x0, win_top, 0.0)], (1, 0, 0), trim_tile)
+    acc.quad(trim, [(x1, sill, 0.0), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x1, win_top, 0.0)], (-1, 0, 0), trim_tile)
+    acc.quad(trim, [(x0, win_top, 0.0), (x0, win_top, -REVEAL), (x1, win_top, -REVEAL), (x1, win_top, 0.0)], (0, -1, 0), trim_tile)
+    acc.quad(trim, [(x0, sill, 0.0), (x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, sill, 0.0)], (0, 1, 0), trim_tile)
+    acc.quad(glass, [(x0, sill, -REVEAL), (x1, sill, -REVEAL), (x1, win_top, -REVEAL), (x0, win_top, -REVEAL)], (0, 0, 1), 1.0)
+    # Sill and lintel project past the wall face.
+    acc.box(trim, (x0 - 0.10, sill - 0.07, 0.0), (x1 + 0.10, sill + 0.02, 0.13), 1.0)
+    acc.box(trim, (x0 - 0.10, win_top, 0.0), (x1 + 0.10, win_top + 0.15, 0.10), 1.0)
 
 
-def wall_module(family, name):
-    """One storey of wall, 3 m wide, with a window cut through it."""
+def building(name, family, bays, storeys, ground, acc_note=""):
+    """One building: solid block, its own ground floor, party walls, cornice and
+    parapet. Width runs along local x, the front face sits on local z = 0 and
+    faces +z; the street placement rotates it."""
+    f = FAMILY[family]
+    bay, storey, tile, win_f = f["bay"], f["storey"], f["tile"], f["win"]
+    win_w = bay * win_f
+    trim_tile = 1.0
+
     piece = Piece()
     body = piece.material(family, family, roughness=0.85)
     trim = piece.material("trim", "concrete", roughness=0.75)
-    dark = piece.material("recess", None, colour=[0.03, 0.03, 0.035, 1.0], roughness=1.0)
+    glass = piece.material("glass", None, colour=[0.022, 0.024, 0.028, 1.0], roughness=0.22)
+    m = (body, trim, glass)
+    acc = Acc()
 
-    half = WALL_W * 0.5
-    win_half = WIN_W * 0.5
-    win_top = SILL_Y + WIN_H
-    back = -WALL_T
-
-    # Four bands: below the opening, above it, and one each side. Between them
-    # they leave exactly the opening, and each band runs the full width or the
-    # full height of the wall so there is no gap to see the sky through.
-    quad(piece, [(-half, 0.0, 0.0), (half, 0.0, 0.0), (half, SILL_Y, 0.0), (-half, SILL_Y, 0.0)], (0, 0, 1), body)
-    quad(piece, [(-half, win_top, 0.0), (half, win_top, 0.0), (half, STOREY, 0.0), (-half, STOREY, 0.0)], (0, 0, 1), body)
-    quad(piece, [(-half, SILL_Y, 0.0), (-win_half, SILL_Y, 0.0), (-win_half, win_top, 0.0), (-half, win_top, 0.0)], (0, 0, 1), body)
-    quad(piece, [(win_half, SILL_Y, 0.0), (half, SILL_Y, 0.0), (half, win_top, 0.0), (win_half, win_top, 0.0)], (0, 0, 1), body)
-
-    reveal = 0.18
-    quad(piece, [(-win_half, SILL_Y, 0.0), (-win_half, SILL_Y, -reveal), (-win_half, win_top, -reveal), (-win_half, win_top, 0.0)], (1, 0, 0), trim)
-    quad(piece, [(win_half, SILL_Y, 0.0), (win_half, SILL_Y, -reveal), (win_half, win_top, -reveal), (win_half, win_top, 0.0)], (-1, 0, 0), trim)
-    quad(piece, [(-win_half, win_top, 0.0), (-win_half, win_top, -reveal), (win_half, win_top, -reveal), (win_half, win_top, 0.0)], (0, -1, 0), trim)
-    quad(piece, [(-win_half, SILL_Y, 0.0), (-win_half, SILL_Y, -reveal), (win_half, SILL_Y, -reveal), (win_half, SILL_Y, 0.0)], (0, 1, 0), trim)
-    quad(piece, [(-win_half, SILL_Y, -reveal), (win_half, SILL_Y, -reveal), (win_half, win_top, -reveal), (-win_half, win_top, -reveal)], (0, 0, 1), dark)
-
-    box(piece, (-win_half - 0.10, SILL_Y - 0.06, 0.0), (win_half + 0.10, SILL_Y + 0.02, 0.12), trim, 1.0)
-    box(piece, (-win_half - 0.10, win_top, 0.0), (win_half + 0.10, win_top + 0.14, 0.09), trim, 1.0)
-
-    quad(piece, [(-half, 0.0, back), (-half, 0.0, 0.0), (-half, STOREY, 0.0), (-half, STOREY, back)], (-1, 0, 0), body)
-    quad(piece, [(half, 0.0, 0.0), (half, 0.0, back), (half, STOREY, back), (half, STOREY, 0.0)], (1, 0, 0), body)
-    quad(piece, [(-half, STOREY, 0.0), (half, STOREY, 0.0), (half, STOREY, back), (-half, STOREY, back)], (0, 1, 0), body)
-    quad(piece, [(-half, 0.0, back), (half, 0.0, back), (half, 0.0, 0.0), (-half, 0.0, 0.0)], (0, -1, 0), body)
-    quad(piece, [(half, 0.0, back), (-half, 0.0, back), (-half, STOREY, back), (half, STOREY, back)], (0, 0, -1), body)
-
-    path = os.path.join(OUT_DIR, name)
-    piece.save(path)
-    return path
-
-
-def facade_row(family, bays, storeys, name):
-    """A whole terrace in one piece: `bays` window bays wide and `storeys` tall.
-
-    One model rather than one per module, because every model uploads its own
-    copy of the material set and thirty of them would be a gigabyte of texture
-    for the same four photographs.
-    """
-    piece = Piece()
-    body = piece.material(family, family, roughness=0.85)
-    trim = piece.material("trim", "concrete", roughness=0.75)
-    dark = piece.material("recess", None, colour=[0.03, 0.03, 0.035, 1.0], roughness=1.0)
-    back = -WALL_T
-    win_half = WIN_W * 0.5
-    reveal = 0.18
-    width = bays * WALL_W
-    height = storeys * STOREY
+    width = bays * bay
     half = width * 0.5
+    gh = 4.20 if ground == "shop" else storey
 
-    for storey in range(storeys):
-        base = storey * STOREY
+    # Ground floor.
+    if ground == "shop":
+        acc.box(trim, (-half, 0.0, 0.0), (half, 0.36, 0.09), trim_tile)          # plinth
+        acc.quad(glass, [(-half + 0.45, 0.36, -0.24), (half - 0.45, 0.36, -0.24), (half - 0.45, gh - 0.85, -0.24), (-half + 0.45, gh - 0.85, -0.24)], (0, 0, 1), 1.0)
+        acc.quad(trim, (-half + 0.45, 0.36, 0.0), (-half + 0.45, 0.36, -0.24), (-half + 0.45, gh - 0.85, -0.24), (-half + 0.45, gh - 0.85, 0.0), (1, 0, 0), trim_tile)
+        acc.quad(trim, (half - 0.45, 0.36, 0.0), (half - 0.45, 0.36, -0.24), (half - 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, 0.0), (-1, 0, 0), trim_tile)
+        acc.quad(trim, (-half + 0.45, gh - 0.85, 0.0), (-half + 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, -0.24), (half - 0.45, gh - 0.85, 0.0), (0, -1, 0), trim_tile)
+        acc.quad(trim, (-half + 0.45, 0.36, 0.0), (-half + 0.45, 0.36, -0.24), (half - 0.45, 0.36, -0.24), (half - 0.45, 0.36, 0.0), (0, 1, 0), trim_tile)
+        acc.box(trim, (-half, gh - 0.85, 0.0), (half, gh, 0.12), trim_tile)       # fascia band
+        acc.quad(body, (-half, gh - 0.85, 0.0), (-half + 0.45, gh - 0.85, 0.0), (-half + 0.45, gh, 0.0), (-half, gh, 0.0), (0, 0, 1), tile)
+        acc.quad(body, (half - 0.45, gh - 0.85, 0.0), (half, gh - 0.85, 0.0), (half, gh, 0.0), (half - 0.45, gh, 0.0), (0, 0, 1), tile)
+    else:
+        for b in range(bays):
+            cx = -half + b * bay + bay * 0.5
+            x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
+            if ground == "door" and b == bays // 2:
+                # A doorway with steps, the one thing that makes a ground floor
+                # read as a way in rather than another window.
+                dw = 1.15
+                dx0, dx1 = cx - dw * 0.5, cx + dw * 0.5
+                door_top = 2.35
+                acc.quad(body, (x0 - 0.55, 0.0, 0.0), (dx0, 0.0, 0.0), (dx0, door_top, 0.0), (x0 - 0.55, door_top, 0.0), (0, 0, 1), tile)
+                acc.quad(body, (dx1, 0.0, 0.0), (x1 + 0.55, 0.0, 0.0), (x1 + 0.55, door_top, 0.0), (dx1, door_top, 0.0), (0, 0, 1), tile)
+                acc.quad(body, (dx0, door_top, 0.0), (dx1, door_top, 0.0), (x1 + 0.55, storey, 0.0), (x0 - 0.55, storey, 0.0), (0, 0, 1), tile)
+                acc.quad(glass, (dx0, 0.0, -0.22), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx0, door_top, -0.22), (0, 0, 1), 1.0)
+                acc.quad(trim, (dx0, 0.0, 0.0), (dx0, 0.0, -0.22), (dx0, door_top, -0.22), (dx0, door_top, 0.0), (1, 0, 0), trim_tile)
+                acc.quad(trim, (dx1, 0.0, 0.0), (dx1, 0.0, -0.22), (dx1, door_top, -0.22), (dx1, door_top, 0.0), (-1, 0, 0), trim_tile)
+                acc.quad(trim, (dx0, door_top, 0.0), (dx0, door_top, -0.22), (dx1, door_top, -0.22), (dx1, door_top, 0.0), (0, -1, 0), trim_tile)
+                acc.box(trim, (dx0 - 0.18, door_top, 0.0), (dx1 + 0.18, door_top + 0.16, 0.10), trim_tile)
+                acc.box(trim, (dx0 - 0.55, 0.0, 0.0), (dx1 + 0.55, 0.16, 0.55), trim_tile)
+                acc.box(trim, (dx0 - 0.40, 0.16, 0.0), (dx1 + 0.40, 0.30, 0.30), trim_tile)
+            else:
+                window_bay(acc, m, x0, x1, 0.0, storey, SILL_Y, SILL_Y + WIN_H, tile, trim_tile)
+
+    # Upper storeys.
+    for s in range(1, storeys):
+        base = gh + (s - 1) * storey
         sill = base + SILL_Y
         top = sill + WIN_H
-        for bay in range(bays):
-            cx = -half + bay * WALL_W + WALL_W * 0.5
-            x0, x1 = cx - win_half, cx + win_half
-            pier = WIN_W * 0.75
-            quad(piece, [(x0 - pier, base, 0.0), (x0, base, 0.0), (x0, sill, 0.0), (x0 - pier, sill, 0.0)], (0, 0, 1), body)
-            quad(piece, [(x1, base, 0.0), (x1 + pier, base, 0.0), (x1 + pier, sill, 0.0), (x1, sill, 0.0)], (0, 0, 1), body)
-            quad(piece, [(x0, top, 0.0), (x1, top, 0.0), (x1, base + STOREY, 0.0), (x0, base + STOREY, 0.0)], (0, 0, 1), body)
-            quad(piece, [(x1, sill, 0.0), (x1 + pier, sill, 0.0), (x1 + pier, top, 0.0), (x1, top, 0.0)], (0, 0, 1), body)
-            quad(piece, [(x0, sill, 0.0), (x0, sill, -reveal), (x0, top, -reveal), (x0, top, 0.0)], (1, 0, 0), trim)
-            quad(piece, [(x1, sill, 0.0), (x1, sill, -reveal), (x1, top, -reveal), (x1, top, 0.0)], (-1, 0, 0), trim)
-            quad(piece, [(x0, top, 0.0), (x0, top, -reveal), (x1, top, -reveal), (x1, top, 0.0)], (0, -1, 0), trim)
-            quad(piece, [(x0, sill, 0.0), (x0, sill, -reveal), (x1, sill, -reveal), (x1, sill, 0.0)], (0, 1, 0), trim)
-            quad(piece, [(x0, sill, -reveal), (x1, sill, -reveal), (x1, top, -reveal), (x0, top, -reveal)], (0, 0, 1), dark)
-            box(piece, (x0 - 0.10, sill - 0.06, 0.0), (x1 + 0.10, sill + 0.02, 0.12), trim, 1.0)
-            box(piece, (x0 - 0.10, top, 0.0), (x1 + 0.10, top + 0.14, 0.09), trim, 1.0)
+        for b in range(bays):
+            cx = -half + b * bay + bay * 0.5
+            x0, x1 = cx - win_w * 0.5, cx + win_w * 0.5
+            window_bay(acc, m, x0, x1, base, base + storey, sill, top, tile, trim_tile)
 
-    quad(piece, [(-half, 0.0, back), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, back)], (-1, 0, 0), body)
-    quad(piece, [(half, 0.0, 0.0), (half, 0.0, back), (half, height, back), (half, height, 0.0)], (1, 0, 0), body)
-    quad(piece, [(half, 0.0, back), (-half, 0.0, back), (-half, height, back), (half, height, back)], (0, 0, -1), body)
-    box(piece, (-half - 0.12, height, back), (half + 0.12, height + 0.55, 0.18), trim, 1.0)
+    height = gh + (storeys - 1) * storey
 
+    # Sides, back and roof, so the block is solid in the gaps and at the ends.
+    acc.quad(body, (-half, 0.0, -DEPTH), (-half, 0.0, 0.0), (-half, height, 0.0), (-half, height, -DEPTH), (-1, 0, 0), tile)
+    acc.quad(body, (half, 0.0, 0.0), (half, 0.0, -DEPTH), (half, height, -DEPTH), (half, height, 0.0), (1, 0, 0), tile)
+    acc.quad(body, (-half, 0.0, -DEPTH), (half, 0.0, -DEPTH), (half, height, -DEPTH), (-half, height, -DEPTH), (0, 0, -1), tile)
+    acc.quad(body, (-half, height, 0.0), (half, height, 0.0), (half, height, -DEPTH), (-half, height, -DEPTH), (0, 1, 0), tile)
+
+    # Party walls: a pier standing proud of the face at each end, so two
+    # neighbours meet on a visible joint instead of merging into one run.
+    for sx in (-1.0, 1.0):
+        x = sx * half
+        acc.box(trim, (x - 0.09, 0.0, 0.0), (x + 0.09, height, 0.07), trim_tile)
+
+    # Cornice and parapet, per building.
+    acc.box(trim, (-half - 0.20, height, 0.0), (half + 0.20, height + 0.26, 0.24), trim_tile)
+    acc.box(body, (-half - 0.06, height + 0.26, 0.0), (half + 0.06, height + 0.72, 0.16), tile)
+
+    for material, g in sorted(acc.groups.items()):
+        piece.primitives.append({"positions": g["positions"], "normals": g["normals"], "uvs": g["uvs"],
+                                 "indices": g["indices"], "material": material})
     path = os.path.join(OUT_DIR, name)
     piece.save(path)
-    return path
+    return path, width, height
+
+
+# The composition, building by building. Written out rather than randomised so
+# it can be read, argued with and changed.
+PLAN = [
+    ("brick",   3, 4, "shop"),
+    ("plaster", 2, 3, "door"),
+    ("stone",   3, 5, "shop"),
+    ("brick",   2, 4, "plain"),
+    ("plaster", 4, 3, "shop"),
+    ("stone",   2, 4, "door"),
+    ("brick",   3, 5, "shop"),
+    ("plaster", 3, 4, "plain"),
+    ("stone",   3, 3, "shop"),
+    ("brick",   2, 4, "door"),
+    ("plaster", 2, 5, "shop"),
+    ("stone",   2, 3, "plain"),
+]
+SETBACK = [0.00, 0.35, 0.10, 0.50, 0.00, 0.25, 0.15, 0.45, 0.05, 0.30, 0.20, 0.00]
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    written = []
-    for family in ("brick", "plaster", "stone"):
-        written.append(wall_module(family, "wall-%s.glb" % family))
-    for family in ("brick", "plaster", "stone"):
-        written.append(facade_row(family, 10, 4, "row-%s.glb" % family))
-    for path in written:
-        print("wrote", os.path.relpath(path, ROOT))
+    rows = []
+    for i, (family, bays, storeys, ground) in enumerate(PLAN):
+        name = "b%02d-%s.glb" % (i, family)
+        path, width, height = building(name, family, bays, storeys, ground)
+        rows.append((i, name, width, height, SETBACK[i]))
+        print("wrote %-22s %5.1f m wide  %5.1f m tall  %-6s" % (name, width, height, ground))
+
+    # Frontage placement, right side then left, so the scene file is generated
+    # from the same numbers the models were built from.
+    lines = []
+    z = 6.0
+    for i, name, width, height, setback in rows:
+        lines.append("model scenes/facade/%s at %.2f 0.15 %.2f rot -90" % (name, 9.10 + setback, z + width * 0.5))
+        z += width
+    lines.append("")
+    z = 6.0
+    for i, name, width, height, setback in reversed(rows):
+        s = SETBACK[(i + 5) % len(SETBACK)]
+        lines.append("model scenes/facade/%s at -%.2f 0.15 %.2f rot 90" % (name, 9.10 + s, z + width * 0.5))
+        z += width
+    out = os.path.join(OUT_DIR, "placements.txt")
+    with open(out, "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("wrote", os.path.relpath(out, ROOT), "(%d buildings, %.1f m a side)" % (len(rows), z - 6.0))
 
 
 if __name__ == "__main__":

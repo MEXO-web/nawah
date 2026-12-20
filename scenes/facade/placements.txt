@@ -1,0 +1,25 @@
+model scenes/facade/b00-brick.glb at 9.10 0.15 10.50 rot -90
+model scenes/facade/b01-plaster.glb at 9.45 0.15 17.70 rot -90
+model scenes/facade/b02-stone.glb at 9.20 0.15 25.35 rot -90
+model scenes/facade/b03-brick.glb at 9.60 0.15 33.30 rot -90
+model scenes/facade/b04-plaster.glb at 9.10 0.15 41.70 rot -90
+model scenes/facade/b05-stone.glb at 9.35 0.15 50.40 rot -90
+model scenes/facade/b06-brick.glb at 9.25 0.15 58.20 rot -90
+model scenes/facade/b07-plaster.glb at 9.55 0.15 66.75 rot -90
+model scenes/facade/b08-stone.glb at 9.15 0.15 75.75 rot -90
+model scenes/facade/b09-brick.glb at 9.40 0.15 83.70 rot -90
+model scenes/facade/b10-plaster.glb at 9.30 0.15 89.40 rot -90
+model scenes/facade/b11-stone.glb at 9.10 0.15 95.40 rot -90
+
+model scenes/facade/b11-stone.glb at -9.10 0.15 9.30 rot 90
+model scenes/facade/b10-plaster.glb at -9.60 0.15 15.30 rot 90
+model scenes/facade/b09-brick.glb at -9.20 0.15 21.00 rot 90
+model scenes/facade/b08-stone.glb at -9.45 0.15 28.95 rot 90
+model scenes/facade/b07-plaster.glb at -9.10 0.15 37.95 rot 90
+model scenes/facade/b06-brick.glb at -9.10 0.15 46.50 rot 90
+model scenes/facade/b05-stone.glb at -9.30 0.15 54.30 rot 90
+model scenes/facade/b04-plaster.glb at -9.40 0.15 63.00 rot 90
+model scenes/facade/b03-brick.glb at -9.15 0.15 71.40 rot 90
+model scenes/facade/b02-stone.glb at -9.55 0.15 79.35 rot 90
+model scenes/facade/b01-plaster.glb at -9.25 0.15 87.00 rot 90
+model scenes/facade/b00-brick.glb at -9.35 0.15 94.20 rot 90
