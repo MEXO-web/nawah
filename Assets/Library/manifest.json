@@ -1,10 +1,10 @@
 {
   "library": "Nawah CC0 Asset Library",
   "generated_at": "2026-12-20",
-  "item_count": 996,
-  "file_count": 1034,
-  "total_size_bytes": 133588885,
-  "total_size_mib": 127.4,
+  "item_count": 1108,
+  "file_count": 1146,
+  "total_size_bytes": 135488757,
+  "total_size_mib": 129.21,
   "size_scope": "Sum of unique listed asset files; shared dependency files are listed once and referenced by path. Metadata files are excluded.",
   "items": [
     {
@@ -26039,6 +26039,2694 @@
         }
       ],
       "notes": "Alternative color-map texture supplied with the pack; it is not referenced by the GLB models by default."
+    },
+    {
+      "name": "Banner Tower Green",
+      "asset_id": "racing_kit_bannertowergreen",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 34000,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/bannerTowerGreen.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 34000,
+          "sha256": "784d3dd3401c461aafa8fc85c7fa1be6e9b41404f7bdb3f4940b007a0a9e3854"
+        }
+      ]
+    },
+    {
+      "name": "Banner Tower Red",
+      "asset_id": "racing_kit_bannertowerred",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 33992,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/bannerTowerRed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 33992,
+          "sha256": "16b22cccce7d97bf6f8c8333a0048cd14f986d32ae7115aa38107bb78ebfeea2"
+        }
+      ]
+    },
+    {
+      "name": "Barrier Red",
+      "asset_id": "racing_kit_barrierred",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3244,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/barrierRed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3244,
+          "sha256": "6d7de595a92507af6fcb40fe5a62730925ea23f1f8c727b8ecdec9eba9b98156"
+        }
+      ]
+    },
+    {
+      "name": "Barrier Wall",
+      "asset_id": "racing_kit_barrierwall",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5812,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/barrierWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5812,
+          "sha256": "86abcd8c4d5ee9ff9862dda49b9f079e7e66c27266e4ab696e03c799e737cef8"
+        }
+      ]
+    },
+    {
+      "name": "Barrier White",
+      "asset_id": "racing_kit_barrierwhite",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3252,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/barrierWhite.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3252,
+          "sha256": "44bf654b08bb96bd0e9a70c00dab35b0b23df955d3390ec8ede89c20ad64871a"
+        }
+      ]
+    },
+    {
+      "name": "Billboard",
+      "asset_id": "racing_kit_billboard",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 14520,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/billboard.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 14520,
+          "sha256": "2c95fe71e6b31430b8379febf31b4b6118a21b55a6bb1e197a4e4fabfd026c20"
+        }
+      ]
+    },
+    {
+      "name": "Billboard Double Exclusive",
+      "asset_id": "racing_kit_billboarddouble_exclusive",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 14688,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/billboardDouble_exclusive.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 14688,
+          "sha256": "9e012619d41961c99fcf3abd5801e8687521d77c331b97fd9c973b120f3fff4a"
+        }
+      ]
+    },
+    {
+      "name": "Billboard Low",
+      "asset_id": "racing_kit_billboardlow",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 14528,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/billboardLow.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 14528,
+          "sha256": "aa72f9a42d033c39509d395f5b44ff22ba63cf45ede96e15a18c26faebc09a9f"
+        }
+      ]
+    },
+    {
+      "name": "Billboard Lower",
+      "asset_id": "racing_kit_billboardlower",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 12512,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/billboardLower.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 12512,
+          "sha256": "d70e0e319e96a5dca7f5d575097d994213ef319dcbac31aa8c5430cb3d2c925d"
+        }
+      ]
+    },
+    {
+      "name": "Camera Exclusive",
+      "asset_id": "racing_kit_camera_exclusive",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 11560,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/camera_exclusive.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 11560,
+          "sha256": "fb74cff055dcae95fe873c7619e6312842e4d2ed2abb812f3e83c0011fa09098"
+        }
+      ]
+    },
+    {
+      "name": "Fence Curved",
+      "asset_id": "racing_kit_fencecurved",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 24432,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/fenceCurved.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 24432,
+          "sha256": "fa84c8bcc6b987632459a160d44b88a79c65ace87652a7eac85d1d4c3a21875f"
+        }
+      ]
+    },
+    {
+      "name": "Fence Straight",
+      "asset_id": "racing_kit_fencestraight",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 7756,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/fenceStraight.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 7756,
+          "sha256": "12fac1aea8f7d8d138a2a8820c7476187fb25a7c39963bfef250c2e8120fba68"
+        }
+      ]
+    },
+    {
+      "name": "Flag Checkers",
+      "asset_id": "racing_kit_flagcheckers",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 15188,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/flagCheckers.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 15188,
+          "sha256": "2feb99a4974fc82f90b43436421feb0874c074d4ea685d9673c6803429fd32ba"
+        }
+      ]
+    },
+    {
+      "name": "Flag Checkers Small",
+      "asset_id": "racing_kit_flagcheckerssmall",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10604,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/flagCheckersSmall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10604,
+          "sha256": "a66a124e0e25ce9bfe9eb6229f57363a96683f8f88606c901d11565638e096df"
+        }
+      ]
+    },
+    {
+      "name": "Flag Green",
+      "asset_id": "racing_kit_flaggreen",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 17176,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/flagGreen.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 17176,
+          "sha256": "18846508e1f1744c284b0fb7add034d748aa9d35b3179e22e279cc65c279b834"
+        }
+      ]
+    },
+    {
+      "name": "Flag Red",
+      "asset_id": "racing_kit_flagred",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 17168,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/flagRed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 17168,
+          "sha256": "ffe61934815e0b52104dd4f11d67f7dc98dbad1220d0d60947870a9081b80b87"
+        }
+      ]
+    },
+    {
+      "name": "Flag Tankco",
+      "asset_id": "racing_kit_flagtankco",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 18716,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/flagTankco.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 18716,
+          "sha256": "6673a7431f9f9f0789358645fa75129db42c33bb24c04601599cfddcfb724bf0"
+        }
+      ]
+    },
+    {
+      "name": "Grand Stand",
+      "asset_id": "racing_kit_grandstand",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 12484,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grandStand.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 12484,
+          "sha256": "6f5db4f9d9fd82080a561e78d6bc3420e5ed4ed7d8d91ed8bae7f5a7a469645b"
+        }
+      ]
+    },
+    {
+      "name": "Grand Stand Awning",
+      "asset_id": "racing_kit_grandstandawning",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 20580,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grandStandAwning.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 20580,
+          "sha256": "26792d7849fc43c78d0ab540cf4833caa2ee0e361d7d0f781c4a1dc5635483f4"
+        }
+      ]
+    },
+    {
+      "name": "Grand Stand Covered",
+      "asset_id": "racing_kit_grandstandcovered",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 15200,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grandStandCovered.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 15200,
+          "sha256": "48fc8e7eace9969a849805bddd5dce2bf1244129f46ae18f7dc8499fe1792b50"
+        }
+      ]
+    },
+    {
+      "name": "Grand Stand Covered Round",
+      "asset_id": "racing_kit_grandstandcoveredround",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 91988,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grandStandCoveredRound.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 91988,
+          "sha256": "97359aaf62c7247ee0683ba9365257751eced797040c0e4aa375fd9d83ed561e"
+        }
+      ]
+    },
+    {
+      "name": "Grand Stand Round",
+      "asset_id": "racing_kit_grandstandround",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 71100,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grandStandRound.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 71100,
+          "sha256": "2037d0f3615240b6a9e93c26afb3351f831531a6d6485ab2b6290f8cdabaa500"
+        }
+      ]
+    },
+    {
+      "name": "Grass",
+      "asset_id": "racing_kit_grass",
+      "kind": "model",
+      "category": "vegetation",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 1496,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/grass.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 1496,
+          "sha256": "892ca5d51fd4f733db7df48161e1fec2372880787ba1dc30ea1ff47ba342fbe8"
+        }
+      ]
+    },
+    {
+      "name": "Light Colored",
+      "asset_id": "racing_kit_lightcolored",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 18656,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightColored.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 18656,
+          "sha256": "544829012f865f65cfd7d09eb71ac722fe51aec11be7c2ce85464a22bbe24c5f"
+        }
+      ]
+    },
+    {
+      "name": "Light Post Large",
+      "asset_id": "racing_kit_lightpostlarge",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 23536,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightPostLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 23536,
+          "sha256": "f41b4599752cf82ad87c8626396a36517d36db41a52ab33084a8b7de7d13f064"
+        }
+      ]
+    },
+    {
+      "name": "Light Post Modern",
+      "asset_id": "racing_kit_lightpostmodern",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 16584,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightPostModern.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 16584,
+          "sha256": "8fd8fccc65f53cf54efff81546b90be23d8c32a4ea85b5bbc79c6c9d123cb925"
+        }
+      ]
+    },
+    {
+      "name": "Light Post Exclusive",
+      "asset_id": "racing_kit_lightpost_exclusive",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 16824,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightPost_exclusive.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 16824,
+          "sha256": "0de5b91a96f6875f2a2382ac74b0ddee050bc448dad2b81c5f8f55c2211df3bd"
+        }
+      ]
+    },
+    {
+      "name": "Light Red",
+      "asset_id": "racing_kit_lightred",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 19700,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightRed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 19700,
+          "sha256": "e40989d0f0c7c4a4ea8b9a614f630a52ca6de246617228a892c5b2ae12412758"
+        }
+      ]
+    },
+    {
+      "name": "Light Red Double",
+      "asset_id": "racing_kit_lightreddouble",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 31440,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/lightRedDouble.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 31440,
+          "sha256": "0d738335c97648814120605cb1ed06bda07ddc04ff2a63a9714efaf2abb2491f"
+        }
+      ]
+    },
+    {
+      "name": "Overhead",
+      "asset_id": "racing_kit_overhead",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9188,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/overhead.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9188,
+          "sha256": "8c38e92377eaeafee28a88f9fe10a580f1da984d3fa6b4b35c08ed62e2db6ff2"
+        }
+      ]
+    },
+    {
+      "name": "Overhead Lights",
+      "asset_id": "racing_kit_overheadlights",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 26068,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/overheadLights.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 26068,
+          "sha256": "8239fa98d2c950d7aba67ecf49dc92af18ee0da92ed96736a711b22e90e795cd"
+        }
+      ]
+    },
+    {
+      "name": "Overhead Round",
+      "asset_id": "racing_kit_overheadround",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9136,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/overheadRound.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9136,
+          "sha256": "47147adaed1d387c6554145faedf5c6e969ec1e8518a4b4c55a4fda9761b817b"
+        }
+      ]
+    },
+    {
+      "name": "Overhead Round Colored",
+      "asset_id": "racing_kit_overheadroundcolored",
+      "kind": "model",
+      "category": "street_furniture",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8064,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/overheadRoundColored.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8064,
+          "sha256": "5e67a2bf6e4d61d0b7f2c5b611d50198e710bc47018e26b0df9c1b02f27d2583"
+        }
+      ]
+    },
+    {
+      "name": "Pits Garage",
+      "asset_id": "racing_kit_pitsgarage",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 13028,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsGarage.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 13028,
+          "sha256": "db73d2ebd70763380ef872ffd2a399eb72c979f96c5a3c1ab377d93670204a23"
+        }
+      ]
+    },
+    {
+      "name": "Pits Garage Closed",
+      "asset_id": "racing_kit_pitsgarageclosed",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 16184,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsGarageClosed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 16184,
+          "sha256": "4284f4bdec4f0c6344568a3610aa2e96ac144fef35bfa099d05673ce780d31df"
+        }
+      ]
+    },
+    {
+      "name": "Pits Garage Corner",
+      "asset_id": "racing_kit_pitsgaragecorner",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9804,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsGarageCorner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9804,
+          "sha256": "ee10061e40fa63e1b8a1d473a39f164b6cf3927c3b20cdbe0b5a46d67b6b858a"
+        }
+      ]
+    },
+    {
+      "name": "Pits Office",
+      "asset_id": "racing_kit_pitsoffice",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8184,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsOffice.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8184,
+          "sha256": "32a39cf3b1051d651f6cc28e2febf3d2752c7120206e5688c0a45b93b7eea625"
+        }
+      ]
+    },
+    {
+      "name": "Pits Office Corner",
+      "asset_id": "racing_kit_pitsofficecorner",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10020,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsOfficeCorner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10020,
+          "sha256": "9428e73b2f074b2c9bdccba06fd033c8f9e229b6f8e696d093fd163505800d8a"
+        }
+      ]
+    },
+    {
+      "name": "Pits Office Roof",
+      "asset_id": "racing_kit_pitsofficeroof",
+      "kind": "model",
+      "category": "buildings",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 11604,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pitsOfficeRoof.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 11604,
+          "sha256": "144c15e740c8b11eff72f391f2ce543cd02299ffa872d49d0e910f697bb4c1e6"
+        }
+      ]
+    },
+    {
+      "name": "Pylon",
+      "asset_id": "racing_kit_pylon",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8088,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/pylon.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8088,
+          "sha256": "d554671f5ab372cef0e1083b83dc270c03f32bfa0dbc3978c40206faf5608b89"
+        }
+      ]
+    },
+    {
+      "name": "Race Car Green",
+      "asset_id": "racing_kit_racecargreen",
+      "kind": "model",
+      "category": "vehicles",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 106068,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/raceCarGreen.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 106068,
+          "sha256": "9d5fe01fb3dd1cc656238a669a79764aeaa45cecbd36cbd7321a38ec04b2cb55"
+        }
+      ]
+    },
+    {
+      "name": "Race Car Orange",
+      "asset_id": "racing_kit_racecarorange",
+      "kind": "model",
+      "category": "vehicles",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 106068,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/raceCarOrange.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 106068,
+          "sha256": "3f7d799e54e0f64c846db3764f04ccfcddfbfe48d7d59f366495d4585a35a980"
+        }
+      ]
+    },
+    {
+      "name": "Race Car Red",
+      "asset_id": "racing_kit_racecarred",
+      "kind": "model",
+      "category": "vehicles",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 106064,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/raceCarRed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 106064,
+          "sha256": "1098f37bd5bfad5e6d46266b57f146e0f1f8ea96193df03653966d58f0692b3c"
+        }
+      ]
+    },
+    {
+      "name": "Race Car White",
+      "asset_id": "racing_kit_racecarwhite",
+      "kind": "model",
+      "category": "vehicles",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 105864,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/raceCarWhite.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 105864,
+          "sha256": "b1e50959852ec6f91070f802edd1be42896b2c87fbacfebab72f6e1017832cd0"
+        }
+      ]
+    },
+    {
+      "name": "Radar Equipment",
+      "asset_id": "racing_kit_radarequipment",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 20288,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/radarEquipment.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 20288,
+          "sha256": "7606e6aec88124a4b9fe96c4898c5e381aa2954f18ae772438ae24b0356cf684"
+        }
+      ]
+    },
+    {
+      "name": "Rail",
+      "asset_id": "racing_kit_rail",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5940,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/rail.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5940,
+          "sha256": "c60d60e34b675d5d832d91c6f5d7c125a1020953c2e22dbcd1215397990aaaf4"
+        }
+      ]
+    },
+    {
+      "name": "Rail Double",
+      "asset_id": "racing_kit_raildouble",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8656,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/railDouble.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8656,
+          "sha256": "0f0c9b76ee9f384404aef6781438721512f7a4791a35fd27bb32f0ca75f9272f"
+        }
+      ]
+    },
+    {
+      "name": "Ramp",
+      "asset_id": "racing_kit_ramp",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6996,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/ramp.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6996,
+          "sha256": "a6f2c0e4f01fded7f9020cba4a0eb304d3724a9086071b52d5ae7e2b63d47253"
+        }
+      ]
+    },
+    {
+      "name": "Road Bump",
+      "asset_id": "racing_kit_roadbump",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8400,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadBump.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8400,
+          "sha256": "02678f457f183d049dd12405fdee1f77f6240283226657d03b122fa20d4bd2d3"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Bridge Large",
+      "asset_id": "racing_kit_roadcornerbridgelarge",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 20920,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerBridgeLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 20920,
+          "sha256": "00e7bb113d47937352cbfbd5cd71ac7e5587b110e5796de9edef228c634fa4cf"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Bridge Larger",
+      "asset_id": "racing_kit_roadcornerbridgelarger",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 20988,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerBridgeLarger.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 20988,
+          "sha256": "781ef28d348563b39bb4f9ea599a425eb3e086fe5c59bf072ebbb35f97beb2a3"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Bridge Small",
+      "asset_id": "racing_kit_roadcornerbridgesmall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 18104,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerBridgeSmall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 18104,
+          "sha256": "7417915daac34dc54c40d132ad96850b33876039a56b8fab832ebfeb3b25c87d"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large",
+      "asset_id": "racing_kit_roadcornerlarge",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 15196,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 15196,
+          "sha256": "fe6e9db43a5f3fde04b56d9f9905bb69b725325053002627968b5cd9e0f72d15"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Border",
+      "asset_id": "racing_kit_roadcornerlargeborder",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6904,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeBorder.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6904,
+          "sha256": "c1d8986f2a68efab23a9564f188054757a04892dacd1476a8f800d3611b0756b"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Border Inner",
+      "asset_id": "racing_kit_roadcornerlargeborderinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6908,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeBorderInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6908,
+          "sha256": "d11acfc8a6a1b5340abe24ec9afd00076f59c8c9765b63b73fde2b1646289887"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Sand",
+      "asset_id": "racing_kit_roadcornerlargesand",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 2524,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeSand.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 2524,
+          "sha256": "822aff491430f6f3a066a6311f8ac394e2a33f53ef3f4470b7f4be097e47c117"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Sand Inner",
+      "asset_id": "racing_kit_roadcornerlargesandinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 2520,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeSandInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 2520,
+          "sha256": "d7d600d72b467b755236077db70f6517799bde4509952713aa0da8aa0ca8d574"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Wall",
+      "asset_id": "racing_kit_roadcornerlargewall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6904,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6904,
+          "sha256": "50275a32f9de0fa583028c075d62b01b3da1bc7e13d8d05d53671dc79e990cf9"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Large Wall Inner",
+      "asset_id": "racing_kit_roadcornerlargewallinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 7404,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargeWallInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 7404,
+          "sha256": "b2632879c3c4d6c3aee9aba5b1e1ba1c00a940a5a31932fd3a14f4626f6bcf55"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger",
+      "asset_id": "racing_kit_roadcornerlarger",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 12360,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLarger.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 12360,
+          "sha256": "65a8189a5edcb2df6323daa558a3bcfbb55f0803d7df59a3c84f137fce1e0c6d"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Border",
+      "asset_id": "racing_kit_roadcornerlargerborder",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 7036,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerBorder.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 7036,
+          "sha256": "40d3412e358a8a35fbbb3c9bb46682ec9dcee140c4b50dd043caab5bf877da1b"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Border Inner",
+      "asset_id": "racing_kit_roadcornerlargerborderinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6908,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerBorderInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6908,
+          "sha256": "61923a96f08ef0c7259dbd8ad4d654b7f07b21eab83db0bd55349a3fc5e0dfbb"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Sand",
+      "asset_id": "racing_kit_roadcornerlargersand",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 2516,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerSand.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 2516,
+          "sha256": "852736ec795cce262a1afa59d9791b09a18b2d6e111e3415ee3219d91a9e5cdb"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Sand Inner",
+      "asset_id": "racing_kit_roadcornerlargersandinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 2512,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerSandInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 2512,
+          "sha256": "f5731b2087c85eba8f1920504978d25c7b84a986142f453254baf54ff60bda88"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Wall",
+      "asset_id": "racing_kit_roadcornerlargerwall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6900,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6900,
+          "sha256": "c42040766c51d5a7f99ca3234dc292e980f576d8372ca6273f5c7da2694928ea"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Larger Wall Inner",
+      "asset_id": "racing_kit_roadcornerlargerwallinner",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6912,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerLargerWallInner.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6912,
+          "sha256": "f6a7363355ecb026eb62524f74090ab46cf397e4b40e1705af0f6ac5b7199d06"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Small",
+      "asset_id": "racing_kit_roadcornersmall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 14668,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerSmall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 14668,
+          "sha256": "6b5005c8266a2447be176c1d04584f299db4a13bb0a259419584e3c81437f6a4"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Small Border",
+      "asset_id": "racing_kit_roadcornersmallborder",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6920,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerSmallBorder.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6920,
+          "sha256": "ec8321e6e6a370fb7845a47bf48b8a7d951a77f07cbf27efaf90d6dd399119ce"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Small Sand",
+      "asset_id": "racing_kit_roadcornersmallsand",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 2556,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerSmallSand.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 2556,
+          "sha256": "8cc1a10c80f0df5df6778a67a0ec25b6af240e5fbe4dd3f4377a37c355afa465"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Small Square",
+      "asset_id": "racing_kit_roadcornersmallsquare",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 18496,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerSmallSquare.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 18496,
+          "sha256": "21c04a77cc95f74daabba556b3a9c6aa2c06ce94066a4cbf38363d5b80e8c957"
+        }
+      ]
+    },
+    {
+      "name": "Road Corner Small Wall",
+      "asset_id": "racing_kit_roadcornersmallwall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6904,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCornerSmallWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6904,
+          "sha256": "8bd73ce626792584e2f06d1c2cee833f135acfccec6b43705e795ada44c32426"
+        }
+      ]
+    },
+    {
+      "name": "Road Crossing",
+      "asset_id": "racing_kit_roadcrossing",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 18676,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCrossing.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 18676,
+          "sha256": "74c0e3b66606e9b6c0b64fc96f1a73c76163bfa712b3f07930776f4976c21df0"
+        }
+      ]
+    },
+    {
+      "name": "Road Curved",
+      "asset_id": "racing_kit_roadcurved",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 27512,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCurved.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 27512,
+          "sha256": "6d87db94d3e36b7245496c07f2f87638fe19b3166377a5e36584e057f48baca9"
+        }
+      ]
+    },
+    {
+      "name": "Road Curved Split",
+      "asset_id": "racing_kit_roadcurvedsplit",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 36872,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadCurvedSplit.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 36872,
+          "sha256": "98a01eadbe19f7b827db58fc161657123f222e77055fcd428fbc3f5227942982"
+        }
+      ]
+    },
+    {
+      "name": "Road End",
+      "asset_id": "racing_kit_roadend",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9768,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadEnd.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9768,
+          "sha256": "8b58514e96e6c3656b8ef251e51697ba4b3d539593a0aa853dcbc088113ac5cd"
+        }
+      ]
+    },
+    {
+      "name": "Road Pit Entry",
+      "asset_id": "racing_kit_roadpitentry",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 4732,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadPitEntry.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 4732,
+          "sha256": "403dfa3778c238e98b2c0d574bcc4df4b98c7b49e7af8e5356daf584b32e67f3"
+        }
+      ]
+    },
+    {
+      "name": "Road Pit Garage",
+      "asset_id": "racing_kit_roadpitgarage",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6056,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadPitGarage.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6056,
+          "sha256": "1ea3840d42a143598bb9441eae8453b499d5e3cda9efe68ab15196ad7f67bcf6"
+        }
+      ]
+    },
+    {
+      "name": "Road Pit Straight",
+      "asset_id": "racing_kit_roadpitstraight",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3492,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadPitStraight.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3492,
+          "sha256": "8bf1af782920053beb71efbc44f01579ce97094a1d8f3d02f8edfeb5195feb8d"
+        }
+      ]
+    },
+    {
+      "name": "Road Pit Straight Long",
+      "asset_id": "racing_kit_roadpitstraightlong",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3508,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadPitStraightLong.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3508,
+          "sha256": "93bedb4690e9aa92127e02921884481f2a46ee78616b127fcc8d9cb9afec171e"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp",
+      "asset_id": "racing_kit_roadramp",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3644,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRamp.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3644,
+          "sha256": "a00bbce2d503406cfe9fb2ea799aa3d0c79f83eb19d3ef9ee7e18fc3d9badc46"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp Long",
+      "asset_id": "racing_kit_roadramplong",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3644,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRampLong.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3644,
+          "sha256": "b98d333680554683a233c73d0fd7bff32343adebc6d676d226b492a075da2675"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp Long Curved",
+      "asset_id": "racing_kit_roadramplongcurved",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 28276,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRampLongCurved.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 28276,
+          "sha256": "893b38f89a49a0521ab54dcf7ffc180c6b05aaf0efd8f28b4a72ba33d5c6b400"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp Long Curved Wall",
+      "asset_id": "racing_kit_roadramplongcurvedwall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 30960,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRampLongCurvedWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 30960,
+          "sha256": "cc00a86ffeb6c81e91ca0fe7643fd401df89454ad6a3d330654631f73a285981"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp Long Wall",
+      "asset_id": "racing_kit_roadramplongwall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 4364,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRampLongWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 4364,
+          "sha256": "f1f1e1e04b0d7a3254d581181c8b5e37c0224a619a29862f1c3ccb116a6d4cec"
+        }
+      ]
+    },
+    {
+      "name": "Road Ramp Wall",
+      "asset_id": "racing_kit_roadrampwall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 4364,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadRampWall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 4364,
+          "sha256": "753a47fa5bfc781d194e0574225d6d741b3d3992ce94653f4cc783262b4c3332"
+        }
+      ]
+    },
+    {
+      "name": "Road Side",
+      "asset_id": "racing_kit_roadside",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6276,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSide.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6276,
+          "sha256": "8bd1906efe075d91abf8d8936e4805eabf3e26cd3d7f26e7b911d11a9687becf"
+        }
+      ]
+    },
+    {
+      "name": "Road Split",
+      "asset_id": "racing_kit_roadsplit",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 4864,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplit.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 4864,
+          "sha256": "3a91ca753ca165f70bca564b387ec83a8cd26bd4474c4818adc593055baf8f40"
+        }
+      ]
+    },
+    {
+      "name": "Road Split Large",
+      "asset_id": "racing_kit_roadsplitlarge",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 13472,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplitLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 13472,
+          "sha256": "2fc4c2239a46b569daaf31a2afe70d66c6e86b385e87e9d5809425b0c2be6c08"
+        }
+      ]
+    },
+    {
+      "name": "Road Split Larger",
+      "asset_id": "racing_kit_roadsplitlarger",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 19384,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplitLarger.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 19384,
+          "sha256": "58a33161b592d5cdf7c68c700eec1a59cb94ac0b7f53dbb5d98b903270894b4c"
+        }
+      ]
+    },
+    {
+      "name": "Road Split Round",
+      "asset_id": "racing_kit_roadsplitround",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 24256,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplitRound.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 24256,
+          "sha256": "5a014cf6fdf2ef49d765bf77291aa993517cc572d6790d20c19365e434bcd9c0"
+        }
+      ]
+    },
+    {
+      "name": "Road Split Round Large",
+      "asset_id": "racing_kit_roadsplitroundlarge",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 33700,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplitRoundLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 33700,
+          "sha256": "75ba6c41d4b29e610736b8394a43363ed76f022d4fbdab33ce59c6cf0da9c52e"
+        }
+      ]
+    },
+    {
+      "name": "Road Split Small",
+      "asset_id": "racing_kit_roadsplitsmall",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10624,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadSplitSmall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10624,
+          "sha256": "9627aff618f1871e6a26cbe6bf49079266638b5ff6c151d9101a23071b6f3d93"
+        }
+      ]
+    },
+    {
+      "name": "Road Start",
+      "asset_id": "racing_kit_roadstart",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 13692,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStart.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 13692,
+          "sha256": "80fe439932c3d347a4bb4b4f1a6ce8a161b0e245f4f4dc69d09c01145e8bd705"
+        }
+      ]
+    },
+    {
+      "name": "Road Start Positions",
+      "asset_id": "racing_kit_roadstartpositions",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5444,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStartPositions.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5444,
+          "sha256": "6b4493c4c3b80f7dc4fe99245b64bdec788e5e4001f5db003b9eb4491359e3c4"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight",
+      "asset_id": "racing_kit_roadstraight",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3644,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraight.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3644,
+          "sha256": "6b1f92e5859d417951f259e52c9c9eadad5bfceb3b545e074049bbc17d02f00d"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Arrow",
+      "asset_id": "racing_kit_roadstraightarrow",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 4164,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightArrow.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 4164,
+          "sha256": "dc09f192f3628d54d2d47477b76f6a3cbb8a965f6cc8f4a99851924858ac6049"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Bridge",
+      "asset_id": "racing_kit_roadstraightbridge",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5600,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightBridge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5600,
+          "sha256": "0b165922184f7db748e39b953bb047c4ade09736d7e923fab9cecb3be98d66d7"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Bridge Mid",
+      "asset_id": "racing_kit_roadstraightbridgemid",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 5292,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightBridgeMid.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 5292,
+          "sha256": "fc6c40e5d54a0fc64ff5875067bd2cc2757278b5d120a9de739d8ad88dfd698e"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Bridge Start",
+      "asset_id": "racing_kit_roadstraightbridgestart",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6084,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightBridgeStart.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6084,
+          "sha256": "8cce404a619c3a10e744d4e3dcd5eee9431e49b6a6e58b6650d5bd2c261f6a48"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Long",
+      "asset_id": "racing_kit_roadstraightlong",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3652,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightLong.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3652,
+          "sha256": "373339cbec076e9ae2dbb77795826268d2b21bf4bea48b3e58ad8267b5d281e4"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Long Bump",
+      "asset_id": "racing_kit_roadstraightlongbump",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 54000,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightLongBump.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 54000,
+          "sha256": "b79dc2cda3d702d60fbf1cc799a00d95bdba3a4f02dfe062f7905dedde05da9b"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Long Bump Round",
+      "asset_id": "racing_kit_roadstraightlongbumpround",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9444,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightLongBumpRound.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9444,
+          "sha256": "af5c057408b714b0b69d11a1a0de7e0f3428e788b2ca4c54a6f631525db144e3"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Long Mid",
+      "asset_id": "racing_kit_roadstraightlongmid",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 9912,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightLongMid.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 9912,
+          "sha256": "150da9241829e3f626d4ebb23a78bc4e941081a12b2a63795fbfa7f7254ed900"
+        }
+      ]
+    },
+    {
+      "name": "Road Straight Skew",
+      "asset_id": "racing_kit_roadstraightskew",
+      "kind": "model",
+      "category": "roads",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 3652,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/roadStraightSkew.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 3652,
+          "sha256": "36a31510c33513f8a9a2f15b4b0fbc64f6cdb199a206cdc90c88e2d56e623f7b"
+        }
+      ]
+    },
+    {
+      "name": "Tent",
+      "asset_id": "racing_kit_tent",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6948,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tent.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6948,
+          "sha256": "86ad24a0e86f4d247a170157404088325615b7125b90f8e9a180c4e75939105c"
+        }
+      ]
+    },
+    {
+      "name": "Tent Closed",
+      "asset_id": "racing_kit_tentclosed",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8588,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tentClosed.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8588,
+          "sha256": "7bbf4c3e177df46beccb4d3da15add979cfcc9cad9c1e5b42d4339a1e76c5f47"
+        }
+      ]
+    },
+    {
+      "name": "Tent Closed Long",
+      "asset_id": "racing_kit_tentclosedlong",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 8592,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tentClosedLong.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 8592,
+          "sha256": "dc100f1c865635c4028cb823f1c9a6e15fa1e092363d104176b27fbfc13f411b"
+        }
+      ]
+    },
+    {
+      "name": "Tent Long",
+      "asset_id": "racing_kit_tentlong",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6952,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tentLong.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6952,
+          "sha256": "aa1297953436fd8496a0ade725cb9777ed6483f3c3cc50020ed44b92f7c3d91f"
+        }
+      ]
+    },
+    {
+      "name": "Tent Roof",
+      "asset_id": "racing_kit_tentroof",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 10200,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tentRoof.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 10200,
+          "sha256": "a5bb1b517ed67412f5c65b6422064b8ac1d575df977ca915e3d13cd550d3b303"
+        }
+      ]
+    },
+    {
+      "name": "Tent Roof Double",
+      "asset_id": "racing_kit_tentroofdouble",
+      "kind": "model",
+      "category": "props",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 16136,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/tentRoofDouble.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 16136,
+          "sha256": "0895c54fa0dc3040eb97b1e77332b7e05373d0a08f158c948c17efd50fcdb16a"
+        }
+      ]
+    },
+    {
+      "name": "Tree Large",
+      "asset_id": "racing_kit_treelarge",
+      "kind": "model",
+      "category": "vegetation",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6964,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/treeLarge.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6964,
+          "sha256": "3fcba4474bc490a5e589ce4924e972ca629029f2ade17a20f4ca3a7f253a3168"
+        }
+      ]
+    },
+    {
+      "name": "Tree Small",
+      "asset_id": "racing_kit_treesmall",
+      "kind": "model",
+      "category": "vegetation",
+      "format": "glTF Binary 2.0 (GLB)",
+      "size_bytes": 6960,
+      "source_url": "https://kenney.nl/assets/racing-kit",
+      "author": "Kenney",
+      "license": "Creative Commons Zero, CC0",
+      "license_version": "CC0 1.0 Universal",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license_evidence_url": "https://kenney.nl/assets/racing-kit",
+      "license_notice": "Official Kenney Racing Kit page labels the pack CC0; its downloaded License.txt states Creative Commons Zero (CC0) and links to CC0 1.0 Universal. Credit is optional.",
+      "source_pack_version": "2.0",
+      "files": [
+        {
+          "path": "Models/RacingKit/treeSmall.glb",
+          "format": "glTF Binary 2.0 (GLB)",
+          "size_bytes": 6960,
+          "sha256": "151d1556b762768433ed9610589650ae8110cac2ed99a3fe1e4da53e1335be23"
+        }
+      ]
     }
   ]
 }
