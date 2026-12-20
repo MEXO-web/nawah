@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Generate modular street pieces at real-world dimensions, as GLB files.
+
+The pieces are meant to be laid down and joined: each one has its origin on the
+road surface at the centre of its own footprint, so placing one is a position and
+a quarter turn, not a fit.
+
+Dimensions are the ones asked for, in metres:
+  road-straight-20    7.00 carriageway (2 x 3.50 lanes) x 20.00
+  kerb-pavement-20    2.00 pavement, 0.15 kerb face, 20.00 long, origin at the
+                      road edge with the pavement running towards +X
+  junction-4way       7.00 x 7.00 carriageway square with 5.00 m corner fillets
+  markings-centre-20  dashes 3.00 on, 6.00 off, 0.15 wide, laid on a 20.00 piece
+  markings-zebra      0.50 stripes on 0.50 gaps across the 7.00 carriageway
+  drain-manhole       0.60 x 0.60 plate, 0.008 above the road
+
+Surfaces use the photographed sets already in the library. There is no dedicated
+road-marking set in the library, so markings use a plain white material and say
+so here rather than pretending otherwise.
+
+Run from the repository root: python3 tools/make-street-kit.py
+"""
+import json
+import math
+import os
+import struct
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(ROOT, "scenes", "street")
+TEXTURE_ROOT = "../../Assets/Library/Textures"
+
+SETS = {
+    "asphalt": ("Asphalt/Asphalt022", "Asphalt022", True),
+    "concrete": ("Concrete/Concrete040", "Concrete040", True),
+    "metal": ("Metal/SheetMetal002", "SheetMetal002", False),
+}
+
+ROAD_WIDTH = 7.0
+PIECE_LENGTH = 20.0
+PAVEMENT_WIDTH = 2.0
+KERB_HEIGHT = 0.15
+LANE_WIDTH = 3.5
+TILE_METRES = 4.0          # one texture tile every 4 m
+MARK_WIDTH = 0.15
+MARK_ON = 3.0
+MARK_OFF = 6.0
+
+
+class Piece:
+    """Collects primitives and materials for one GLB."""
+
+    def __init__(self):
+        self.primitives = []
+        self.materials = []
+        self._material_index = {}
+
+    def material(self, name, set_name=None, colour=None, roughness=0.9, metallic=0.0):
+        if name in self._material_index:
+            return self._material_index[name]
+        entry = {"name": name, "roughness": roughness, "metallic": metallic, "set": set_name, "colour": colour}
+        self.materials.append(entry)
+        index = len(self.materials) - 1
+        self._material_index[name] = index
+        return index
+
+    def quad(self, corners, uv_scale, material, normal=(0.0, 1.0, 0.0)):
+        """corners: four (x, y, z) in order around the face, counter-clockwise seen from the normal."""
+        positions = []
+        normals = []
+        uvs = []
+        # UVs are metres / tile size, so a texture tiles at a real size.
+        flat = [(c[0], c[2]) for c in corners]
+        us = [c[0] / TILE_METRES for c in flat]
+        vs = [c[1] / TILE_METRES for c in flat]
+        for corner, u, v in zip(corners, us, vs):
+            positions += list(corner)
+            normals += list(normal)
+            uvs += [u, v]
+        indices = [0, 2, 1, 0, 3, 2]
+        self.primitives.append({"positions": positions, "normals": normals, "uvs": uvs,
+                                "indices": indices, "material": material})
+
+    def box(self, min_corner, max_corner, material, top_material=None, uv_scale=TILE_METRES):
+        x0, y0, z0 = min_corner
+        x1, y1, z1 = max_corner
+        top = top_material if top_material is not None else material
+        self.quad([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], uv_scale, top)
+        self.quad([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], uv_scale, material)
+        self.quad([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)], uv_scale, material)
+        self.quad([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], uv_scale, material)
+        self.quad([(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)], uv_scale, material)
+
+    def save(self, path):
+        blob = b""
+        views = []
+        accessors = []
+        images = []
+        textures = []
+        image_index = {}
+
+        def add_view(data, target):
+            nonlocal blob
+            while len(blob) % 4:
+                blob += b"\x00"
+            views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+            blob += data
+            return len(views) - 1
+
+        for entry in self.materials:
+            if entry["set"] is None:
+                continue
+            folder, stem, has_ao = SETS[entry["set"]]
+            files = [(stem + "_1K-PNG_Color.png", "base")]
+            files.append((stem + "_1K-PNG_NormalGL.png", "normal"))
+            if has_ao:
+                files.append((stem + "_1K-PNG_AmbientOcclusion.png", "occlusion"))
+            for filename, role in files:
+                key = (entry["set"], role)
+                if key not in image_index:
+                    image_index[key] = len(images)
+                    images.append({"uri": "%s/%s/%s" % (TEXTURE_ROOT, folder, filename)})
+                textures.append({"sampler": 0, "source": image_index[key]})
+
+        primitives = []
+        for entry in self.primitives:
+            pv = add_view(struct.pack("<%df" % len(entry["positions"]), *entry["positions"]), 34962)
+            nv = add_view(struct.pack("<%df" % len(entry["normals"]), *entry["normals"]), 34962)
+            uv = add_view(struct.pack("<%df" % len(entry["uvs"]), *entry["uvs"]), 34962)
+            iv = add_view(struct.pack("<%dH" % len(entry["indices"]), *entry["indices"]), 34963)
+            base = len(accessors)
+            xs = entry["positions"][0::3]
+            ys = entry["positions"][1::3]
+            zs = entry["positions"][2::3]
+            accessors += [
+                {"bufferView": pv, "componentType": 5126, "count": len(xs), "type": "VEC3",
+                 "min": [min(xs), min(ys), min(zs)], "max": [max(xs), max(ys), max(zs)]},
+                {"bufferView": nv, "componentType": 5126, "count": len(xs), "type": "VEC3"},
+                {"bufferView": uv, "componentType": 5126, "count": len(xs), "type": "VEC2"},
+                {"bufferView": iv, "componentType": 5123, "count": len(entry["indices"]), "type": "SCALAR"},
+            ]
+            primitives.append({"attributes": {"POSITION": base, "NORMAL": base + 1, "TEXCOORD_0": base + 2},
+                               "indices": base + 3, "material": entry["material"]})
+
+        materials = []
+        texture_cursor = 0
+        for entry in self.materials:
+            pbr = {"metallicFactor": entry["metallic"], "roughnessFactor": entry["roughness"]}
+            material = {"name": entry["name"], "pbrMetallicRoughness": pbr}
+            if entry["set"] is not None:
+                pbr["baseColorTexture"] = {"index": texture_cursor}
+                texture_cursor += 1
+                material["normalTexture"] = {"index": texture_cursor, "scale": 1.0}
+                texture_cursor += 1
+                if SETS[entry["set"]][2]:
+                    material["occlusionTexture"] = {"index": texture_cursor, "strength": 1.0}
+                    texture_cursor += 1
+            elif entry["colour"] is not None:
+                pbr["baseColorFactor"] = list(entry["colour"]) + [1.0]
+            materials.append(material)
+
+        document = {
+            "asset": {"version": "2.0", "generator": "nawah street kit"},
+            "scene": 0,
+            "scenes": [{"nodes": [0]}],
+            "nodes": [{"mesh": 0, "name": os.path.basename(path)}],
+            "meshes": [{"primitives": primitives}],
+            "accessors": accessors,
+            "bufferViews": views,
+            "buffers": [{"byteLength": len(blob)}],
+            "materials": materials,
+        }
+        if images:
+            document["images"] = images
+            document["textures"] = textures
+            document["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+
+        json_chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+        while len(json_chunk) % 4:
+            json_chunk += b" "
+        while len(blob) % 4:
+            blob += b"\x00"
+        total = 12 + 8 + len(json_chunk) + 8 + len(blob)
+        out = struct.pack("<III", 0x46546C67, 2, total)
+        out += struct.pack("<II", len(json_chunk), 0x4E4F534A) + json_chunk
+        out += struct.pack("<II", len(blob), 0x004E4942) + blob
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(out)
+        return path
+
+
+def road_straight():
+    piece = Piece()
+    asphalt = piece.material("asphalt", "asphalt", roughness=0.92)
+    half = ROAD_WIDTH * 0.5
+    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
+    piece.quad([(-half, 0.0, z0), (half, 0.0, z0), (half, 0.0, z1), (-half, 0.0, z1)], TILE_METRES, asphalt)
+    return piece.save(os.path.join(OUT_DIR, "road-straight-20.glb"))
+
+
+def kerb_pavement():
+    piece = Piece()
+    concrete = piece.material("concrete", "concrete", roughness=0.85)
+    top = piece.material("pavement-top", "concrete", roughness=0.9)
+    z0, z1 = -PIECE_LENGTH * 0.5, PIECE_LENGTH * 0.5
+    # Origin at the road edge: the kerb face is the 0.15 m step at x = 0.
+    piece.box((0.0, 0.0, z0), (PAVEMENT_WIDTH, KERB_HEIGHT, z1), concrete, top_material=top)
+    return piece.save(os.path.join(OUT_DIR, "kerb-pavement-20.glb"))
+
+
+def junction():
+    piece = Piece()
+    asphalt = piece.material("asphalt", "asphalt", roughness=0.92)
+    concrete = piece.material("concrete", "concrete", roughness=0.9)
+    half = ROAD_WIDTH * 0.5
+    # The carriageway square where the two roads cross.
+    piece.quad([(-half, 0.0, -half), (half, 0.0, -half), (half, 0.0, half), (-half, 0.0, half)], TILE_METRES, asphalt)
+    # Four corner fillets: a quarter ring of pavement, inner radius 5 m, which is
+    # the corner radius the geometry uses.
+    inner = 5.0
+    outer = inner + PAVEMENT_WIDTH
+    segments = 12
+    for corner in range(4):
+        for step in range(segments):
+            a0 = (math.pi * 0.5) * (step / segments)
+            a1 = (math.pi * 0.5) * ((step + 1) / segments)
+            for radius_pair in ((inner, outer),):
+                r0, r1 = radius_pair
+                def point(radius, angle):
+                    dx = math.cos(angle) * radius
+                    dz = math.sin(angle) * radius
+                    sx = 1.0 if corner in (0, 1) else -1.0
+                    sz = 1.0 if corner in (0, 3) else -1.0
+                    return (dx * sx, KERB_HEIGHT, dz * sz)
+                piece.quad([point(r0, a0), point(r1, a0), point(r1, a1), point(r0, a1)], TILE_METRES, concrete)
+    return piece.save(os.path.join(OUT_DIR, "junction-4way.glb"))
+
+
+def centre_markings():
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.86, 0.86, 0.83), roughness=0.65)
+    z = -PIECE_LENGTH * 0.5
+    y = 0.006
+    half = MARK_WIDTH * 0.5
+    while z < PIECE_LENGTH * 0.5:
+        end = min(z + MARK_ON, PIECE_LENGTH * 0.5)
+        if end > z:
+            piece.quad([(-half, y, z), (half, y, z), (half, y, end), (-half, y, end)], TILE_METRES, white)
+        z += MARK_ON + MARK_OFF
+    return piece.save(os.path.join(OUT_DIR, "markings-centre-20.glb"))
+
+
+def zebra():
+    piece = Piece()
+    white = piece.material("marking-white", None, colour=(0.88, 0.88, 0.85), roughness=0.6)
+    y = 0.006
+    stripe = 0.5
+    depth = 3.0
+    half = ROAD_WIDTH * 0.5
+    x = -half + stripe * 0.5
+    while x < half:
+        piece.quad([(x - stripe * 0.5, y, -depth * 0.5), (x + stripe * 0.5, y, -depth * 0.5),
+                    (x + stripe * 0.5, y, depth * 0.5), (x - stripe * 0.5, y, depth * 0.5)], TILE_METRES, white)
+        x += stripe * 2.0
+    return piece.save(os.path.join(OUT_DIR, "markings-zebra.glb"))
+
+
+def drain():
+    piece = Piece()
+    metal = piece.material("cast-iron", "metal", roughness=0.55, metallic=0.9)
+    half = 0.3
+    y = 0.008
+    piece.quad([(-half, y, -half), (half, y, -half), (half, y, half), (-half, y, half)], TILE_METRES * 0.1, metal)
+    return piece.save(os.path.join(OUT_DIR, "drain-manhole.glb"))
+
+
+def scene():
+    lines = [
+        "# A short street laid out from the generated pieces in scenes/street.",
+        "# Every piece has its origin on the road surface at the centre of its",
+        "# footprint, so a placement is a position and a quarter turn.",
+        "name Street Kit",
+        "",
+    ]
+    # Three 20 m segments, joined end to end along +Z.
+    for index in range(2):
+        z = index * PIECE_LENGTH + PIECE_LENGTH * 0.5
+        lines.append("model scenes/street/road-straight-20.glb at 0 0 %g" % z)
+        lines.append("model scenes/street/markings-centre-20.glb at 0 0 %g" % z)
+        lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g" % (ROAD_WIDTH * 0.5, z))
+        lines.append("model scenes/street/kerb-pavement-20.glb at %g 0 %g rot 180" % (-ROAD_WIDTH * 0.5, z))
+    lines.append("")
+    lines.append("model scenes/street/junction-4way.glb at 0 0 %g" % (2 * PIECE_LENGTH + 3.5))
+    lines.append("model scenes/street/markings-zebra.glb at 0 0 7.0")
+    lines.append("model scenes/street/drain-manhole.glb at 2.4 0 9.0")
+    lines.append("")
+    lines.append("camera.position 0.9 1.65 -3.0")
+    lines.append("camera.target 0 0.7 18")
+    lines.append("camera.fov 58")
+    lines.append("")
+    lines.append("environment Assets/Library/HDRIs/urban_street_01_2k.hdr")
+    lines.append("environment.intensity 0.75")
+    lines.append("light.direction 0.35 -0.55 -0.76")
+    lines.append("light.color 1.0 0.95 0.87")
+    lines.append("light.intensity 3.2")
+    lines.append("sky.zenith 0.05 0.14 0.38")
+    lines.append("sky.horizon 0.45 0.55 0.66")
+    lines.append("sky.ground 0.10 0.10 0.10")
+    lines.append("sky.fog 0.0011")
+    path = os.path.join(ROOT, "scenes", "street-kit.nawah")
+    with open(path, "w") as handle:
+        handle.write("\n".join(lines) + "\n")
+    return path
+
+
+if __name__ == "__main__":
+    for maker in (road_straight, kerb_pavement, junction, centre_markings, zebra, drain):
+        print("wrote", os.path.relpath(maker(), ROOT))
+    print("wrote", os.path.relpath(scene(), ROOT))
