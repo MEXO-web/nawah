@@ -188,19 +188,14 @@ float ShadowFactor(vec3 worldPos, vec3 N) {
     float nDotL = max(dot(N, uLightDirection), 0.0);
     float slope = sqrt(max(1.0 - nDotL * nDotL, 0.0)) / max(nDotL, 0.15);
     float bias = 0.0004 + 0.0022 * slope;
-    // Five by five taps, not three by three. A shadow edge that crosses the
-    // texel grid at a shallow angle - the long edge of a building shadow on a
-    // road, which is the whole point of a low sun - comes out as a staircase of
-    // whole texels with a three tap kernel. Two more taps each way cost little
-    // and turn the staircase into a line.
     float lit = 0.0;
-    for (int x = -2; x <= 2; ++x) {
-        for (int y = -2; y <= 2; ++y) {
+    for (int x = -1; x <= 1; ++x) {
+        for (int y = -1; y <= 1; ++y) {
             float depth = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel).r;
             lit += (proj.z - bias > depth) ? 0.0 : 1.0;
         }
     }
-    return lit / 25.0;
+    return lit / 9.0;
 }
 
 // Diffuse irradiance from the environment's nine coefficients. The constants
@@ -461,22 +456,17 @@ void main() {
     // Haze: the last few degrees above the horizon wash toward the fog colour,
     // so distance and sky meet without a seam.
     float haze = exp(-max(height, 0.0) * 9.0);
-    sky = mix(sky, uHorizon * 1.10, haze * 0.35);
+    sky = mix(sky, uHorizon * 1.10, haze * 0.55);
 
     if (uHasSkyEnv && uSkyEnvStrength > 0.0) {
         vec3 photo = texture(uSkyEnv, direction).rgb;
         sky = photo;
     }
 
-    // A sun disc with a tight halo. The halo used to fall off as the twelfth
-    // power of the angle to the sun, which is wide enough to wash the whole
-    // upper sky toward white: the sky kept its gradient only in the corners of
-    // the frame and the sun was a smear rather than a disc. Forty is a disc you
-    // can point at, with the gradient still visible beside it.
-    float cosSun = max(dot(direction, uSunDirection), 0.0);
-    float sun = pow(cosSun, 2400.0);
-    float glow = pow(cosSun, 120.0);
-    sky += uSunColor * (sun * 8.0 + glow * 0.10);
+    // A sun disc plus a wide glow, so the light direction is readable.
+    float sun = pow(max(dot(direction, uSunDirection), 0.0), 800.0);
+    float glow = pow(max(dot(direction, uSunDirection), 0.0), 12.0);
+    sky += uSunColor * (sun * 4.0 + glow * 0.35);
 
     fragColor = vec4(pow(ToneMap(sky), vec3(1.0 / 2.2)), 1.0);
 }
@@ -645,9 +635,20 @@ void Renderer::BeginFrame(int width, int height) {
 
 void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                                const Vec3& boundsMin, const Vec3& boundsMax) {
-    const Vec3 center = (boundsMin + boundsMax) * 0.5f;
-    const Vec3 extent = (boundsMax - boundsMin) * 0.5f;
-    const float radius = Length(extent);
+    // The shadow volume only has to cover what the camera can see and what can
+    // cast into it. Fitting it to the whole scene put a 0.082 m texel on a
+    // street three hundred metres long, and a texel that size, projected onto
+    // ground seen at eye level from a low sun, is a parallelogram wide enough
+    // to read as a grid: the edge of a building shadow came out as blocks and
+    // stripes instead of a line. A sphere around the viewer gives a 0.032 m
+    // texel for the part of the street that is actually in the frame.
+    static const bool fitToViewer = EnvInt("NAWAH_SHADOW_FIT", 1, 0, 1) != 0;
+    Vec3 center = (boundsMin + boundsMax) * 0.5f;
+    float radius = Length((boundsMax - boundsMin) * 0.5f);
+    if (fitToViewer) {
+        center = viewer;
+        radius = static_cast<float>(EnvInt("NAWAH_SHADOW_RADIUS", 45, 10, 400));
+    }
 
     const Vec3 toLight = Normalize(-light.direction);      // from the world towards the sun
     const Vec3 eye = center + toLight * (radius * 2.0f);
