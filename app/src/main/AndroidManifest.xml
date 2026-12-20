@@ -6,10 +6,27 @@
 
     <application
         android:label="Nawah"
-        android:hasCode="false">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
 
+        <!-- The hub. This is what the launcher opens, and it is where a failure
+             gets written down in words instead of leaving a black screen. -->
         <activity
-            android:name="android.app.NativeActivity"
+            android:name=".HubActivity"
+            android:exported="true"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:theme="@android:style/Theme.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The engine. Started by the hub with a scene, or directly with
+             `am start -n com.nawah.engine/.EngineActivity`, which is how it is
+             tested without the list. -->
+        <activity
+            android:name=".EngineActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="true"
             android:screenOrientation="landscape">
@@ -17,11 +34,6 @@
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="main" />
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
     </application>
 </manifest>

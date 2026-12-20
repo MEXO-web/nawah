@@ -28,3 +28,9 @@ local.properties
 Thumbs.db
 tools/__pycache__/
 __pycache__/
+
+# Release signing material: never in the repository
+keystore.properties
+*.jks
+*.keystore
+keys/
