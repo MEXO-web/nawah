@@ -91,12 +91,12 @@ bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srg
     std::vector<unsigned char> bufferA;
     std::vector<unsigned char> bufferB;
     bool usingA = true;
+    // Either dimension over the cap means the image is over the cap. Asking for
+    // both kept a 4096x16 strip at its full width, which on a phone with a 4096
+    // texture limit is an upload the driver refuses and a material with no map.
     if (maxSize > 0) {
-        // Either side over the cap means the image is over the cap. Requiring
-        // both meant a 4096x512 strip was never reduced at all, because its
-        // height already fitted.
         while ((uploadWidth > maxSize || uploadHeight > maxSize) &&
-               (uploadWidth % 2) == 0 && (uploadHeight % 2) == 0) {
+               uploadWidth >= 2 && uploadHeight >= 2) {
             std::vector<unsigned char>& destination = usingA ? bufferA : bufferB;
             HalveRgba(upload, uploadWidth, uploadHeight, &destination);
             uploadWidth /= 2;
