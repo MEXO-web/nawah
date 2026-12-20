@@ -163,6 +163,41 @@ model scenes/facade/b10-plaster-far.glb at 32.10 0.15 149.3 rot 180
 model scenes/street/lamp-american.glb at 7.0 0.15 144.2 rot 90
 model scenes/street/lamp-american.glb at -7.0 0.15 144.2 rot -90
 
+# The south end, mirrored from the north: the rows start at z 6 and without a
+# junction here the street runs out into bare ground the moment the camera
+# turns round. Same kit, same far-row variants, rotated to face back up the
+# street.
+model scenes/street/junction-4way.glb at 0 0.152 0
+model scenes/street/markings-zebra.glb at 0 0.006 3.5
+model scenes/street/stop-bar-11.glb at 0 0.006 6.0
+model scenes/street/markings-edge-20.glb at -30 0 -2.9 rot 90
+model scenes/street/markings-edge-20.glb at -10 0 -2.9 rot 90
+model scenes/street/markings-edge-20.glb at 10 0 -2.9 rot 90
+model scenes/street/markings-edge-20.glb at 30 0 -2.9 rot 90
+model scenes/street/markings-edge-20.glb at -30 0 2.9 rot 90
+model scenes/street/markings-edge-20.glb at -10 0 2.9 rot 90
+model scenes/street/markings-edge-20.glb at 10 0 2.9 rot 90
+model scenes/street/markings-edge-20.glb at 30 0 2.9 rot 90
+model scenes/street/markings-centre-20.glb at -30 0 0 rot 90
+model scenes/street/markings-centre-20.glb at 30 0 0 rot 90
+model scenes/street/kerb-pavement-20.glb at 19.5 0 5.5 rot -90
+model scenes/street/kerb-pavement-20.glb at -19.5 0 5.5 rot -90
+model scenes/street/kerb-pavement-20.glb at -30 0 -5.5 rot 90
+model scenes/street/kerb-pavement-20.glb at -10 0 -5.5 rot 90
+model scenes/street/kerb-pavement-20.glb at 10 0 -5.5 rot 90
+model scenes/street/kerb-pavement-20.glb at 30 0 -5.5 rot 90
+model scenes/facade/b00-brick-far.glb at -15.30 0.15 -10.0 rot 0
+model scenes/facade/b09-brick-far.glb at -7.80 0.15 -10.0 rot 0
+model scenes/facade/b04-plaster-far.glb at 0.60 0.15 -10.0 rot 0
+model scenes/facade/b08-stone-far.glb at 10.95 0.15 -10.0 rot 0
+model scenes/facade/b01-plaster-far.glb at 18.60 0.15 -10.0 rot 0
+model scenes/facade/b07-plaster-far.glb at 25.35 0.15 -10.0 rot 0
+model scenes/facade/b10-plaster-far.glb at 32.10 0.15 -10.0 rot 0
+model scenes/facade/b03-brick-far.glb at -31.80 0.15 -10.0 rot 0
+model scenes/facade/b06-brick-far.glb at -24.30 0.15 -10.0 rot 0
+model scenes/street/lamp-american.glb at 7.0 0.15 -6.0 rot -90
+model scenes/street/lamp-american.glb at -7.0 0.15 -6.0 rot 90
+
 # BEGIN VEHICLES
 model scenes/vehicles/camry_2020.glb at 4.15 0 25.5 rot 180
 model scenes/vehicles/silverado_2006.glb at 4.15 0.82 20.0 rot 180 scale 0.96
