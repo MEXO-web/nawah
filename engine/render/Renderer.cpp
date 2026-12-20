@@ -157,7 +157,14 @@ float ShadowFactor(vec3 worldPos, vec3 N) {
     if (proj.z >= 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
 
     vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
-    float bias = 0.0015;
+    // Slope-scaled bias. A flat bias big enough to clear acne on a surface the
+    // sun rakes across has to be several hundred millimetres of depth, which
+    // detaches every contact shadow in the scene. Scaling the bias by the slope
+    // of the surface against the light leaves a wall square to the sun on a
+    // hair of bias and only spends depth where the shadow map is ambiguous.
+    float nDotL = max(dot(N, uLightDirection), 0.0);
+    float slope = sqrt(max(1.0 - nDotL * nDotL, 0.0)) / max(nDotL, 0.15);
+    float bias = 0.0004 + 0.0022 * slope;
     float lit = 0.0;
     for (int x = -1; x <= 1; ++x) {
         for (int y = -1; y <= 1; ++y) {
