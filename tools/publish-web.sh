@@ -36,6 +36,11 @@ mkdir -p "$work/scenes/city" "$work/Assets/Library/Models/Vehicles/CarKit/Textur
 cp scenes/city/*.glb "$work/scenes/city/"
 cp Assets/Library/Models/Vehicles/CarKit/*.glb "$work/Assets/Library/Models/Vehicles/CarKit/"
 cp Assets/Library/Models/Vehicles/CarKit/Textures/colormap.png "$work/Assets/Library/Models/Vehicles/CarKit/Textures/"
+# The piece bar offers a building, and a button that names a file the site does
+# not carry is a button that does nothing. The packed set is small.
+mkdir -p "$work/scenes/packed"
+cp -r scenes/packed/models "$work/scenes/packed/"
+[ -d scenes/packed/textures ] && cp -r scenes/packed/textures "$work/scenes/packed/"
 cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
 
 # pack-scene.py writes the packed model paths relative to the directory it runs
