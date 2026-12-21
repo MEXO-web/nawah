@@ -1611,6 +1611,54 @@ EMSCRIPTEN_KEEPALIVE double NawahSelectedTurn() {
     return g_nodes[static_cast<size_t>(g_selectedNode)].placement.rotationYDegrees;
 }
 // The factor a catalogue model was fitted by, so the page can show it.
+// Where the selected piece is on the screen, so a page can draw a marker on it:
+// out = [ndcX, ndcY, radiusInNdc]. Returns 0 when nothing is selected, the
+// piece has no box, or it is behind the camera.
+// The three numbers live in one buffer the page reads by address, the same way
+// it reads the stats: no allocation on the page side.
+EMSCRIPTEN_KEEPALIVE double* NawahSelectedScreenBuffer() {
+    static double buffer[3] = {0.0, 0.0, 0.0};
+    return buffer;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSelectedScreen() {
+    double* out = NawahSelectedScreenBuffer();
+    if (g_scene == nullptr) return 0;
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
+    const SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+    nawah::Vec3 low;
+    nawah::Vec3 high;
+    if (!NodeWorldBox(node, &low, &high)) return 0;
+    const nawah::Mat4 vp = g_scene->GetCamera().ViewProjection();
+    const float* m = vp.m;
+    auto project = [&m](const nawah::Vec3& p, float* x, float* y) -> bool {
+        const float cx = m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12];
+        const float cy = m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13];
+        const float cw = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+        if (cw <= 0.0001f) return false;
+        *x = cx / cw;
+        *y = cy / cw;
+        return true;
+    };
+    const nawah::Vec3 centre = (low + high) * 0.5f;
+    float cx = 0.0f;
+    float cy = 0.0f;
+    if (!project(centre, &cx, &cy)) return 0;
+    const nawah::Vec3 edge(high.x, centre.y, centre.z);
+    float ex = cx;
+    float ey = cy;
+    if (!project(edge, &ex, &ey)) return 0;
+    const float radius = std::sqrt((ex - cx) * (ex - cx) + (ey - cy) * (ey - cy));
+    out[0] = cx;
+    out[1] = cy;
+    out[2] = radius > 0.002f ? radius : 0.002f;
+    return 1;
+}
+
+// Nothing selected: a click on the sky is a click on nothing, and it should
+// leave nothing selected rather than keeping the last piece armed.
+EMSCRIPTEN_KEEPALIVE void NawahDeselect() { g_selectedNode = -1; }
+
 EMSCRIPTEN_KEEPALIVE double NawahSelectedScale() {
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 1.0;
     return g_nodes[static_cast<size_t>(g_selectedNode)].placement.scale;

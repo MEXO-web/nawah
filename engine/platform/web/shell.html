@@ -59,7 +59,15 @@
     box-shadow:0 1px 2px rgba(16,20,24,.10)}
   .pbtn:active{background:#eef0ee}
   .pbtn.sel{border-color:#12a08c;color:#0b6f60}
+  /* The same for the action buttons: محاذاة is a switch, and a switch that
+     looks the same in both positions is a switch nobody trusts. */
+  .abtn.sel{border-color:#12a08c;color:#0b6f60;background:#e6f7f3}
+  .abtn.sel::after{content:' \2713'}
   #selLabel{flex:0 0 auto;align-self:center;padding:0 6px;color:#3d4753;font:700 11px/1 inherit}
+  /* The piece you are about to move, marked where it stands. A ring, not a
+     fill: it has to say "this one" without hiding what it is. */
+  #selMark{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;
+    border:2px solid #12a08c;border-radius:50%;box-shadow:0 0 0 2px #ffffffb0,0 0 12px #12a08c80}
   #settingsPanel{position:fixed;top:calc(env(safe-area-inset-top) + 48px);right:10px;z-index:25;
     width:250px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0b1118f2;
     display:flex;flex-direction:column;gap:8px;pointer-events:auto}
@@ -249,13 +257,13 @@
   <div class="sectionlabel">SCENE</div>
   <div class="row">
     <div class="card">
-      <h3 id="sceneName">DALLAS CITY</h3>
-      <div class="sub" id="sceneKind">glTF 2.0 binary</div>
+      <h3 id="sceneName">جارٍ التحميل…</h3>
+      <div class="sub" id="sceneKind">nawah</div>
       <div class="thumb">
         <div class="big" id="thumbTris">--</div>
-        <div class="ph">triangles</div>
+        <div class="ph">مثلثات</div>
       </div>
-      <div class="meta" id="sceneMeta">waiting for the engine</div>
+      <div class="meta" id="sceneMeta">بانتظار المحرك</div>
       <div class="chips">
         <span class="pchip" id="chipTarget">Target: WebGL2</span>
         <span class="pchip" id="chipTextures">textures: --</span>
@@ -686,6 +694,7 @@ Module.onAbort = function(what){
   <input id="projFile" type="file" accept=".json,application/json" style="display:none">
 </div>
 <div id="placeBar" class="hidden">
+  <div id="selMark"></div>
   <div class="plrow" id="pieceList"></div>
   <div class="plrow" id="pieceActions">
     <span id="selLabel">لا شيء محدد</span>
@@ -1065,8 +1074,31 @@ Module.onAbort = function(what){
   var newBtn = document.getElementById('projNew');
   if (newBtn) newBtn.addEventListener('click', newProject);
   if (nameInput) nameInput.addEventListener('change', function () { saveProject(); });
+  var selMark = document.getElementById('selMark');
+  var screen = null;
+  function placeMarker(on) {
+    if (!selMark) return;
+    if (!on) { selMark.style.display = 'none'; return; }
+    if (!screen) { screen = call('NawahSelectedScreenBuffer', ['number'], []); if (!screen) return; }
+    if (!call('NawahSelectedScreen', ['number'], [])) {
+      selMark.style.display = 'none';
+      return;
+    }
+    var values = new Float64Array(Module.HEAPF64.buffer, screen, 3);
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var px = (values[0] * 0.5 + 0.5) * width;
+    var py = (0.5 - values[1] * 0.5) * height;
+    var radius = Math.max(values[2] * 0.5 * height, 18);
+    selMark.style.left = (px - radius) + 'px';
+    selMark.style.top = (py - radius) + 'px';
+    selMark.style.width = (radius * 2) + 'px';
+    selMark.style.height = (radius * 2) + 'px';
+    selMark.style.display = 'block';
+  }
   function refresh() {
     var n = call('NawahSelected', ['number'], []);
+    placeMarker(n > 0);
     if (!n) { label.textContent = 'لا شيء محدد'; return; }
     var x = call('NawahSelectedX', ['number'], []);
     var z = call('NawahSelectedZ', ['number'], []);
@@ -1145,6 +1177,10 @@ Module.onAbort = function(what){
         refresh();
         e.stopImmediatePropagation();
         e.preventDefault();
+      } else {
+        // The sky is not a piece. A click on nothing leaves nothing selected.
+        call('NawahDeselect', ['number'], []);
+        refresh();
       }
     }, true);
     window.addEventListener('pointermove', function (e) {
