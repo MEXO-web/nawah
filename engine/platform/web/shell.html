@@ -59,6 +59,10 @@
   .pbtn:active{background:#1b2635}
   .pbtn.sel{border-color:#35e0cc;color:#35e0cc}
   #selLabel{flex:0 0 auto;align-self:center;padding:0 6px;color:#8fa0b4;font:700 11px/1 inherit}
+  .pname{flex:0 0 auto;width:150px;padding:9px 10px;border-radius:9px;border:1px solid var(--line);
+    background:#0b1118;color:#e8eef6;font:700 12px/1 inherit}
+  .plist{flex:0 0 auto;max-width:190px;padding:9px 8px;border-radius:9px;border:1px solid var(--line);
+    background:#0b1118;color:#cfd9e4;font:700 11px/1 inherit}
   .abtn{flex:0 0 auto;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
     background:#16202c;color:#ffd9a8;font:800 13px/1 inherit;cursor:pointer}
   #storeOverlay{position:fixed;inset:0;z-index:60;background:#05070a;display:flex;flex-direction:column}
@@ -645,6 +649,11 @@ Module.onAbort = function(what){
 </script>
 {{{ SCRIPT }}}
 <div id="placeBar" class="hidden">
+  <div class="plrow" id="projectRow">
+    <input id="projName" class="pname" placeholder="اسم الشارع" title="Project name">
+    <button class="abtn" id="projNew">شارع جديد</button>
+    <select id="projList" class="plist" title="Projects saved in this browser"></select>
+  </div>
   <div class="plrow" id="pieceList"></div>
   <div class="plrow" id="pieceActions">
     <span id="selLabel">لا شيء محدد</span>
@@ -806,45 +815,91 @@ Module.onAbort = function(what){
   window.__nawahPlace = placeFromPage;
   window.__nawahRefresh = function () { refresh(); };
 
-  // ---- the project -------------------------------------------------------
-  // The engine holds the list of what was placed; this browser holds a copy of
-  // it, written after every change and read back when the scene opens. Only the
-  // pieces the page placed are saved: the street the scene file brings is not
-  // the user's work.
-  var PROJECT_KEY = 'nawah.project.v1';
+  // ---- projects ----------------------------------------------------------
+  // A project is a name and the pieces placed under it. Everything lives in this
+  // browser: the engine says what is in the scene, this keeps the copies and
+  // puts one back when the scene opens. The street the scene file brings is not
+  // part of a project - it is the ground the project is built on.
+  var PROJECTS_KEY = 'nawah.projects.v1';
+  var LEGACY_KEY = 'nawah.project.v1';       // one street, saved before names
+  var nameInput = document.getElementById('projName');
+  var listSelect = document.getElementById('projList');
+
+  function readStore() {
+    try {
+      var raw = localStorage.getItem(PROJECTS_KEY);
+      if (raw) {
+        var data = JSON.parse(raw);
+        if (data && data.projects) return data;
+      }
+      // First run after the one-street version: keep that street, under a name.
+      var legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        var old = JSON.parse(legacy);
+        if (old && old.pieces && old.pieces.length) {
+          return { current: 'شارع 1', projects: { 'شارع 1': { pieces: old.pieces, updated: Date.now() } } };
+        }
+      }
+    } catch (e) { /* storage off: the app still builds, it just forgets */ }
+    return { current: '', projects: {} };
+  }
+  function writeStore(store) {
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+  function projectName() {
+    var name = (nameInput && nameInput.value ? nameInput.value : '').trim();
+    return name || 'شارع 1';
+  }
+  function listPieces() {
+    var n = call('NawahPieceCount', ['number'], []);
+    var pieces = [];
+    for (var i = 0; i < n; i++) {
+      pieces.push({
+        p: String(call('NawahPiecePath', ['string'], [i])),
+        x: call('NawahPieceX', ['number'], [i]),
+        z: call('NawahPieceZ', ['number'], [i]),
+        r: call('NawahPieceTurn', ['number'], [i]),
+        s: call('NawahPieceScale', ['number'], [i]),
+        m: String(call('NawahPieceMode', ['string'], [i]))
+      });
+    }
+    return pieces;
+  }
+  function paintProjects(store, selected) {
+    if (!listSelect) return;
+    listSelect.innerHTML = '';
+    var names = Object.keys(store.projects || {});
+    names.sort();
+    names.forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name + ' · ' + (store.projects[name].pieces || []).length;
+      if (name === selected) option.selected = true;
+      listSelect.appendChild(option);
+    });
+  }
+  // Write the scene under its name. Called after every change, so the name on
+  // screen is always the project on disk.
   function saveProject() {
     try {
-      var n = call('NawahPieceCount', ['number'], []);
-      var pieces = [];
-      for (var i = 0; i < n; i++) {
-        pieces.push({
-          p: String(call('NawahPiecePath', ['string'], [i])),
-          x: call('NawahPieceX', ['number'], [i]),
-          z: call('NawahPieceZ', ['number'], [i]),
-          r: call('NawahPieceTurn', ['number'], [i]),
-          s: call('NawahPieceScale', ['number'], [i]),
-          m: String(call('NawahPieceMode', ['string'], [i]))
-        });
-      }
-      localStorage.setItem(PROJECT_KEY, JSON.stringify({ version: 1, pieces: pieces }));
-    } catch (e) { /* a browser with storage off still builds, it just forgets */ }
+      var store = readStore();
+      var name = projectName();
+      store.projects[name] = { pieces: listPieces(), updated: Date.now() };
+      store.current = name;
+      writeStore(store);
+      paintProjects(store, name);
+      if (nameInput && !nameInput.value) nameInput.value = name;
+    } catch (e) {}
   }
   window.__nawahSaveProject = saveProject;
 
-  function restoreProject() {
-    var raw = null;
-    try { raw = localStorage.getItem(PROJECT_KEY); } catch (e) { return; }
-    if (!raw) return;
-    var data = null;
-    try { data = JSON.parse(raw); } catch (e) { return; }
-    var pieces = (data && data.pieces) || [];
-    if (!pieces.length) { refresh(); return; }
+  function placeList(pieces, then) {
     var i = 0;
     // One at a time, each waiting for the frame that applies it: a piece is a
     // file to read and textures to upload, and four at once on a slow machine is
     // four dropped pieces.
     (function next() {
-      if (i >= pieces.length) { refresh(); return; }
+      if (i >= pieces.length) { refresh(); saveProject(); if (then) then(); return; }
       var piece = pieces[i++];
       var before = call('NawahApplied', ['number'], []);
       call('NawahPlaceAt', ['number', 'string', 'number', 'number', 'number', 'number', 'string'],
@@ -857,7 +912,53 @@ Module.onAbort = function(what){
       })();
     })();
   }
+
+  function restoreProject() {
+    var store = readStore();
+    var name = store.current || Object.keys(store.projects || {})[0] || '';
+    var entry = store.projects ? store.projects[name] : null;
+    if (nameInput) nameInput.value = name || 'شارع 1';
+    paintProjects(store, name);
+    var pieces = (entry && entry.pieces) || [];
+    if (!pieces.length) { refresh(); return; }
+    placeList(pieces);
+  }
   window.__nawahRestoreProject = restoreProject;
+
+  // Open another project: the one on screen is written first, so switching is
+  // never a way to lose a street.
+  function openProject(name) {
+    if (!name) return;
+    saveProject();
+    var store = readStore();
+    var entry = store.projects ? store.projects[name] : null;
+    if (!entry) return;
+    store.current = name;
+    writeStore(store);
+    if (nameInput) nameInput.value = name;
+    call('NawahClearPieces', ['number'], []);
+    setTimeout(function () { placeList(entry.pieces || []); }, 200);
+  }
+  // A fresh street: the one on screen is written under its own name first, then
+  // the scene is emptied and a new name is picked that is not taken.
+  function newProject() {
+    saveProject();
+    var store = readStore();
+    var n = 1;
+    while (store.projects['شارع ' + n]) n++;
+    var name = 'شارع ' + n;
+    store.current = name;
+    store.projects[name] = { pieces: [], updated: Date.now() };
+    writeStore(store);
+    if (nameInput) nameInput.value = name;
+    call('NawahClearPieces', ['number'], []);
+    paintProjects(store, name);
+    refresh();
+  }
+  if (listSelect) listSelect.addEventListener('change', function () { openProject(listSelect.value); });
+  var newBtn = document.getElementById('projNew');
+  if (newBtn) newBtn.addEventListener('click', newProject);
+  if (nameInput) nameInput.addEventListener('change', function () { saveProject(); });
   function refresh() {
     var n = call('NawahSelected', ['number'], []);
     if (!n) { label.textContent = 'لا شيء محدد'; return; }
