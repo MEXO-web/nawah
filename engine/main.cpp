@@ -61,6 +61,11 @@ struct SceneNode {
     nawah::ModelPlacement placement;
     nawah::Model* model = nullptr;
     nawah::Mat4 matrix;
+    // Which node this one hangs from, as an index into g_nodes, or -1 for the
+    // root. A child's matrix is its parent's matrix times its own placement, so
+    // moving the parent moves everything under it and a piece keeps the numbers
+    // the inspector shows.
+    int parent = -1;
 };
 std::vector<SceneNode> g_nodes;
 
@@ -209,9 +214,20 @@ void ApplyNodeLook(SceneNode& node) {
 }
 
 void RebuildNodeMatrix(SceneNode& node) {
-    node.matrix = nawah::Mat4::Translation(node.placement.position) *
+    const nawah::Mat4 local = nawah::Mat4::Translation(node.placement.position) *
                   nawah::Mat4::RotationY(node.placement.rotationYDegrees * 3.14159265358979323846f / 180.0f) *
                   nawah::Mat4::Scale(nawah::Vec3(node.placement.scale, node.placement.scale, node.placement.scale));
+    // A child stands where its parent stands. The parent's own matrix is rebuilt
+    // first, so a chain of three is correct after one call on the deepest node.
+    if (node.parent >= 0 && static_cast<size_t>(node.parent) < g_nodes.size() &&
+        &g_nodes[static_cast<size_t>(node.parent)] != &node) {
+        SceneNode& parent = g_nodes[static_cast<size_t>(node.parent)];
+        RebuildNodeMatrix(parent);
+        node.matrix = parent.matrix * local;
+    } else {
+        node.parent = -1;
+        node.matrix = local;
+    }
     node.model->SetPlacement(node.matrix);
     // Occlusion is baked against the geometry's position, so a move invalidates it.
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
@@ -1351,6 +1367,16 @@ int RunEngine(nawah::Platform& platform) {
                 // rather than pointing at whatever slid into its slot.
                 const int index = static_cast<int>(request.a);
                 if (index >= 0 && static_cast<size_t>(index) < g_nodes.size()) {
+                    // A child of the node being removed takes its place under the
+                    // removed node's own parent, and every index above the hole
+                    // moves down one. Without this a child keeps a parent index
+                    // that now points at whatever slid into the slot, which draws
+                    // correctly and is wrong the moment anything else moves.
+                    const int inherits = g_nodes[static_cast<size_t>(index)].parent;
+                    for (SceneNode& node : g_nodes) {
+                        if (node.parent == index) node.parent = inherits;
+                        else if (node.parent > index) node.parent -= 1;
+                    }
                     g_nodes.erase(g_nodes.begin() + index);
                     if (static_cast<size_t>(index) < g_models.size()) {
                         g_models.erase(g_models.begin() + index);
@@ -1362,6 +1388,30 @@ int RunEngine(nawah::Platform& platform) {
                     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
                     g_placeResult = 1;
                 } else {
+                    g_placeResult = 0;
+                }
+            } else if (request.action == 10) {
+                // Reparent: hang node `a` from node `b`, or from nothing when b is
+                // negative. A cycle is refused here rather than drawn: walking up
+                // from the new parent must never reach the node itself.
+                const int child = static_cast<int>(request.a);
+                const int parent = static_cast<int>(request.b);
+                bool ok = child >= 0 && static_cast<size_t>(child) < g_nodes.size();
+                if (ok && parent >= 0) {
+                    if (static_cast<size_t>(parent) >= g_nodes.size() || parent == child) {
+                        ok = false;
+                    } else {
+                        for (int walk = parent, guard = 0; walk >= 0 && guard < 4096; walk = g_nodes[static_cast<size_t>(walk)].parent, ++guard) {
+                            if (walk == child) { ok = false; break; }
+                        }
+                    }
+                }
+                if (ok) {
+                    g_nodes[static_cast<size_t>(child)].parent = parent;
+                    RebuildNodeMatrix(g_nodes[static_cast<size_t>(child)]);
+                    g_placeResult = 1;
+                } else {
+                    g_placeError = "that would make a node its own ancestor";
                     g_placeResult = 0;
                 }
             } else if (request.action == 9) {
@@ -1761,6 +1811,33 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
 }
 
 // F: frame the selection.
+// Hang piece `index` from piece `parentIndex`, or from the scene root when
+// parentIndex is negative. Refused when it would make a cycle; NawahPlaceResult
+// says so and NawahPlaceError says why.
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    int real = -1;
+    if (parentIndex >= 0) {
+        if (parentIndex >= NawahPieceCount()) return 0;
+        real = g_sceneNodeCount + parentIndex;
+    }
+    g_request.action = 10;
+    g_request.a = static_cast<double>(g_sceneNodeCount + index);
+    g_request.b = static_cast<double>(real);
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// Which piece `index` hangs from, or -1 for the root. The scene file's own nodes
+// are not pieces, so a parent outside the placed list reads as the root.
+EMSCRIPTEN_KEEPALIVE int NawahPieceParent(int index) {
+    const SceneNode* node = PieceAt(index);
+    if (node == nullptr || node->parent < 0) return -1;
+    const int piece = node->parent - g_sceneNodeCount;
+    return piece >= 0 ? piece : -1;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahFocusSelected() {
     if (g_selectedNode < 0) return 0;
     g_request.action = 9;

@@ -84,6 +84,11 @@ int NawahSelectIndex(int index);              // returns index+1, or 0 when ther
 int NawahSetPieceTransform(int index, double x, double z, double turn, double scale);
 int NawahRemovePiece(int index);
 int NawahFocusSelected(void);
+// Hang one piece from another, or from the root when parentIndex is negative.
+// Refused when it would make a cycle: NawahPlaceResult is 0 and
+// NawahPlaceError says why.
+int NawahSetPieceParent(int index, int parentIndex);
+int NawahPieceParent(int index);   // -1 for the root
 // One frame while paused, for the Step button; 0 when the engine is not paused.
 int NawahStepOnce(void);
 

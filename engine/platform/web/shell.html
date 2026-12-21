@@ -49,11 +49,11 @@
   #storeBtn .ic{color:#ffd9a8}
   /* Placing: a strip of pieces and, under it, what the buttons do to the piece
      that was placed last. Every button here does something. */
-  #placeBar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;
+  #placeBar{position:fixed;left:0;right:0;bottom:0;z-index:220;display:flex;flex-direction:column;
     gap:6px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);
     background:linear-gradient(180deg,rgba(240,241,239,0),rgba(240,241,239,.92) 40%);pointer-events:none}
   #placeBar.hidden{display:none}
-  .plrow{display:flex;gap:6px;overflow-x:auto;pointer-events:auto}
+  .plrow{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;pointer-events:auto}
   .pbtn{flex:0 0 auto;padding:9px 12px;border-radius:10px;border:1px solid #d3d6d2;
     background:#ffffff;color:#20262c;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;
     box-shadow:0 1px 2px rgba(16,20,24,.10)}
@@ -78,9 +78,32 @@
     background:#0b1118;color:#e8eef6;font:700 12px/1 inherit}
   .plist{flex:1 1 auto;min-width:0;padding:9px 8px;border-radius:9px;border:1px solid var(--line);
     background:#0b1118;color:#cfd9e4;font:700 11px/1 inherit}
-  .abtn{flex:0 0 auto;padding:10px 12px;border-radius:10px;border:1px solid #d3d6d2;
-    background:#ffffff;color:#20262c;font:800 13px/1 inherit;cursor:pointer;
+  /* Every action button says what it does in a word under its glyph. A bare
+     arrow is a button nobody can read, and the two turn arrows read as digits
+     to anyone who is not looking at them twice. */
+  .abtn{flex:0 0 auto;display:inline-flex;flex-direction:column;align-items:center;gap:2px;
+    padding:6px 9px;border-radius:10px;border:1px solid #d3d6d2;
+    background:#ffffff;color:#20262c;font:800 12px/1 inherit;cursor:pointer;
     box-shadow:0 1px 2px rgba(16,20,24,.10)}
+  .abtn .glyph{font-size:13px;line-height:1}
+  .abtn .cap{font-size:9.5px;font-weight:700;letter-spacing:.02em;color:#3d4753}
+  .abtn.sel .cap{color:#0b6f60}
+  /* The readout and the hint share one row under the buttons, so neither can be
+     covered by the piece chips above them. */
+  .plmeta{justify-content:space-between;align-items:center;gap:10px;
+    padding:5px 2px 0;pointer-events:none}
+  #barHint{color:#3d4753;font:700 10.5px/1.4 inherit}
+  /* A row that scrolls says so by fading where it continues; a row that fits
+     wraps. The action buttons wrap: every one of them is a word the person
+     needs, and a word cut off at the edge is the defect he named. */
+  #pieceList{mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
+  @media (max-width: 760px){
+    #pieceActions{flex-wrap:wrap;overflow:visible}
+    #pieceActions .abtn{flex:1 1 auto;min-width:64px}
+  }
+  #placeBar:not(.hidden) ~ #hud .panel, body.bar-on #hud .panel,
+  body.bar-on #hud .hint{display:none}
   #storeOverlay{position:fixed;inset:0;z-index:60;background:#05070a;display:flex;flex-direction:column}
   #storeOverlay.hidden{display:none}
   .storebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a0e14}
@@ -177,6 +200,10 @@
     border-radius:9px;padding:7px 11px;font-size:11px;letter-spacing:.06em;font-family:inherit}
   #hud .name{font-size:10px;letter-spacing:.12em;color:#c3d0dc;background:#0b1118c9;
     border:1px solid #1e2a36;border-radius:9px;padding:7px 10px}
+  /* The street's name is where you are, not something you press: no chip, no
+     border, heavier type. Everything beside it is a button and looks like one. */
+  #hudName{background:transparent !important;border:0 !important;padding:2px 4px !important;
+    font-size:13px !important;font-weight:800 !important;letter-spacing:.02em !important;color:#eef3f8 !important}
   #hud .back{cursor:pointer}
   /* The piece bar's light gradient is drawn over the bottom of the screen, so
      anything the scene puts there has to sit above it and be legible on it: a
@@ -704,13 +731,12 @@ Module.onAbort = function(what){
   <div id="selMark"></div>
   <div class="plrow" id="pieceList"></div>
   <div class="plrow" id="pieceActions">
-    <span id="selLabel">لا شيء محدد</span>
-    <button class="abtn" data-nudge="0,-0.5">&#9650;</button>
-    <button class="abtn" data-nudge="0,0.5">&#9660;</button>
-    <button class="abtn" data-nudge="-0.5,0">&#9664;</button>
-    <button class="abtn" data-nudge="0.5,0">&#9654;</button>
-    <button class="abtn" data-turn="-45">&#8630;</button>
-    <button class="abtn" data-turn="45">&#8631;</button>
+    <button class="abtn" data-nudge="0,-0.5" aria-label="حرّك القطعة قدام" title="حرّك القطعة قدام"><span class="glyph">&#9650;</span><span class="cap">قدّام</span></button>
+    <button class="abtn" data-nudge="0,0.5" aria-label="حرّك القطعة لورا" title="حرّك القطعة لورا"><span class="glyph">&#9660;</span><span class="cap">ورا</span></button>
+    <button class="abtn" data-nudge="-0.5,0" aria-label="حرّك القطعة شمال" title="حرّك القطعة شمال"><span class="glyph">&#9664;</span><span class="cap">شمال</span></button>
+    <button class="abtn" data-nudge="0.5,0" aria-label="حرّك القطعة يمين" title="حرّك القطعة يمين"><span class="glyph">&#9654;</span><span class="cap">يمين</span></button>
+    <button class="abtn" data-turn="-45" aria-label="لف القطعة ٤٥ درجة لليسار" title="لف القطعة ٤٥ درجة لليسار"><span class="glyph">&#8630;</span><span class="cap">لف يسار</span></button>
+    <button class="abtn" data-turn="45" aria-label="لف القطعة ٤٥ درجة لليمين" title="لف القطعة ٤٥ درجة لليمين"><span class="glyph">&#8631;</span><span class="cap">لف يمين</span></button>
     <button class="abtn" id="snapBtn" title="Snap to the grid">محاذاة</button>
     <span class="modes" id="modeBtns">
       <button class="abtn" data-mode="solid" title="Blocks the walker">صلب</button>
@@ -718,6 +744,10 @@ Module.onAbort = function(what){
       <button class="abtn" data-mode="physical" title="يُعلَّم بلون خاص. السقوط والدفع لم يُبنيَا بعد">فيزيائي</button>
     </span>
     <button class="abtn" id="walkerBtn" title="يُظهر الماشي: كتلة تمشي في الشارع. اضغط مرة أخرى لإخفائها">الماشي</button>
+  </div>
+  <div class="plrow plmeta">
+    <span id="barHint">اختر قطعة من الشريط، ثم اضغط عليها في المشهد لتحريكها</span>
+    <span id="selLabel">لا شيء محدد</span>
   </div>
 </div>
 <div id="storeOverlay" class="hidden">
@@ -982,7 +1012,31 @@ Module.onAbort = function(what){
     paintProjects(store, name);
     paintTitle(name);
     var pieces = (entry && entry.pieces) || [];
-    if (!pieces.length) { refresh(); return; }
+    if (!pieces.length) {
+      // A phone that opens on an empty floor with one line on it looks broken.
+      // The first street is a road, a second length of it, a pavement beside it
+      // and a lamp: something to move, and something to see it by.
+      var starter = [];
+      var kinds = call('NawahPieceKindCount', ['number'], []);
+      var pathOf = function (i) { return call('NawahPieceKindPath', ['string', 'number'], [i]); };
+      if (kinds > 1) {
+        starter.push({ p: pathOf(0), x: 0, z: 8, r: 0, s: 1, m: 'solid' });
+        starter.push({ p: pathOf(0), x: 0, z: 28, r: 0, s: 1, m: 'solid' });
+        starter.push({ p: pathOf(1), x: 5.5, z: 8, r: 0, s: 1, m: 'solid' });
+        if (kinds > 5) starter.push({ p: pathOf(5), x: -6, z: 18, r: 0, s: 1, m: 'solid' });
+      }
+      if (starter.length && !store.seeded) {
+        // Once per browser: a second visit must show the street the person left,
+        // and an import must not find itself standing next to a starter street.
+        store.seeded = true;
+        store.current = name || 'شارع 1';
+        writeStore(store);
+        placeList(starter);
+        return;
+      }
+      refresh();
+      return;
+    }
     placeList(pieces);
   }
   window.__nawahRestoreProject = restoreProject;
@@ -1305,7 +1359,18 @@ Module.onAbort = function(what){
   // The bar belongs to the scene, not the hub: show it when the hub goes away.
   var hub = document.getElementById('hub');
   var openBtn = document.getElementById('openBtn');
-  function sync() { if (hub && bar) bar.classList.toggle('hidden', !hub.classList.contains('hidden')); }
+  function sync() {
+    // The bar follows the hub on the old page. In the editor the hub is gone but
+    // the piece bar is still the piece picker, so it stays.
+    if (hub && bar) {
+      var hideBar = !hub.classList.contains('hidden');
+      if (window.__nawahEditorMode) hideBar = false;
+      bar.classList.toggle('hidden', hideBar);
+    }
+    // While the piece bar is on screen it carries the hint and the readout
+    // itself; the floating copies would sit on top of its buttons.
+    document.body.classList.toggle('bar-on', !!(bar && !bar.classList.contains('hidden')));
+  }
   if (openBtn) openBtn.addEventListener('click', function () { setTimeout(sync, 60); });
   if (hub) new MutationObserver(sync).observe(hub, { attributes: true, attributeFilter: ['class'] });
   sync();
@@ -1322,11 +1387,16 @@ Module.onAbort = function(what){
 (async function () {
   const params = new URLSearchParams(window.location.search);
   const forced = params.get('editor');
-  const wide = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
-  const wantEditor = forced === '1' || (forced !== '0' && wide);
+  // The editor is the page now, at every width: the phone is where it is looked
+  // at, and "an editor needs a big screen" was an assumption, not an
+  // instruction. ?editor=0 keeps the old hub-and-bar page for comparison.
+  const wantEditor = forced !== '0';
   if (!wantEditor) return;
   window.__nawahEditorMode = true;
-  for (const id of ['hub', 'hud', 'placeBar', 'selMark', 'settingsPanel', 'storeOverlay']) {
+  // The hub and the HUD belong to the old page; the piece bar does not: it is
+  // the piece picker, and on a phone it stays under the thumb. The engine is
+  // already on screen behind the editor, so the hub goes, the bar stays.
+  for (const id of ['hub', 'hud', 'settingsPanel', 'storeOverlay']) {
     const node = document.getElementById(id);
     if (node) node.style.display = 'none';
   }
@@ -1338,6 +1408,27 @@ Module.onAbort = function(what){
     const app = mountEditor({ getModule: () => window.Module, root: host });
     window.nawahEditorApp = app;
     await app.start();
+    // The page's own sync() decides whether the piece bar shows, and it only
+    // runs when the hub changes; the editor never touches the hub's class, so
+    // the bar would stay hidden for the whole session.
+    const bar = document.getElementById('placeBar');
+    // The piece bar is the phone's piece picker. On a desk the editor's own
+    // GameObject menu and Project panel place pieces, and the page's bar would
+    // sit on top of the dock.
+    const phoneWidth = window.innerWidth <= 760;
+    if (bar && phoneWidth) bar.classList.remove('hidden');
+    document.body.classList.toggle('bar-on', phoneWidth);
+    // The chips are built inside openScene(), which the editor never runs: the
+    // engine loads the scene at start up instead. Without this the bar shows its
+    // buttons and the line above them says "pick a piece from the bar" with no
+    // pieces on it. Retried until the catalogue answers.
+    let tries = 0;
+    const buildChips = () => {
+      if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
+      const list = document.getElementById('pieceList');
+      if (list && list.childElementCount === 0 && tries++ < 40) setTimeout(buildChips, 250);
+    };
+    buildChips();
   } catch (error) {
     host.textContent = 'the editor did not start: ' + (error && error.message ? error.message : error);
   }

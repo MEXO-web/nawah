@@ -98,11 +98,22 @@ async function key(keyName, { code, keyCode, modifiers = 0, text } = {}) {
 async function shot(name) {
   // Stop the frame loop before the capture: a software rasteriser at two
   // hundred frames a second leaves the compositor no room to hand back a frame.
+  // A capture that never returns is a failed capture, not a stuck suite.
   await evaluate('window.nawahEditorApp && window.nawahEditorApp.pause(); return 1;');
-  await sleep(700);
-  const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  writeFileSync(`${out}/${name}.png`, Buffer.from(data, 'base64'));
-  console.log(`  shot  ${out}/${name}.png`);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await evaluate('window.nawahEditorApp && window.nawahEditorApp.step(); return 1;');
+      await sleep(1200 * attempt);
+      const { data } = await Promise.race([
+        send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }),
+        sleep(20000).then(() => { throw new Error('capture timed out'); }),
+      ]);
+      writeFileSync(`${out}/${name}.png`, Buffer.from(data, 'base64'));
+      console.log(`  shot  ${out}/${name}.png`);
+      return true;
+    } catch (error) { console.log(`  note  capture ${attempt} failed: ${error.message}`); }
+  }
+  return false;
 }
 
 await send('Page.enable');
@@ -170,6 +181,47 @@ check(after.count === before + 1, `the Road command placed a piece (${before} â†
 check(after.rows >= 1, 'the hierarchy shows it');
 const inspector = await evaluate('return (document.querySelector(".inspector .name-input")?.value || "") + "|" + (document.querySelectorAll(".inspector .num").length);');
 check(inspector.split('|')[1] === '4', `the inspector shows four transform fields (${inspector})`);
+
+stage('multi-selection, pivot and parenting');
+// A second piece, so there is a pair to select and a parent to hang from.
+await evaluate('return window.nawahEditorApp.registry.execute("gameobject.street.pavement", window.nawahEditorApp.ctx).ok;');
+await sleep(2500);
+const pair = await evaluate('return window.nawahEditorApp.pieceCount();');
+check(pair >= 2, `the scene holds ${pair} pieces to select from`);
+await evaluate('window.nawahEditorApp.select(0); return 1;');
+await evaluate('window.nawahEditorApp.select(2, { additive: true }); return 1;');
+const multi = await evaluate(`const app = window.nawahEditorApp;
+  return { count: app.selection().count, indices: app.selectedIndices(),
+           head: (document.querySelector('.inspector .insp-head')?.innerText || '').trim(),
+           pivot: app.registry.state('toolbar.pivot', app.ctx),
+           all: app.registry.state('edit.selectAll', app.ctx) };`);
+check(multi.count === 2 && multi.indices.length === 2, `ctrl-click selects two pieces (${multi.indices.join(', ')})`);
+check(/2 pieces selected/.test(multi.head), 'the inspector says how many are selected');
+check(multi.pivot.enabled === true, 'Pivot comes alive once more than one piece is selected');
+check(multi.all.enabled === true, 'Select All is enabled when the scene holds pieces');
+await evaluate('window.nawahEditorApp.togglePivot(); return 1;');
+check((await evaluate('return window.nawahEditorApp.pivotMode;')) === 'center', 'the pivot toggle changes the mode the toolbar shows');
+
+await evaluate('window.nawahEditorApp.select(2); return 1;');
+const reparented = await evaluate('return await window.nawahEditorApp.setParent(2, 1);');
+const parentOfCar = await evaluate('return window.nawahEditorApp.parentOf(2);');
+check(reparented === true && parentOfCar === 1, 'a piece can be dragged under another and the engine records the parent');
+const cycle = await evaluate('return await window.nawahEditorApp.setParent(1, 2);');
+const refusal = await evaluate('return [...document.querySelectorAll(".toast")].map((t) => t.textContent).slice(-1)[0] || "";');
+check(cycle === false, 'a parent loop is refused');
+check(/ancestor/.test(refusal), `the refusal says why ("${refusal.slice(0, 60)}")`);
+const nested = await evaluate('return document.querySelectorAll(".tree-row.child").length;');
+check(nested >= 3, 'the hierarchy still lists every piece after the reparent');
+
+stage('the project context menu');
+await evaluate(`const a = document.querySelector('.project .asset');
+  window.nawahEditorApp.assetContextMenu(a, { path: 'scenes/city/road-20.glb', name: 'road', imported: false });
+  return 1;`);
+await sleep(200);
+const menu = await evaluate('return [...document.querySelectorAll(".menu-panel .menu-item")].map((i) => i.textContent.trim());');
+check(menu.length >= 5, `the asset menu offers ${menu.length} items`);
+check(menu.some((m) => /Reveal/.test(m)), 'it includes the item a page cannot do, disabled rather than hidden');
+await evaluate('document.querySelectorAll(".menu-panel").forEach((m) => m.remove()); return 1;');
 
 stage('shortcuts fire through the registry');
 await key('w', { code: 'KeyW', keyCode: 87, text: 'w' });
