@@ -1865,9 +1865,18 @@ EMSCRIPTEN_KEEPALIVE int NawahWalkerShow(int on) {
             const float length = std::sqrt(forward.x * forward.x + forward.z * forward.z);
             if (length > 0.001f) { forward.x /= length; forward.z /= length; }
             else { forward = nawah::Vec3(0.0f, 0.0f, 1.0f); }
+            // Where he is looking, on the ground, and not inside a piece: walk the
+            // spot back along that line until the body fits. A body dropped into
+            // a wall is a body he cannot see.
+            nawah::Vec3 spot(g_cameraPosition.x + forward.x * 3.5f, 0.0f,
+                             g_cameraPosition.z + forward.z * 3.5f);
+            for (float distance = 3.5f; distance >= 0.6f; distance -= 0.4f) {
+                const nawah::Vec3 candidate(g_cameraPosition.x + forward.x * distance, 0.0f,
+                                            g_cameraPosition.z + forward.z * distance);
+                if (!WalkerBlocked(candidate)) { spot = candidate; break; }
+            }
             g_walker.enabled = true;
-            g_walker.feet = nawah::Vec3(g_cameraPosition.x + forward.x * 3.5f, 0.0f,
-                                        g_cameraPosition.z + forward.z * 3.5f);
+            g_walker.feet = spot;
             g_walker.vy = 0.0f;
             g_walker.grounded = false;
             g_walker.accumulator = 0.0;

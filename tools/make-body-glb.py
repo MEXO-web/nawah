@@ -45,7 +45,10 @@ gltf = {
                                 "indices": 3, "material": 0}]}],
     "materials": [{"name": "body", "pbrMetallicRoughness": {
         "baseColorFactor": [1.0, 0.42, 0.06, 1.0],
-        "metallicFactor": 0.0, "roughnessFactor": 0.55}}],
+        "metallicFactor": 0.0, "roughnessFactor": 0.55},
+        # A block is seen from every side and it is small on screen, so a face
+        # lost to back-face culling is one more way for the body to vanish.
+        "doubleSided": True}],
     "buffers": [{"byteLength": len(blob)}],
     "bufferViews": [
         {"buffer": 0, "byteOffset": o_pos, "byteLength": len(pos_b), "target": 34962},

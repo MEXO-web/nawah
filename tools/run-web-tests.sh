@@ -31,6 +31,8 @@ mkdir -p "$tree/nawah/scenes/city" "$tree/nawah/scenes/street" \
          "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/Textures" \
          "$tree/nawah-store/models"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$tree/nawah/"
+mkdir -p "$tree/nawah/scenes/player"
+cp scenes/player/*.glb "$tree/nawah/scenes/player/"
 cp scenes/empty.nawah scenes/floor.glb scenes/floor-grid.png "$tree/nawah/scenes/"
 cp scenes/city/*.glb "$tree/nawah/scenes/city/"
 cp scenes/street/*.glb "$tree/nawah/scenes/street/"
