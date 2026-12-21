@@ -67,6 +67,9 @@
   #storeClose{padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#111823;
     color:#e8eef6;font:800 11px/1 inherit;letter-spacing:.09em;cursor:pointer}
   #storeTitle{font:800 11px/1 inherit;letter-spacing:.12em;color:#8fa0b4}
+  #storeNote{margin-left:auto;font:700 11px/1.3 inherit;color:#ffb4a8}
+  #storeCredit{padding:5px 12px;font:600 9.5px/1.4 inherit;color:#5f6d7c;background:#0a0e14;
+    border-bottom:1px solid var(--line)}
   #storeFrame{flex:1 1 auto;width:100%;border:0;background:#05070a}
   /* Our own catalogue: models we host, so a click puts one in the scene with no
      account and no download prompt. */
@@ -154,6 +157,7 @@
     border-radius:9px;padding:7px 11px;font-size:11px;letter-spacing:.06em;font-family:inherit}
   #hud .name{font-size:10px;letter-spacing:.12em;color:#c3d0dc;background:#0b1118c9;
     border:1px solid #1e2a36;border-radius:9px;padding:7px 10px}
+  #hud .back{cursor:pointer}
   #hud .panel{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);
     background:#080d13d9;border:1px solid #1e2a36;border-radius:11px;padding:9px 11px;
     font-size:10px;line-height:1.7;color:#9fb0c0;letter-spacing:.04em;min-width:150px}
@@ -184,6 +188,7 @@
   <div class="top">
     <button class="back" id="backBtn">&#8592; HUB</button>
     <div class="name" id="hudName">SCENE</div>
+    <button class="back" id="hudStoreBtn" title="Store">STORE</button>
     <div class="grow"></div>
     <div class="name" id="hudFps">-- FPS</div>
   </div>
@@ -644,8 +649,10 @@ Module.onAbort = function(what){
   <div class="storebar">
     <button id="storeClose">&#8592; BACK</button>
     <div id="storeTitle">STORE</div>
+    <div id="storeNote"></div>
   </div>
   <div id="ourModels" class="ours"></div>
+  <div id="storeCredit">موديلاتنا من Poly Pizza و Khronos glTF-Sample-Assets — رخصة CC BY</div>
   <iframe id="storeFrame" title="Store" src="about:blank"></iframe>
 </div>
 <script>
@@ -653,22 +660,47 @@ Module.onAbort = function(what){
 // the button is pressed, so the hub does not pay for it on a cold start.
 (function () {
   var btn = document.getElementById('storeBtn');
+  var hudBtn = document.getElementById('hudStoreBtn');
   var overlay = document.getElementById('storeOverlay');
   var frame = document.getElementById('storeFrame');
   var close = document.getElementById('storeClose');
+  var note = document.getElementById('storeNote');
   var url = '/isla-web/nawah-shop/';
   if (!btn || !overlay || !frame) return;
-  btn.addEventListener('click', function () {
+  function say(text) { if (note) note.textContent = text || ''; }
+  function openStore() {
     if (frame.getAttribute('src') === 'about:blank') frame.setAttribute('src', url);
+    say('');
     overlay.classList.remove('hidden');
     loadCatalogue();
-  });
+  }
+  // Two ways in: the hub's button row, and the STORE button the scene carries
+  // while a project is open. The second one is the one a person presses.
+  btn.addEventListener('click', openStore);
+  if (hudBtn) hudBtn.addEventListener('click', openStore);
 
   // A model picked in the store goes into the scene. The catalogue is ours, so
   // the file is on this site and the engine can read it by path; the store page
   // is same-origin, so a click on one of its tiles is visible from here.
   var catalogue = null;
   var ourStrip = document.getElementById('ourModels');
+  // One way in for a model picked in the store, from our strip or from a tile
+  // in the page below. The overlay only closes once the model is really in the
+  // scene; if the engine will not take it, the bar says so and the store stays
+  // open instead of dropping back to a street that did not change.
+  function putInScene(path) {
+    if (!window.__nawahPlace) { say('المحرك لم يجهز بعد'); return; }
+    say('جارٍ الإضافة…');
+    window.__nawahPlace(path, function (ok, err) {
+      if (ok) {
+        say('');
+        overlay.classList.add('hidden');
+        if (window.__nawahRefresh) window.__nawahRefresh();
+      } else {
+        say('تعذّر: ' + (err || 'المحرك لم يستقبل الطلب'));
+      }
+    });
+  }
   function loadCatalogue() {
     if (catalogue) return;
     fetch('/isla-web/nawah-store/manifest.json').then(function (r) { return r.json(); }).then(function (d) {
@@ -681,10 +713,9 @@ Module.onAbort = function(what){
           card.className = 'card';
           card.innerHTML = '<img src="/isla-web/nawah-store/' + m.thumbnail + '" alt="">' +
                            '<span>' + (m.name || m.id) + '</span>';
+          card.title = m.credit_line || (m.name || m.id);
           card.addEventListener('click', function () {
-            var ok = 0;
-            try { ok = Module.ccall('NawahPlaceInFront', 'number', ['string'], ['../nawah-store/' + m.file]); } catch (e) { ok = 0; }
-            if (ok) { overlay.classList.add('hidden'); if (window.__nawahRefresh) window.__nawahRefresh(); }
+            putInScene('../nawah-store/' + m.file);
           });
           ourStrip.appendChild(card);
         });
@@ -702,13 +733,7 @@ Module.onAbort = function(what){
       if (!tile || !catalogue) return;
       var entry = catalogue[tile.getAttribute('data-uid')];
       if (!entry || !entry.file) return;
-      var path = '../nawah-store/' + entry.file;
-      var ok = 0;
-      try { ok = Module.ccall('NawahPlaceInFront', 'number', ['string'], [path]); } catch (err) { ok = 0; }
-      if (ok) {
-        overlay.classList.add('hidden');
-        if (window.__nawahPlacedLabel) window.__nawahPlacedLabel(entry.name);
-      }
+      putInScene('../nawah-store/' + entry.file);
     }, true);
   });
   close.addEventListener('click', function () { overlay.classList.add('hidden'); });
@@ -727,7 +752,9 @@ Module.onAbort = function(what){
     { label: 'رصيف', path: 'scenes/city/pavement-20.glb' },
     { label: 'خط طريق', path: 'scenes/street/markings-centre-20.glb' },
     { label: 'سيارة', path: 'Assets/Library/Models/Vehicles/CarKit/sedan.glb' },
-    { label: 'مبنى', path: 'scenes/packed/models/b02-stone.glb' },
+    // The grey slabs that used to stand in for a building are gone: a building
+    // comes from the catalogue, at a size that fits the street.
+    { label: 'مبنى', path: '../nawah-store/models/poly-farmhouse.glb' },
     { label: 'عمود نور', path: 'scenes/street/lamp-american.glb' }
   ];
   var bar = document.getElementById('placeBar');
@@ -737,8 +764,9 @@ Module.onAbort = function(what){
     try { return Module.ccall(name, types[0], types.slice(1), args); } catch (e) { return 0; }
   };
   // A click only records what it wants; the engine applies it between frames.
-  // Wait for the applied count to move before reading the position back, or the
-  // label shows where the piece was before the click.
+  // A call can also land while the module is busy with a frame and go nowhere,
+  // so ask again until the applied count moves, and report what happened rather
+  // than assuming it worked.
   function afterApply(then) {
     var before = call('NawahApplied', ['number'], []);
     var tries = 0;
@@ -748,6 +776,22 @@ Module.onAbort = function(what){
       setTimeout(poll, 16);
     })();
   }
+  function placeFromPage(path, then) {
+    var before = call('NawahApplied', ['number'], []);
+    var asked = 0;
+    (function ask() {
+      asked++;
+      try { Module.ccall('NawahPlaceInFront', 'number', ['string'], [path]); } catch (e) { /* busy: ask again */ }
+      var waited = 0;
+      (function poll() {
+        if (call('NawahApplied', ['number'], []) !== before) { then(true, ''); return; }
+        if (waited++ < 100) { setTimeout(poll, 25); return; }
+        if (asked < 8) { ask(); return; }
+        then(false, String(call('NawahPlaceError', ['string'], [])));
+      })();
+    })();
+  }
+  window.__nawahPlace = placeFromPage;
   window.__nawahRefresh = function () { refresh(); };
   function refresh() {
     var n = call('NawahSelected', ['number'], []);
@@ -755,16 +799,19 @@ Module.onAbort = function(what){
     var x = call('NawahSelectedX', ['number'], []);
     var z = call('NawahSelectedZ', ['number'], []);
     var t = call('NawahSelectedTurn', ['number'], []);
-    label.textContent = 'محدد: ' + x.toFixed(1) + ' , ' + z.toFixed(1) + '  ' + Math.round(t) + '°';
+    var s = call('NawahSelectedScale', ['number'], []);
+    label.textContent = 'محدد: ' + x.toFixed(1) + ' , ' + z.toFixed(1) + '  ' + Math.round(t) + '°' +
+                        (Math.abs(s - 1) > 0.01 ? '  ×' + s.toFixed(2) : '');
   }
   PIECES.forEach(function (piece) {
     var b = document.createElement('button');
     b.className = 'pbtn';
     b.textContent = piece.label;
     b.addEventListener('click', function () {
-      var ok = call('NawahPlaceInFront', ['number', 'string'], [piece.path]);
-      if (!ok) { label.textContent = 'تعذّر: ' + String(call('NawahPlaceError', ['string'], [])); return; }
-      afterApply(refresh);
+      placeFromPage(piece.path, function (ok, err) {
+        if (!ok) { label.textContent = 'تعذّر: ' + (err || 'المحرك لم يستقبل الطلب'); return; }
+        refresh();
+      });
     });
     list.appendChild(b);
   });

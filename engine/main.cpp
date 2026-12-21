@@ -105,6 +105,9 @@ std::string g_placeError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
+// How wide a model out of the catalogue is allowed to land. A street is 20 m
+// between kerbs; a piece wider than this is scaled to fit.
+constexpr float kCatalogueFit = 12.0f;
 // Where the next piece goes. The first one lands in front of the camera; after
 // that the cursor walks along the camera's forward axis by the length of the
 // piece just placed, so pieces line up instead of stacking in one spot.
@@ -1120,6 +1123,22 @@ int RunEngine(nawah::Platform& platform) {
                 if (PlaceModel(request.path, g_placeCursor, 0.0f, &placeError)) {
                     g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
                     g_placeResult = 1;
+                    // A model out of the catalogue is authored at whatever size
+                    // its maker used: a farm house is 25 m across, a car 45 m
+                    // long. Fit it to the street it is standing in, and say so
+                    // in the label, rather than dropping a building that covers
+                    // the road. Pieces from the street kit keep their own size.
+                    if (request.path.find("nawah-store") != std::string::npos) {
+                        SceneNode& fitted = g_nodes.back();
+                        nawah::Vec3 low, high;
+                        if (NodeWorldBox(fitted, &low, &high)) {
+                            const float widest = std::max(high.x - low.x, high.z - low.z);
+                            if (widest > kCatalogueFit) {
+                                fitted.placement.scale = kCatalogueFit / widest;
+                                RebuildNodeMatrix(fitted);
+                            }
+                        }
+                    }
                     // A car goes to the kerb rather than the middle of the lane.
                     if (request.path.find("CarKit") != std::string::npos ||
                         request.path.find("vehicles") != std::string::npos) {
@@ -1354,6 +1373,11 @@ EMSCRIPTEN_KEEPALIVE double NawahSelectedZ() {
 EMSCRIPTEN_KEEPALIVE double NawahSelectedTurn() {
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
     return g_nodes[static_cast<size_t>(g_selectedNode)].placement.rotationYDegrees;
+}
+// The factor a catalogue model was fitted by, so the page can show it.
+EMSCRIPTEN_KEEPALIVE double NawahSelectedScale() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 1.0;
+    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.scale;
 }
 
 // Pausing is for the page, not the player: a screenshot or a resize is easier to
