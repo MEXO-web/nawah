@@ -6,6 +6,7 @@
 #include <sstream>
 #include <memory>
 #include <string>
+#include <deque>
 #include <vector>
 
 #include "asset/Gltf.h"
@@ -101,6 +102,10 @@ struct PlacementRequest {
 };
 PlacementRequest g_request;
 bool g_haveRequest = false;
+// Placements queue up: at a slow frame rate two clicks can arrive inside one
+// frame, and a single slot would drop the first one. Nudges, turns and drags
+// keep the single slot, because for those the latest one is the right one.
+std::deque<PlacementRequest> g_placeQueue;
 std::string g_placeError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
@@ -1119,10 +1124,17 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-        if (g_haveRequest) {
-            g_haveRequest = false;
-            const PlacementRequest request = g_request;
-            g_request = PlacementRequest();
+        bool haveRequest = !g_placeQueue.empty();
+        if (!haveRequest && g_haveRequest) { g_haveRequest = false; haveRequest = true; }
+        if (haveRequest) {
+            PlacementRequest request;
+            if (!g_placeQueue.empty()) {
+                request = g_placeQueue.front();
+                g_placeQueue.pop_front();
+            } else {
+                request = g_request;
+                g_request = PlacementRequest();
+            }
             if (request.action == 1) {
                 if (!g_cursorSet) {
                     g_placeCursor = nawah::Vec3(g_cameraPosition.x + g_cameraForward.x * 3.0f, 0.0f,
@@ -1335,9 +1347,10 @@ EMSCRIPTEN_KEEPALIVE void NawahFreeCamera() { g_freeCamera = true; }
 
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     if (path == nullptr) { g_placeError = "no piece named"; return 0; }
-    g_request.action = 1;
-    g_request.path = path;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 1;
+    request.path = path;
+    g_placeQueue.push_back(request);
     ++g_requestSerial;
     return 1;
 }
