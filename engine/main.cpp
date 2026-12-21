@@ -21,6 +21,9 @@
 #include "render/Environment.h"
 #include "script/Script.h"
 #include "place/Placer.h"
+#include "place/PieceCatalogue.h"
+#include "place/SelectionLabel.h"
+#include "place/StreetFile.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <GLES3/gl3.h>
@@ -104,6 +107,9 @@ bool g_haveRequest = false;
 // keep the single slot, because for those the latest one is the right one.
 PlacementQueue g_placeQueue;
 std::string g_placeError;
+// The street the person is building: its name, and why a save or an open failed.
+std::string g_streetName = "شارع 1";
+std::string g_streetError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
@@ -1312,6 +1318,16 @@ int RunEngine(nawah::Platform& platform) {
                 node.placement.rotationYDegrees = std::fmod(node.placement.rotationYDegrees + static_cast<float>(request.a), 360.0f);
                 RebuildNodeMatrix(node);
                 g_placeResult = 1;
+            } else if (request.action == 6 && g_selectedNode >= 0 &&
+                       static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
+                // محاذاة: the piece goes onto the grid it was dropped near. The
+                // half metre is the one the cursor and a nudge use, so a snapped
+                // piece and a nudged one stand on the same lines.
+                SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+                node.placement.position.x = std::round(node.placement.position.x * 2.0f) * 0.5f;
+                node.placement.position.z = std::round(node.placement.position.z * 2.0f) * 0.5f;
+                RebuildNodeMatrix(node);
+                g_placeResult = 1;
             }
             g_appliedSerial = g_requestSerial;
             return g_placeResult == 1;
@@ -1604,35 +1620,18 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
 }
 
 // ---- the pieces a bar can offer -------------------------------------------
-// One list, in the engine, so the page and the phone cannot drift apart: a
-// piece added here appears on both. A path is relative to the app root; the
-// store house is served next to the web build, so the phone must provide that
-// file itself or point at its own.
-struct PieceKind {
-    const char* label;
-    const char* path;
-};
-static const PieceKind kPieceKinds[] = {
-    { "طريق", "scenes/city/road-20.glb" },
-    { "رصيف", "scenes/city/pavement-20.glb" },
-    { "خط طريق", "scenes/street/markings-centre-20.glb" },
-    { "سيارة", "Assets/Library/Models/Vehicles/CarKit/sedan.glb" },
-    { "مبنى", "../nawah-store/models/poly-farmhouse.glb" },
-    { "عمود نور", "scenes/street/lamp-american.glb" },
-};
-
-EMSCRIPTEN_KEEPALIVE int NawahPieceKindCount() {
-    return static_cast<int>(sizeof(kPieceKinds) / sizeof(kPieceKinds[0]));
-}
+// The list itself lives in engine/place/PieceCatalogue.cpp: one list, in the
+// engine, so the page and the phone cannot drift apart. A path is relative to
+// the app root; the store house is served next to the web build, so the phone
+// provides that file itself.
+EMSCRIPTEN_KEEPALIVE int NawahPieceKindCount() { return nawah::PieceKindCount(); }
 
 EMSCRIPTEN_KEEPALIVE const char* NawahPieceKindLabel(int index) {
-    if (index < 0 || index >= NawahPieceKindCount()) return "";
-    return kPieceKinds[index].label;
+    return nawah::PieceKindAt(index).label;
 }
 
 EMSCRIPTEN_KEEPALIVE const char* NawahPieceKindPath(int index) {
-    if (index < 0 || index >= NawahPieceKindCount()) return "";
-    return kPieceKinds[index].path;
+    return nawah::PieceKindAt(index).path;
 }
 
 // Place a piece from the bar by its number, at a spot the caller chose. It
@@ -1640,7 +1639,7 @@ EMSCRIPTEN_KEEPALIVE const char* NawahPieceKindPath(int index) {
 EMSCRIPTEN_KEEPALIVE int NawahPlaceKind(int kind, double x, double z, double yawDegrees,
                                         double scale) {
     if (kind < 0 || kind >= NawahPieceKindCount()) return 0;
-    return NawahPlaceAt(kPieceKinds[kind].path, x, z, yawDegrees, scale, "solid");
+    return NawahPlaceAt(nawah::PieceKindAt(kind).path, x, z, yawDegrees, scale, "solid");
 }
 
 // Empty the pieces the page placed, leaving the scene file's own street alone.
@@ -1727,6 +1726,85 @@ EMSCRIPTEN_KEEPALIVE void NawahDeselect() { g_selectedNode = -1; }
 EMSCRIPTEN_KEEPALIVE double NawahSelectedScale() {
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 1.0;
     return g_nodes[static_cast<size_t>(g_selectedNode)].placement.scale;
+}
+
+// ---- the selection, in words ----------------------------------------------
+// The label under the bar is built here, from the piece the engine itself
+// placed. A caller cannot hand it a name it does not have, which is how the
+// label used to keep saying "pick a piece" after a piece had landed.
+EMSCRIPTEN_KEEPALIVE const char* NawahSelectedLabel() {
+    static std::string text;
+    nawah::SelectionView view;
+    if (g_selectedNode >= 0 && static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
+        const SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+        view.hasSelection = true;
+        view.name = nawah::PieceNameForPath(node.placement.path);
+        view.x = node.placement.position.x;
+        view.z = node.placement.position.z;
+        view.turnDegrees = node.placement.rotationYDegrees;
+        view.scale = node.placement.scale;
+    }
+    text = nawah::FormatSelectionLabel(view);
+    return text.c_str();
+}
+
+// محاذاة: put the piece the buttons act on back on the grid.
+EMSCRIPTEN_KEEPALIVE int NawahSnapSelected() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
+    g_request.action = 6;
+    g_request.a = 0.0;
+    g_request.b = 0.0;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// ---- the street a person saves --------------------------------------------
+// Same JSON the page writes, written and read by the engine, so a street built
+// in the browser opens on the phone and the other way round.
+EMSCRIPTEN_KEEPALIVE void NawahSetStreetName(const char* name) {
+    g_streetName = (name != nullptr) ? name : "";
+}
+EMSCRIPTEN_KEEPALIVE const char* NawahStreetName() { return g_streetName.c_str(); }
+EMSCRIPTEN_KEEPALIVE const char* NawahStreetError() { return g_streetError.c_str(); }
+
+EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
+    if (path == nullptr || path[0] == '\0') { g_streetError = "no file named"; return 0; }
+    nawah::Street street;
+    street.name = g_streetName;
+    const int count = NawahPieceCount();
+    for (int i = 0; i < count; ++i) {
+        const SceneNode* node = PieceAt(i);
+        if (node == nullptr) continue;
+        nawah::StreetPiece piece;
+        piece.path = node->placement.path;
+        piece.x = node->placement.position.x;
+        piece.z = node->placement.position.z;
+        piece.turn = node->placement.rotationYDegrees;
+        piece.scale = node->placement.scale;
+        piece.mode = node->placement.mode;
+        street.pieces.push_back(piece);
+    }
+    std::string error;
+    if (!nawah::SaveStreetFile(path, street, &error)) { g_streetError = error; return 0; }
+    g_streetError.clear();
+    return 1;
+}
+
+// Empty the street and put a saved one back, one piece per frame, exactly where
+// it stood. The name comes from the file.
+EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
+    if (path == nullptr || path[0] == '\0') { g_streetError = "no file named"; return 0; }
+    nawah::Street street;
+    std::string error;
+    if (!nawah::LoadStreetFile(path, &street, &error)) { g_streetError = error; return 0; }
+    NawahClearPieces();
+    g_streetName = street.name;
+    for (const nawah::StreetPiece& piece : street.pieces) {
+        NawahPlaceAt(piece.path.c_str(), piece.x, piece.z, piece.turn, piece.scale, piece.mode.c_str());
+    }
+    g_streetError.clear();
+    return 1;
 }
 
 // Pausing is for the page, not the player: a screenshot or a resize is easier to

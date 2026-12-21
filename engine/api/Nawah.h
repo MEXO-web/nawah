@@ -39,12 +39,26 @@ int NawahPlaceAt(const char* path, double x, double z, double turn, double scale
 // a building. This is what a click on the bar does.
 int NawahPlaceInFront(const char* path);
 
+// ---- adjusting what is selected -------------------------------------------
+// The adjust row: move the selected piece by (dx, dz), turn it by degrees, and
+// محاذاة to put it back on the half-metre grid. Snap governs a drag.
+int NawahNudge(double dx, double dz);
+int NawahTurn(double degrees);
+int NawahSetSnap(int on);
+int NawahSnap(void);
+
 // ---- reading back ----------------------------------------------------------
 
 int NawahApplied(void);          // moves by one for every request applied
 int NawahPlaceResult(void);      // 1 the last request landed, 0 it did not
 const char* NawahPlaceError(void);
 int NawahSelected(void);         // 1-based index of the selected piece, 0 none
+// The line under the bar: the piece's name and where it sits, built from the
+// engine's own selection. The hint when nothing is selected. A caller shows
+// this and cannot pass a stale name or a zero of its own.
+const char* NawahSelectedLabel(void);
+// محاذاة: put the selected piece back on the half-metre grid.
+int NawahSnapSelected(void);
 double NawahSelectedX(void);
 double NawahSelectedZ(void);
 double NawahSelectedTurn(void);
@@ -66,6 +80,16 @@ void NawahClearPieces(void);     // empties what the caller placed, keeps the sc
 int NawahPieceKindCount(void);
 const char* NawahPieceKindLabel(int kind);
 const char* NawahPieceKindPath(int kind);
+
+// ---- the street a person saves --------------------------------------------
+// The same JSON the page writes: {schema, name, pieces:[{p,x,z,r,s,m}]}. The
+// engine writes and reads it, so both platforms save the same bytes and a
+// street built in the browser opens on the phone.
+void NawahSetStreetName(const char* name);
+const char* NawahStreetName(void);
+int NawahSaveStreet(const char* path);   // 1 written, 0 not; see NawahStreetError
+int NawahLoadStreet(const char* path);   // 1 queued, 0 not; see NawahStreetError
+const char* NawahStreetError(void);
 
 // ---- the camera ------------------------------------------------------------
 

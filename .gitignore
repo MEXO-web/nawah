@@ -28,3 +28,14 @@ local.properties
 Thumbs.db
 tools/__pycache__/
 __pycache__/
+
+# Android app build output, and the store the site serves beside the page
+app/build/
+app/.cxx/
+nawah-store/
+
+# Release signing material: never in the repository
+keystore.properties
+*.jks
+*.keystore
+keys/

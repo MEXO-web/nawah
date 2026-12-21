@@ -1201,13 +1201,10 @@ Module.onAbort = function(what){
     var n = call('NawahSelected', ['number'], []);
     placeMarker(n > 0);
     paintMode();
-    if (!n) { label.textContent = 'لا شيء محدد'; return; }
-    var x = call('NawahSelectedX', ['number'], []);
-    var z = call('NawahSelectedZ', ['number'], []);
-    var t = call('NawahSelectedTurn', ['number'], []);
-    var s = call('NawahSelectedScale', ['number'], []);
-    label.textContent = 'محدد: ' + x.toFixed(1) + ' , ' + z.toFixed(1) + '  ' + Math.round(t) + '°' +
-                        (Math.abs(s - 1) > 0.01 ? '  ×' + s.toFixed(2) : '');
+    // The line comes from the engine, the same one the phone shows. Two copies of
+    // this format drift apart, and a number inside Arabic text reorders by the
+    // bidi rules, so the page and the phone have to read from one builder.
+    label.textContent = String(call('NawahSelectedLabel', ['string'], []));
   }
   // The bar comes from the engine's own catalogue: the page and the phone read
   // one list, so a piece added there appears on both and neither can drift. It

@@ -20,6 +20,9 @@ target_include_directories(nawah_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/t
 set(NAWAH_CORE
     engine/main.cpp
     engine/place/Placer.cpp
+    engine/place/PieceCatalogue.cpp
+    engine/place/SelectionLabel.cpp
+    engine/place/StreetFile.cpp
     engine/platform/PlatformFactory.cpp
     engine/asset/Json.cpp
     engine/asset/Gltf.cpp
@@ -131,6 +134,17 @@ else()
     add_executable(nawah_tests tests/test_placement.cpp engine/place/Placer.cpp)
     target_include_directories(nawah_tests PRIVATE engine)
     add_test(NAME placement COMMAND nawah_tests)
+
+    # The editor's own decisions: the label the engine builds for the piece it
+    # placed, the catalogue the bar is built from, and a saved street read back.
+    # No window, no GL, no assets: they call the functions the app calls.
+    add_executable(nawah_editor_tests tests/test_editor.cpp
+                   engine/place/PieceCatalogue.cpp
+                   engine/place/SelectionLabel.cpp
+                   engine/place/StreetFile.cpp
+                   engine/asset/Json.cpp)
+    target_include_directories(nawah_editor_tests PRIVATE engine)
+    add_test(NAME editor COMMAND nawah_editor_tests)
 
     # Mesa on a bare machine ships versioned libraries without the -dev symlinks.
     find_library(EGL_LIBRARY NAMES EGL libEGL.so.1)
