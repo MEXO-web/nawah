@@ -627,6 +627,9 @@ nawah::Scene* g_scene = nullptr;
 nawah::Model* g_model = nullptr;
 bool g_ready = false;
 bool g_paused = false;
+// One frame on request while paused: the Step button. Cleared by the frame that
+// uses it, so a step is one frame and the next one is held again.
+bool g_stepOnce = false;
 
 #if defined(__EMSCRIPTEN__)
 // A frame the page can read back: the engine copies the colour buffer into this
@@ -1077,13 +1080,15 @@ int RunEngine(nawah::Platform& platform) {
 
     while (platform.PumpEvents()) {
 #if defined(__EMSCRIPTEN__)
-        if (g_paused) {
+        if (g_paused && !g_stepOnce) {
             // Paused: keep yielding to the browser so the page stays responsive,
             // but do not touch the GPU. The last frame stays on screen.
             emscripten_sleep(16);
             previous = NowSeconds(platform);
             continue;
         }
+        // A step is exactly one frame from a held state, then held again.
+        if (g_paused && g_stepOnce) g_stepOnce = false;
 #endif
 
         const double now = NowSeconds(platform);
@@ -1328,6 +1333,65 @@ int RunEngine(nawah::Platform& platform) {
                 node.placement.position.z = std::round(node.placement.position.z * 2.0f) * 0.5f;
                 RebuildNodeMatrix(node);
                 g_placeResult = 1;
+            } else if (request.action == 7 && request.a >= 0.0 &&
+                       static_cast<size_t>(request.a) < g_nodes.size()) {
+                // The inspector writing a value: one piece, named by its index,
+                // put exactly where the fields say. Applied here with every other
+                // request, so the node vector is never touched mid-frame.
+                SceneNode& node = g_nodes[static_cast<size_t>(request.a)];
+                node.placement.position.x = static_cast<float>(request.b);
+                node.placement.position.z = static_cast<float>(request.c);
+                node.placement.rotationYDegrees = static_cast<float>(request.d);
+                node.placement.scale = static_cast<float>(request.e > 0.0 ? request.e : node.placement.scale);
+                RebuildNodeMatrix(node);
+                g_placeResult = 1;
+            } else if (request.action == 8 && request.a >= 0.0) {
+                // Delete: the node and its model leave together, and the
+                // selection follows the piece that is now where the old one was
+                // rather than pointing at whatever slid into its slot.
+                const int index = static_cast<int>(request.a);
+                if (index >= 0 && static_cast<size_t>(index) < g_nodes.size()) {
+                    g_nodes.erase(g_nodes.begin() + index);
+                    if (static_cast<size_t>(index) < g_models.size()) {
+                        g_models.erase(g_models.begin() + index);
+                        g_ownedModels.erase(g_ownedModels.begin() + index);
+                    }
+                    if (g_selectedNode == index) g_selectedNode = -1;
+                    else if (g_selectedNode > index) --g_selectedNode;
+                    if (g_selectedNode >= static_cast<int>(g_nodes.size())) g_selectedNode = -1;
+                    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+                    g_placeResult = 1;
+                } else {
+                    g_placeResult = 0;
+                }
+            } else if (request.action == 9) {
+                // F: frame the selected piece. The camera keeps its direction and
+                // backs off to where the piece fills a comfortable part of the
+                // view, which is the same rule for a lamp post and a building.
+                if (g_selectedNode >= 0 && static_cast<size_t>(g_selectedNode) < g_nodes.size() &&
+                    g_scene != nullptr) {
+                    nawah::Vec3 low;
+                    nawah::Vec3 high;
+                    if (NodeWorldBox(g_nodes[static_cast<size_t>(g_selectedNode)], &low, &high)) {
+                        const nawah::Vec3 centre = (low + high) * 0.5f;
+                        const float size = std::max(std::max(high.x - low.x, high.z - low.z), high.y - low.y);
+                        const float distance = std::max(size * 2.2f, 3.0f);
+                        nawah::Vec3 back = g_cameraForward;
+                        if (nawah::Length(back) < 1.0e-4f) back = nawah::Vec3(0.0f, 0.0f, 1.0f);
+                        const nawah::Vec3 eye(centre.x - back.x * distance,
+                                              centre.y + distance * 0.55f,
+                                              centre.z - back.z * distance);
+                        g_walkCamera = true;
+                        g_walkPosition = eye;
+                        g_scene->GetCamera().SetPosition(eye);
+                        g_scene->GetCamera().LookAt(centre);
+                        g_placeResult = 1;
+                    } else {
+                        g_placeResult = 0;
+                    }
+                } else {
+                    g_placeResult = 0;
+                }
             }
             g_appliedSerial = g_requestSerial;
             return g_placeResult == 1;
@@ -1653,6 +1717,65 @@ EMSCRIPTEN_KEEPALIVE void NawahClearPieces() {
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
 }
 EMSCRIPTEN_KEEPALIVE int NawahSnap() { return g_snapDrag ? 1 : 0; }
+
+// ---- the editor's own calls -----------------------------------------------
+// The panels need four things the bar never did: pick a piece by its place in
+// the list, write a transform, remove one, and frame one. All four are requests
+// applied by the frame loop, like every other change, so the node vector is
+// never grown or shrunk inside a UI callback.
+
+// Select piece `index` (0-based, as the list reads it). Returns index+1, or 0
+// when there is no such piece, which is the same shape NawahSelected uses.
+EMSCRIPTEN_KEEPALIVE int NawahSelectIndex(int index) {
+    if (index < 0 || index >= NawahPieceCount()) { g_selectedNode = -1; return 0; }
+    g_selectedNode = g_sceneNodeCount + index;
+    return index + 1;
+}
+
+// Put piece `index` at exactly (x, z), turned and scaled. scale <= 0 keeps the
+// piece's own scale, so a caller that only moves something cannot reset it.
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransform(int index, double x, double z, double turn,
+                                                double scale) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    g_request.action = 7;
+    g_request.a = static_cast<double>(real);
+    g_request.b = x;
+    g_request.c = z;
+    g_request.d = turn;
+    g_request.e = scale;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// Delete piece `index`. Only the pieces the page placed can go: the scene file's
+// own street is not the editor's to delete.
+EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    g_request.action = 8;
+    g_request.a = static_cast<double>(g_sceneNodeCount + index);
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// F: frame the selection.
+EMSCRIPTEN_KEEPALIVE int NawahFocusSelected() {
+    if (g_selectedNode < 0) return 0;
+    g_request.action = 9;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// One frame while paused, for the Step button. Returns 0 when the engine is not
+// paused, because stepping a running engine is not a step.
+EMSCRIPTEN_KEEPALIVE int NawahStepOnce() {
+    if (!g_paused) return 0;
+    g_stepOnce = true;
+    return 1;
+}
 
 // How many requests the frame loop has applied: the page waits for this to move
 // before it reads the position back, so it never reports a stale answer.

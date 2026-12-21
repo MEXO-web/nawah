@@ -75,6 +75,18 @@ double NawahPieceTurn(int index);
 double NawahPieceScale(int index);
 void NawahClearPieces(void);     // empties what the caller placed, keeps the scene's own
 
+// ---- the editor's panels ---------------------------------------------------
+// The bar could place, nudge and turn; a hierarchy and an inspector need to pick
+// a piece from a list, write a transform, delete one and frame one. These are
+// requests like the rest: the frame loop applies them, and NawahApplied() moves
+// when it has, so a panel reads back a value the engine has taken.
+int NawahSelectIndex(int index);              // returns index+1, or 0 when there is no such piece
+int NawahSetPieceTransform(int index, double x, double z, double turn, double scale);
+int NawahRemovePiece(int index);
+int NawahFocusSelected(void);
+// One frame while paused, for the Step button; 0 when the engine is not paused.
+int NawahStepOnce(void);
+
 // ---- the catalogue ---------------------------------------------------------
 
 int NawahPieceKindCount(void);

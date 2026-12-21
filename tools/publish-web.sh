@@ -25,6 +25,7 @@ mkdir -p "$work/scenes/street/tex" \
          "$work/Assets/Library/Textures/Concrete/Concrete040" \
          "$work/Assets/Library/HDRIs"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$work/"
+cp -r engine/platform/web/editor "$work/editor"
 cp scenes/street-kit.nawah "$work/scenes/"
 # The floor a new street stands on, and the scene that is only that floor.
 cp scenes/floor.glb scenes/floor-grid.png "$work/scenes/"

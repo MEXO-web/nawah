@@ -23,6 +23,9 @@ cmake --build build-web -j
 rm -rf dist
 mkdir -p dist
 cp build-web/index.html build-web/index.js build-web/index.wasm dist/
+# The editor's own modules and stylesheet: the page imports them, so a build
+# without them is a page whose menu bar never appears.
+cp -r engine/platform/web/editor dist/editor
 cp -r scenes dist/scenes
 # Image-based lighting comes from the asset library; ship what it has.
 if [ -d Assets/Library/HDRIs ]; then
