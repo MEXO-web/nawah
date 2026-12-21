@@ -73,6 +73,9 @@ public class EngineActivity extends NativeActivity {
     private LinearLayout topRow;
     private android.widget.PopupWindow barWindow;
     private android.widget.PopupWindow topWindow;
+    private LinearLayout hubColumn;
+    private android.widget.PopupWindow hubWindow;
+    private boolean hubShownOnce;
     private final Handler ui = new Handler();
     private final Button[] adjustButtons = new Button[7];
 
@@ -97,6 +100,7 @@ public class EngineActivity extends NativeActivity {
 
         buildPieceBar();
         buildTopRow();
+        buildHub();
 
         // NativeActivity's content view is a SurfaceView, and a surface is its own
         // compositor layer: by default it is drawn over this window's views. The
@@ -274,6 +278,144 @@ public class EngineActivity extends NativeActivity {
         }));
     }
 
+    // ---- the hub: the app's face --------------------------------------------
+    //
+    // The floor with the ways in, the way a launcher puts them in front of you:
+    // a street to start, the streets you saved, the store, the settings, and a
+    // way straight back to the street already on the floor. Arabic throughout,
+    // every card live, nothing on it unlabelled.
+    private void buildHub() {
+        LinearLayout hub = new LinearLayout(this);
+        hub.setOrientation(LinearLayout.VERTICAL);
+        hub.setGravity(Gravity.CENTER);
+        // The light floor, faintly: the panel is translucent, so the engine's own
+        // floor is still the thing behind the buttons.
+        hub.setBackgroundColor(Color.argb(214, 228, 230, 232));
+        hub.setPadding(dp(26), dp(8), dp(26), dp(6));
+
+        TextView title = new TextView(this);
+        title.setText("نواه");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
+        title.setTextColor(Color.rgb(26, 30, 36));
+        title.setGravity(Gravity.CENTER);
+        hub.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("محرّر الشوارع");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        sub.setTextColor(Color.rgb(92, 98, 106));
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, 0, 0, dp(6));
+        hub.addView(sub);
+
+        LinearLayout rowOne = hubRow();
+        hubCard(rowOne, "شارع جديد", "ابدأ من الأرض", new Runnable() {
+            @Override public void run() { dismissHub(); newStreet(); }
+        });
+        hubCard(rowOne, "شوارعي", "افتح شارعاً محفوظاً", new Runnable() {
+            @Override public void run() { dismissHub(); openSheet(); }
+        });
+        hub.addView(rowOne);
+
+        LinearLayout rowTwo = hubRow();
+        hubCard(rowTwo, "المتجر", "قطع جديدة للشارع", new Runnable() {
+            @Override public void run() { dismissHub(); storeSheet(); }
+        });
+        hubCard(rowTwo, "إعدادات", "الاسم والحفظ", new Runnable() {
+            @Override public void run() { dismissHub(); settingsSheet(); }
+        });
+        hub.addView(rowTwo);
+
+        Button resume = chromeButton("متابعة الشارع على الأرض", 13f, new View.OnClickListener() {
+            @Override public void onClick(View v) { dismissHub(); }
+        });
+        resume.setBackground(rounded(Color.rgb(255, 255, 255), 18));
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
+        wide.setMargins(dp(4), dp(4), dp(4), 0);
+        resume.setLayoutParams(wide);
+        hub.addView(resume);
+
+        TextView foot = new TextView(this);
+        foot.setText("اختر شارعاً أو ابدأ واحداً · نواه ٠.٢");
+        foot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        foot.setTextColor(Color.rgb(110, 116, 124));
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(4), 0, 0);
+        hub.addView(foot);
+
+        hubColumn = hub;
+    }
+
+    private LinearLayout hubRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(4), 0, dp(4));
+        row.setLayoutParams(params);
+        return row;
+    }
+
+    private void hubCard(LinearLayout row, String label, String caption, final Runnable action) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setBackground(rounded(Color.rgb(255, 255, 255), 20));
+        card.setPadding(dp(8), dp(6), dp(8), dp(6));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        name.setTextColor(Color.rgb(24, 28, 34));
+        name.setGravity(Gravity.CENTER);
+        card.addView(name);
+
+        TextView note = new TextView(this);
+        note.setText(caption);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        note.setTextColor(Color.rgb(104, 110, 118));
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, dp(2), 0, 0);
+        card.addView(note);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(74), 1.0f);
+        params.setMargins(dp(5), 0, dp(5), 0);
+        row.addView(card, params);
+    }
+
+    private void showHub() {
+        if (hubColumn == null || isFinishing()) return;
+        hideChrome();
+        if (hubWindow == null) {
+            hubWindow = new android.widget.PopupWindow(hubColumn,
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            hubWindow.setClippingEnabled(false);
+            hubWindow.setBackgroundDrawable(null);
+            hubWindow.setTouchable(true);
+            hubWindow.setFocusable(false);
+            hubWindow.setOutsideTouchable(false);
+        }
+        if (hubWindow.isShowing()) return;
+        try {
+            hubWindow.showAtLocation(getWindow().getDecorView(), Gravity.CENTER, 0, 0);
+        } catch (RuntimeException error) {
+            android.util.Log.e("NawahBar", "hub window failed: " + error);
+        }
+    }
+
+    private void dismissHub() {
+        if (hubWindow != null && hubWindow.isShowing()) hubWindow.dismiss();
+        showChrome();
+        refresh();
+    }
+
     // Both rows live in their own windows, not in the activity's view tree: the GL
     // surface is composited above that tree whatever z-order it is given, so a
     // sibling view is invisible; a popup is a window above the activity and is
@@ -332,6 +474,12 @@ public class EngineActivity extends NativeActivity {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) return;
         showChrome();
+        // The app opens on its home screen, not on a toolbar: the floor with the
+        // ways in. Once per launch; HUB brings it back.
+        if (!hubShownOnce) {
+            hubShownOnce = true;
+            showHub();
+        }
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
@@ -587,8 +735,7 @@ public class EngineActivity extends NativeActivity {
     }
 
     private void openHub() {
-        hideChrome();
-        startActivity(new Intent(this, HubActivity.class));
+        showHub();
     }
 
     // ---- sheets -------------------------------------------------------------
