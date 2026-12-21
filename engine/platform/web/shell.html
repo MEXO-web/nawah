@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#080b10">
-<title>VERTEX</title>
+<title>nawah — شارع جديد</title>
 <style>
   :root{
     --bg:#080b10; --panel:#101822; --panel2:#141d28; --line:#1e2a36;
@@ -305,7 +305,7 @@
 
 <script>
 (function(){
-  var ENGINE_NAME = "VERTEX";
+  var ENGINE_NAME = "nawah — شارع جديد";
   document.title = ENGINE_NAME;
 
   var canvas = document.getElementById('canvas');
@@ -579,6 +579,9 @@
     hud.classList.add('on');
     // Put back the pieces this browser last placed here. A project that forgets
     // everything on a reload is not a tool, it is a demo.
+    // The bar first, and now: a click in the first second used to land on an
+    // empty row and vanish, which reads as a click that did nothing.
+    if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
     setTimeout(function () {
       if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
       if (window.__nawahRestoreProject) window.__nawahRestoreProject();
