@@ -9,18 +9,10 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round">
 
-        <!-- The hub lists scenes. It is not the way in any more: a project opens
-             on the editor's floor, and the list is reached from inside. -->
-        <activity
-            android:name=".HubActivity"
-            android:exported="false"
-            android:configChanges="orientation|keyboardHidden|screenSize"
-            android:theme="@android:style/Theme.NoTitleBar">
-        </activity>
-
-        <!-- The engine. Started by the hub with a scene, or directly with
+        <!-- The engine, and the only activity: the hub is a panel drawn over it
+             rather than a screen of its own. Can also be started directly with
              `am start -n com.nawah.engine/.EngineActivity`, which is how it is
-             tested without the list. -->
+             tested without the launcher. -->
         <activity
             android:name=".EngineActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"

@@ -3,7 +3,6 @@ package com.nawah.engine;
 import android.app.AlertDialog;
 import android.app.NativeActivity;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
