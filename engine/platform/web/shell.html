@@ -1118,7 +1118,7 @@ Module.onAbort = function(what){
   var modeButtons = Array.prototype.slice.call(document.querySelectorAll('#modeBtns [data-mode]'));
   function paintMode() {
     var index = call('NawahSelected', ['number'], []);
-    var mode = index > 0 ? String(call('NawahPieceMode', ['string', 'number'], [index - 1])) : '';
+    var mode = index > 0 ? String(call('NawahSelectedMode', ['string'], [])) : '';
     window.__nawahPaintMode = paintMode;
   modeButtons.forEach(function (b) {
       b.classList.toggle('sel', !!mode && b.getAttribute('data-mode') === mode);

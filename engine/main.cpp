@@ -1769,6 +1769,15 @@ EMSCRIPTEN_KEEPALIVE int NawahSetNodeScale(const char* name, double scale) {
     return SetNodeScaleByName(name != nullptr ? name : "", scale) ? 1 : 0;
 }
 
+// The mode of the selected piece, read from the node the selection actually is.
+// A page that maps a node index into the placed-pieces list has to know how many
+// nodes the scene file placed, and getting that wrong reads as an empty answer
+// rather than as a wrong index.
+EMSCRIPTEN_KEEPALIVE const char* NawahSelectedMode() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return "";
+    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.mode.c_str();
+}
+
 // Select a piece by name: after a mode change the piece stays the one the
 // buttons are talking about, instead of the selection quietly moving.
 EMSCRIPTEN_KEEPALIVE int NawahSelectByName(const char* name) {
