@@ -11,7 +11,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 cmake -B build-native -DCMAKE_BUILD_TYPE=Release
-cmake --build build-native -j"$(nproc)" --target nawah_tests
+# Every test target is named here. A target that exists but is never built is a
+# test that never runs, and ctest would call it missing rather than failing.
+cmake --build build-native -j"$(nproc)" --target nawah_tests nawah_editor_tests
 (cd build-native && ctest --output-on-failure)
 
 # The page's own tests, against a local copy of the build. They need a web build

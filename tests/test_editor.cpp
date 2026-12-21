@@ -1,0 +1,155 @@
+// The editor's own decisions, called the way the app calls them. Every check
+// here runs the engine's real function: if the fault comes back, this fails.
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+#include "place/PieceCatalogue.h"
+#include "place/SelectionLabel.h"
+#include "place/StreetFile.h"
+
+namespace {
+
+int g_failures = 0;
+
+void Check(bool condition, const char* what) {
+    if (condition) {
+        std::printf("  ok    %s\n", what);
+        return;
+    }
+    std::printf("  FAIL  %s\n", what);
+    ++g_failures;
+}
+
+// The fault this replaces: a piece landed and the label under the bar still read
+// "pick a piece from the bar", because the app passed a name it never had. The
+// engine builds the line from the piece it placed, so there is no name to miss.
+void LabelFollowsThePiece() {
+    std::printf("the label answers for the piece that was just placed\n");
+    nawah::SelectionView placed;
+    placed.hasSelection = true;
+    placed.name = nawah::PieceNameForPath("scenes/city/road-20.glb");
+    placed.x = 3.0;
+    placed.z = 12.5;
+    placed.turnDegrees = 90.0;
+    placed.scale = 1.0;
+    const std::string text = nawah::FormatSelectionLabel(placed);
+    Check(text != std::string(nawah::kSelectionHint), "a placed piece does not read as the hint");
+    Check(text.find("طريق") != std::string::npos, "the label names the piece");
+    Check(text.find("3.0") != std::string::npos, "the label carries the position");
+    Check(text.find("90") != std::string::npos, "the label carries the turn");
+
+    // The phone showed "الموضع -0.0" for a piece sitting on the grid. Whatever the
+    // engine hands over, the label must not print a negative zero.
+    bool anyNegativeZero = false;
+    for (int step = -9; step <= 9; ++step) {
+        nawah::SelectionView near;
+        near.hasSelection = true;
+        near.name = "t";
+        near.x = step * 0.005;
+        near.z = -step * 0.005;
+        const std::string text = nawah::FormatSelectionLabel(near);
+        if (text.find("-0.0") != std::string::npos) anyNegativeZero = true;
+    }
+    Check(!anyNegativeZero, "a piece on the grid never reads as -0.0");
+
+    nawah::SelectionView nothing;
+    Check(nawah::FormatSelectionLabel(nothing) == std::string(nawah::kSelectionHint),
+          "with nothing placed the label asks for a piece");
+
+    // A piece that is not in the catalogue is named by its file, never blank.
+    nawah::SelectionView stranger;
+    stranger.hasSelection = true;
+    stranger.name = nawah::PieceNameForPath("scenes/street/lamp-american.glb");
+    Check(stranger.name == "عمود نور", "a catalogue path keeps its Arabic name");
+    Check(nawah::PieceNameForPath("scenes/whatever/wall.glb") == "wall",
+          "a model outside the catalogue is named by its file");
+}
+
+void Catalogue() {
+    std::printf("the catalogue is the one list the bar is built from\n");
+    Check(nawah::PieceKindCount() == 6, "six pieces");
+    for (int i = 0; i < nawah::PieceKindCount(); ++i) {
+        Check(nawah::PieceKindAt(i).label[0] != '\0', "every piece has a label");
+        Check(nawah::PieceKindAt(i).path[0] != '\0', "every piece has a path");
+    }
+    Check(nawah::PieceKindAt(-1).path[0] == '\0', "an out-of-range piece is empty, not a crash");
+    Check(nawah::PieceKindAt(99).label[0] == '\0', "and so is one past the end");
+}
+
+void StreetRoundTrip() {
+    std::printf("a saved street comes back the same\n");
+    nawah::Street street;
+    street.name = "شارع النيل";
+    nawah::StreetPiece road;
+    road.path = "scenes/city/road-20.glb";
+    road.x = 1.5f; road.z = -12.0f; road.turn = 0.0f; road.scale = 1.0f; road.mode = "solid";
+    nawah::StreetPiece house;
+    house.path = "../nawah-store/models/poly-farmhouse.glb";
+    house.x = -9.5f; house.z = 24.0f; house.turn = -90.0f; house.scale = 0.42f;
+    street.pieces.push_back(road);
+    street.pieces.push_back(house);
+
+    nawah::Street back;
+    std::string error;
+    Check(nawah::ParseStreetJson(nawah::WriteStreetJson(street), &back, &error),
+          "the written file parses");
+    Check(back.name == street.name, "the name survives");
+    Check(back.pieces.size() == 2, "every piece survives");
+    if (back.pieces.size() == 2) {
+        Check(back.pieces[0].path == road.path, "a piece keeps its model");
+        Check(std::fabs(back.pieces[0].x - road.x) < 0.01f &&
+              std::fabs(back.pieces[0].z - road.z) < 0.01f, "and its place");
+        Check(std::fabs(back.pieces[1].turn + 90.0f) < 0.01f, "and its turn");
+        Check(std::fabs(back.pieces[1].scale - house.scale) < 0.001f, "and its size");
+    }
+
+    // A quote in the name must not break the file.
+    nawah::Street quotedName;
+    quotedName.name = "شارع \"الشمال\"";
+    nawah::Street quotedBack;
+    Check(nawah::ParseStreetJson(nawah::WriteStreetJson(quotedName), &quotedBack, &error) &&
+          quotedBack.name == quotedName.name, "a quote in the name survives");
+
+    // The page's own file, written in the browser, opens here.
+    const std::string fromPage =
+        "{\"schema\":1,\"engine\":\"Nawah\",\"name\":\"شارع 1\",\"pieces\":"
+        "[{\"p\":\"scenes/city/road-20.glb\",\"x\":1.5,\"z\":-2,\"r\":90,\"s\":1,\"m\":\"solid\"}]}";
+    nawah::Street page;
+    Check(nawah::ParseStreetJson(fromPage, &page, &error) && page.pieces.size() == 1 &&
+          page.name == "شارع 1", "a street saved in the browser opens on the phone");
+
+    // And a real file on disk, written and read by the same code the app calls.
+    const std::string path = "/tmp/nawah-test-street.json";
+    std::string fileError;
+    Check(nawah::SaveStreetFile(path, street, &fileError), "the street writes to a file");
+    nawah::Street loaded;
+    Check(nawah::LoadStreetFile(path, &loaded, &fileError) && loaded.name == street.name,
+          "and reads back");
+    Check(loaded.pieces.size() == 2, "with its pieces");
+}
+
+void BadFiles() {
+    std::printf("a file that is not a street is refused, not half-read\n");
+    nawah::Street street;
+    std::string error;
+    Check(!nawah::ParseStreetJson("{}", &street, &error), "an empty object is not a street");
+    Check(!error.empty(), "and it says why");
+    Check(!nawah::LoadStreetFile("/tmp/nawah-does-not-exist.json", &street, &error),
+          "a missing file is reported, not silently empty");
+}
+
+} // namespace
+
+int main() {
+    LabelFollowsThePiece();
+    Catalogue();
+    StreetRoundTrip();
+    BadFiles();
+    if (g_failures == 0) {
+        std::printf("\nall editor tests passed\n");
+        return 0;
+    }
+    std::printf("\n%d editor test(s) failed\n", g_failures);
+    return 1;
+}
