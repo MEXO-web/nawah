@@ -630,6 +630,7 @@ Module.onAbort = function(what){
     <button class="abtn" data-nudge="0.5,0">&#9654;</button>
     <button class="abtn" data-turn="-45">&#8630;</button>
     <button class="abtn" data-turn="45">&#8631;</button>
+    <button class="abtn" id="snapBtn" title="Snap to the grid">محاذاة</button>
   </div>
 </div>
 <div id="storeOverlay" class="hidden">
@@ -716,6 +717,15 @@ Module.onAbort = function(what){
       afterApply(refresh);
     });
   });
+  // Snap: off means a drag follows the hand, on means it lands on the grid.
+  var snapBtn = document.getElementById('snapBtn');
+  if (snapBtn) {
+    snapBtn.addEventListener('click', function () {
+      var on = call('NawahSetSnap', ['number', 'number'], [snapBtn.classList.contains('sel') ? 0 : 1]);
+      snapBtn.classList.toggle('sel', !!on);
+    });
+  }
+
   document.querySelectorAll('[data-turn]').forEach(function (b) {
     b.addEventListener('click', function () {
       call('NawahTurn', ['number', 'number'], [parseFloat(b.getAttribute('data-turn'))]);
@@ -757,6 +767,9 @@ Module.onAbort = function(what){
       if (!dragging) return;
       dragging = false;
       afterApply(refresh);
+      // The last move of a drag can be applied on the frame after the release,
+      // so read once more rather than show the position from before it.
+      setTimeout(refresh, 400);
       e.stopImmediatePropagation();
       e.preventDefault();
     }, true);

@@ -109,6 +109,12 @@ int g_appliedSerial = 0;
 // that the cursor walks along the camera's forward axis by the length of the
 // piece just placed, so pieces line up instead of stacking in one spot.
 nawah::Vec3 g_placeCursor(0.0f, 0.0f, 0.0f);
+// A drag follows the hand; with the snap on it lands on the half-metre grid.
+bool g_snapDrag = false;
+// The street kit's carriageway is 5.5 m wide, so the kerb line is 2.75 m from
+// the centre. A vehicle placed beside a road belongs against it, not in the
+// middle of the lane.
+const float kKerbLine = 2.75f;
 bool g_cursorSet = false;
 std::string g_nodeError;
 
@@ -1114,6 +1120,16 @@ int RunEngine(nawah::Platform& platform) {
                 if (PlaceModel(request.path, g_placeCursor, 0.0f, &placeError)) {
                     g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
                     g_placeResult = 1;
+                    // A car goes to the kerb rather than the middle of the lane.
+                    if (request.path.find("CarKit") != std::string::npos ||
+                        request.path.find("vehicles") != std::string::npos) {
+                        SceneNode& placed = g_nodes.back();
+                        nawah::Vec3 low, high;
+                        const float halfWidth = NodeWorldBox(placed, &low, &high)
+                                              ? (high.x - low.x) * 0.5f : 0.9f;
+                        placed.placement.position.x = g_placeCursor.x + (kKerbLine - halfWidth);
+                        RebuildNodeMatrix(placed);
+                    }
                     // Walk the cursor past the piece just placed, along the way
                     // the camera is facing, so the next one sits beside it.
                     nawah::Vec3 low, high;
@@ -1144,8 +1160,8 @@ int RunEngine(nawah::Platform& platform) {
                 nawah::Vec3 hit;
                 if (RayToGround(request.a, request.b, &hit)) {
                     SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
-                    node.placement.position.x = hit.x;
-                    node.placement.position.z = hit.z;
+                    node.placement.position.x = g_snapDrag ? std::round(hit.x * 2.0f) * 0.5f : hit.x;
+                    node.placement.position.z = g_snapDrag ? std::round(hit.z * 2.0f) * 0.5f : hit.z;
                     RebuildNodeMatrix(node);
                     g_placeResult = 1;
                 }
@@ -1319,6 +1335,9 @@ EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
     ++g_requestSerial;
     return 1;
 }
+
+EMSCRIPTEN_KEEPALIVE int NawahSetSnap(int on) { g_snapDrag = on != 0; return g_snapDrag ? 1 : 0; }
+EMSCRIPTEN_KEEPALIVE int NawahSnap() { return g_snapDrag ? 1 : 0; }
 
 // How many requests the frame loop has applied: the page waits for this to move
 // before it reads the position back, so it never reports a stale answer.
