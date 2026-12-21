@@ -192,6 +192,7 @@
     background:#ffffffe6;border:1px solid #d3d6d2;border-radius:10px;padding:7px 10px;
     box-shadow:0 1px 3px rgba(16,20,24,.12)}
 </style>
+<link rel="stylesheet" href="editor/editor.css">
 </head>
 
 <body>
@@ -1308,6 +1309,38 @@ Module.onAbort = function(what){
   if (openBtn) openBtn.addEventListener('click', function () { setTimeout(sync, 60); });
   if (hub) new MutationObserver(sync).observe(hub, { attributes: true, attributeFilter: ['class'] });
   sync();
+})();
+</script>
+<script type="module">
+// The editor is the desktop face of this page; the phone keeps the hub and the
+// piece bar. Section 0's assumption is that the editor runs on a desktop, and a
+// desktop browser is where this build's editor belongs, so the two live in one
+// page and one of them is shown.
+//
+// ?editor=1 forces the editor (used by the tests and by a tablet with a mouse);
+// ?editor=0 forces the phone layout on a desktop, for looking at that side.
+(async function () {
+  const params = new URLSearchParams(window.location.search);
+  const forced = params.get('editor');
+  const wide = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
+  const wantEditor = forced === '1' || (forced !== '0' && wide);
+  if (!wantEditor) return;
+  window.__nawahEditorMode = true;
+  for (const id of ['hub', 'hud', 'placeBar', 'selMark', 'settingsPanel', 'storeOverlay']) {
+    const node = document.getElementById(id);
+    if (node) node.style.display = 'none';
+  }
+  const host = document.createElement('div');
+  host.id = 'editor-root';
+  document.body.appendChild(host);
+  try {
+    const { mountEditor } = await import('./editor/editor.mjs');
+    const app = mountEditor({ getModule: () => window.Module, root: host });
+    window.nawahEditorApp = app;
+    await app.start();
+  } catch (error) {
+    host.textContent = 'the editor did not start: ' + (error && error.message ? error.message : error);
+  }
 })();
 </script>
 </body>

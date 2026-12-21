@@ -19,6 +19,9 @@ struct PlacementRequest {
     double b = 0.0;
     double c = 0.0;
     double d = 0.0;
+    // A fifth number, for the requests that carry more than four: setting a
+    // piece's transform is index, x, z, turn and scale.
+    double e = 0.0;
 };
 
 // Placements queue up: at a slow frame rate two clicks can arrive inside one

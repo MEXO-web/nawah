@@ -16,6 +16,10 @@ cmake -B build-native -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native -j"$(nproc)" --target nawah_tests nawah_editor_tests
 (cd build-native && ctest --output-on-failure)
 
+# The editor's own decisions, without a browser: the command table, the registry,
+# the key chords and the layout. They run anywhere node does.
+node --test tests/editor_core.test.mjs
+
 # The page's own tests, against a local copy of the build. They need a web build
 # to exist; without one they say so rather than passing quietly.
 if [ -f build-web/index.wasm ]; then
