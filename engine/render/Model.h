@@ -56,6 +56,13 @@ public:
     void SetPlacement(const Mat4& placement) { placement_ = placement; }
     const Mat4& Placement() const { return placement_; }
 
+    // How this instance is marked: solid pieces are drawn as they are, a ghost
+    // is drawn see-through, and a physical piece carries a colour of its own so
+    // the three states are told apart on the screen and not only in the label.
+    void SetLook(const Vec3& tint, float alpha) { tint_ = tint; alpha_ = alpha; }
+    const Vec3& Tint() const { return tint_; }
+    float Alpha() const { return alpha_; }
+
     int TriangleCount() const { return triangleCount_; }
     int VertexCount() const { return vertexCount_; }
     int TextureCount() const { return static_cast<int>(textures_.size()); }
@@ -75,6 +82,8 @@ private:
     long lodTriangles_ = 0;
     float uvPerMetre_ = 1.0f;
     Mat4 placement_;
+    Vec3 tint_ = Vec3(1.0f, 1.0f, 1.0f);
+    float alpha_ = 1.0f;
 
     Vec3 boundsMin_;
     Vec3 boundsMax_;

@@ -159,6 +159,8 @@ bool IsModeWord(const std::string& mode) {
     return mode == "solid" || mode == "ghost" || mode == "physical";
 }
 
+void ApplyNodeLook(SceneNode& node);
+
 // Change how a placed instance behaves without touching where it is: the
 // transform is left exactly as it was, because this is a behaviour change.
 int SetNodeModeByName(const std::string& name, const char* mode) {
@@ -175,9 +177,29 @@ int SetNodeModeByName(const std::string& name, const char* mode) {
         g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
         return 0;
     }
-    g_nodes[static_cast<size_t>(index)].placement.mode = wanted;
+    SceneNode& node = g_nodes[static_cast<size_t>(index)];
+    node.placement.mode = wanted;
+    ApplyNodeLook(node);
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    std::fprintf(stderr, "engine: '%s' is now %s\n", name.c_str(), wanted.c_str());
     g_nodeError.clear();
     return 1;
+}
+
+// What each mode looks like. Solid is the piece as it was authored. A ghost is
+// drawn see-through and cool, because "you can walk through this" is a fact
+// about the piece that has to be visible before you walk into it. A physical
+// piece is tinted warm, so the one that falls and can be pushed is not mistaken
+// for the one that is bolted down.
+void ApplyNodeLook(SceneNode& node) {
+    if (node.model == nullptr) return;
+    if (node.placement.mode == "ghost") {
+        node.model->SetLook(nawah::Vec3(0.62f, 0.84f, 1.0f), 0.34f);
+    } else if (node.placement.mode == "physical") {
+        node.model->SetLook(nawah::Vec3(1.0f, 0.78f, 0.42f), 1.0f);
+    } else {
+        node.model->SetLook(nawah::Vec3(1.0f, 1.0f, 1.0f), 1.0f);
+    }
 }
 
 void RebuildNodeMatrix(SceneNode& node) {
@@ -1151,6 +1173,7 @@ int RunEngine(nawah::Platform& platform) {
                     node.placement.scale = static_cast<float>(request.d);
                     if (!request.mode.empty()) node.placement.mode = request.mode;
                     RebuildNodeMatrix(node);
+                    ApplyNodeLook(node);
                     // A caller that asked for a fit rather than a size gets the
                     // same fit a click gets, on the same rule.
                     if (request.d <= 0.0 && request.path.find("nawah-store") != std::string::npos) {
@@ -1184,6 +1207,7 @@ int RunEngine(nawah::Platform& platform) {
                 if (PlaceModel(request.path, g_placeCursor, 0.0f, &placeError)) {
                     g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
                     g_placeResult = 1;
+                    ApplyNodeLook(g_nodes.back());
                     // A model out of the catalogue is authored at whatever size
                     // its maker used: a farm house is 25 m across, a car 45 m
                     // long. Fit it to the street it is standing in, and say so
@@ -1743,6 +1767,16 @@ EMSCRIPTEN_KEEPALIVE int NawahSetNodeRotation(const char* name, double degrees) 
 
 EMSCRIPTEN_KEEPALIVE int NawahSetNodeScale(const char* name, double scale) {
     return SetNodeScaleByName(name != nullptr ? name : "", scale) ? 1 : 0;
+}
+
+// Select a piece by name: after a mode change the piece stays the one the
+// buttons are talking about, instead of the selection quietly moving.
+EMSCRIPTEN_KEEPALIVE int NawahSelectByName(const char* name) {
+    if (name == nullptr) return 0;
+    const int index = FindNode(name);
+    if (index < 0) return 0;
+    g_selectedNode = index;
+    return index + 1;
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahSetNodeMode(const char* name, const char* mode) {

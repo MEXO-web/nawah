@@ -61,6 +61,8 @@ uniform vec3 uLightDirection;    // surface -> light, normalised
 uniform vec3 uLightColor;        // colour * intensity
 uniform vec3 uSkyColor;
 uniform vec3 uGroundColor;
+uniform vec3 uNodeTint;    // 1,1,1 unless the piece is marked
+uniform float uNodeAlpha;  // 1 unless the piece is marked
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform float uSkyAmbient;   // the sky's share of the light on a surface out of the sun
@@ -407,7 +409,7 @@ void main() {
     // was a mirror with the room behind it invisible - and changing the alpha in
     // the model changed nothing, which is exactly what two identical frames
     // said.
-    fragColor = vec4(color, base.a);
+    fragColor = vec4(color * uNodeTint, base.a * uNodeAlpha);
 }
 )";
 
@@ -720,6 +722,9 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
 
     for (const Model* model : models) {
         if (model == nullptr) continue;
+        // A see-through piece is a ghost: nothing it does should reach the
+        // ground, and a shadow is the ground being told it is there.
+        if (model->Alpha() < 0.999f) continue;
         for (const DrawCall& call : model->DrawCalls()) {
             const Mat4 world = model->Placement() * call.world;
 
@@ -1219,6 +1224,16 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
             meshShader_.SetFloat("uWearTrackWidth", materialDetail_.trackWidthMetres);
         }
 
+        // How this instance is marked, if it is marked at all.
+        meshShader_.SetVec3("uNodeTint", model.Tint());
+        meshShader_.SetFloat("uNodeAlpha", model.Alpha());
+        const bool seeThrough = model.Alpha() < 0.999f;
+        if (seeThrough) {
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glDepthMask(GL_FALSE);
+        }
+
         const int alphaMode = material != nullptr ? material->alphaMode : 0;
         meshShader_.SetInt("uUnlit", material != nullptr && material->unlit ? 1 : 0);
         meshShader_.SetInt("uAlphaMode", alphaMode);
@@ -1237,7 +1252,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         if (doubleSided) glDisable(GL_CULL_FACE);
         mesh.Draw();
         if (doubleSided) glEnable(GL_CULL_FACE);
-        if (alphaMode == 2) {
+        if (alphaMode == 2 || seeThrough) {
             glDisable(GL_BLEND);
             glDepthMask(GL_TRUE);
         }

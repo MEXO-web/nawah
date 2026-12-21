@@ -481,6 +481,9 @@
   // page failing, so it must not reach the error panel.
   function refresh(){
     try { refreshInner(); } catch (e) { /* mid-frame read */ }
+    // The mode buttons follow the selection, and the selection changes without
+    // the bar being touched: a click on a piece in the scene.
+    if (window.__nawahPaintMode) { try { window.__nawahPaintMode(); } catch (e) {} }
   }
   setInterval(refresh, 250);
 
@@ -705,6 +708,11 @@ Module.onAbort = function(what){
     <button class="abtn" data-turn="-45">&#8630;</button>
     <button class="abtn" data-turn="45">&#8631;</button>
     <button class="abtn" id="snapBtn" title="Snap to the grid">محاذاة</button>
+    <span class="modes" id="modeBtns">
+      <button class="abtn" data-mode="solid" title="Blocks the walker">صلب</button>
+      <button class="abtn" data-mode="ghost" title="Walk straight through it">شفاف</button>
+      <button class="abtn" data-mode="physical" title="يُعلَّم بلون خاص. السقوط والدفع لم يُبنيَا بعد">فيزيائي</button>
+    </span>
   </div>
 </div>
 <div id="storeOverlay" class="hidden">
@@ -1104,9 +1112,39 @@ Module.onAbort = function(what){
     selMark.style.height = (radius * 2) + 'px';
     selMark.style.display = 'block';
   }
+  // The three states a placed piece can be in. The button for the state the
+  // selected piece is in is the one that looks pressed, and a piece with nothing
+  // selected shows none of them pressed.
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll('#modeBtns [data-mode]'));
+  function paintMode() {
+    var index = call('NawahSelected', ['number'], []);
+    var mode = index > 0 ? String(call('NawahPieceMode', ['string', 'number'], [index - 1])) : '';
+    window.__nawahPaintMode = paintMode;
+  modeButtons.forEach(function (b) {
+      b.classList.toggle('sel', !!mode && b.getAttribute('data-mode') === mode);
+    });
+  }
+  modeButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var index = call('NawahSelected', ['number'], []);
+      if (!index) { label.textContent = 'اختر قطعة أولاً'; return; }
+      var name = String(call('NawahNodeName', ['string', 'number'], [index - 1]));
+      var wanted = b.getAttribute('data-mode');
+      var ok = call('NawahSetNodeMode', ['number', 'string', 'string'], [name, wanted]);
+      if (!ok) {
+        label.textContent = 'تعذّر: ' + String(call('NawahLastNodeError', ['string'], []));
+        return;
+      }
+      paintMode();
+      refresh();
+      saveProject();
+    });
+  });
+
   function refresh() {
     var n = call('NawahSelected', ['number'], []);
     placeMarker(n > 0);
+    paintMode();
     if (!n) { label.textContent = 'لا شيء محدد'; return; }
     var x = call('NawahSelectedX', ['number'], []);
     var z = call('NawahSelectedZ', ['number'], []);
