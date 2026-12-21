@@ -555,6 +555,11 @@
     if (!ready) return;
     hub.classList.add('hidden');
     hud.classList.add('on');
+    // Put back the pieces this browser last placed here. A project that forgets
+    // everything on a reload is not a tool, it is a demo.
+    setTimeout(function () {
+      if (window.__nawahRestoreProject) window.__nawahRestoreProject();
+    }, 900);
     if (canvas.requestPointerLock) { /* a click on the canvas takes the mouse */ }
   }
   document.getElementById('errorDismiss').addEventListener('click', function(){
@@ -779,7 +784,7 @@ Module.onAbort = function(what){
     var tries = 0;
     (function poll() {
       var now = call('NawahApplied', ['number'], []);
-      if (now !== before || tries++ > 60) { then(); return; }
+      if (now !== before || tries++ > 60) { saveProject(); then(); return; }
       setTimeout(poll, 16);
     })();
   }
@@ -791,7 +796,7 @@ Module.onAbort = function(what){
       try { Module.ccall('NawahPlaceInFront', 'number', ['string'], [path]); } catch (e) { /* busy: ask again */ }
       var waited = 0;
       (function poll() {
-        if (call('NawahApplied', ['number'], []) !== before) { then(true, ''); return; }
+        if (call('NawahApplied', ['number'], []) !== before) { saveProject(); then(true, ''); return; }
         if (waited++ < 100) { setTimeout(poll, 25); return; }
         if (asked < 8) { ask(); return; }
         then(false, String(call('NawahPlaceError', ['string'], [])));
@@ -800,6 +805,59 @@ Module.onAbort = function(what){
   }
   window.__nawahPlace = placeFromPage;
   window.__nawahRefresh = function () { refresh(); };
+
+  // ---- the project -------------------------------------------------------
+  // The engine holds the list of what was placed; this browser holds a copy of
+  // it, written after every change and read back when the scene opens. Only the
+  // pieces the page placed are saved: the street the scene file brings is not
+  // the user's work.
+  var PROJECT_KEY = 'nawah.project.v1';
+  function saveProject() {
+    try {
+      var n = call('NawahPieceCount', ['number'], []);
+      var pieces = [];
+      for (var i = 0; i < n; i++) {
+        pieces.push({
+          p: String(call('NawahPiecePath', ['string'], [i])),
+          x: call('NawahPieceX', ['number'], [i]),
+          z: call('NawahPieceZ', ['number'], [i]),
+          r: call('NawahPieceTurn', ['number'], [i]),
+          s: call('NawahPieceScale', ['number'], [i]),
+          m: String(call('NawahPieceMode', ['string'], [i]))
+        });
+      }
+      localStorage.setItem(PROJECT_KEY, JSON.stringify({ version: 1, pieces: pieces }));
+    } catch (e) { /* a browser with storage off still builds, it just forgets */ }
+  }
+  window.__nawahSaveProject = saveProject;
+
+  function restoreProject() {
+    var raw = null;
+    try { raw = localStorage.getItem(PROJECT_KEY); } catch (e) { return; }
+    if (!raw) return;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    var pieces = (data && data.pieces) || [];
+    if (!pieces.length) { refresh(); return; }
+    var i = 0;
+    // One at a time, each waiting for the frame that applies it: a piece is a
+    // file to read and textures to upload, and four at once on a slow machine is
+    // four dropped pieces.
+    (function next() {
+      if (i >= pieces.length) { refresh(); return; }
+      var piece = pieces[i++];
+      var before = call('NawahApplied', ['number'], []);
+      call('NawahPlaceAt', ['number', 'string', 'number', 'number', 'number', 'number', 'string'],
+           [piece.p, piece.x, piece.z, piece.r, piece.s || 1, piece.m || 'solid']);
+      var waited = 0;
+      (function poll() {
+        if (call('NawahApplied', ['number'], []) !== before) { setTimeout(next, 60); return; }
+        if (waited++ < 200) { setTimeout(poll, 50); return; }
+        setTimeout(next, 60);
+      })();
+    })();
+  }
+  window.__nawahRestoreProject = restoreProject;
   function refresh() {
     var n = call('NawahSelected', ['number'], []);
     if (!n) { label.textContent = 'لا شيء محدد'; return; }
@@ -881,7 +939,7 @@ Module.onAbort = function(what){
       afterApply(refresh);
       // The last move of a drag can be applied on the frame after the release,
       // so read once more rather than show the position from before it.
-      setTimeout(refresh, 400);
+      setTimeout(function () { refresh(); saveProject(); }, 400);
       e.stopImmediatePropagation();
       e.preventDefault();
     }, true);

@@ -95,10 +95,13 @@ int g_selectedNode = -1;
 // Calling in from a click handler lands mid-frame, and growing the node and
 // model vectors there faults the heap. This queue is the fix for that.
 struct PlacementRequest {
-    int action = 0;        // 0 none, 1 place, 2 nudge, 3 turn
+    int action = 0;        // 0 none, 1 place, 2 nudge, 3 turn, 4 drag, 5 place exactly
     std::string path;
+    std::string mode;
     double a = 0.0;
     double b = 0.0;
+    double c = 0.0;
+    double d = 0.0;
 };
 PlacementRequest g_request;
 bool g_haveRequest = false;
@@ -116,6 +119,8 @@ int g_buildingSide = 0;
 // own, which takes the camera away from the piece just placed and leaves WASD
 // doing nothing. A page that builds turns it off and keeps the camera.
 bool g_freeCamera = false;
+// How many nodes the scene file itself placed. A project saves what came after.
+int g_sceneNodeCount = 0;
 // A walk the caller steps, in metres, rather than one the clock drives.
 bool g_walkCamera = false;
 nawah::Vec3 g_walkPosition(0.0f, 0.0f, 0.0f);
@@ -128,18 +133,17 @@ constexpr float kCatalogueFit = 12.0f;
 nawah::Vec3 g_placeCursor(0.0f, 0.0f, 0.0f);
 // A drag follows the hand; with the snap on it lands on the half-metre grid.
 bool g_snapDrag = false;
-// The street kit's carriageway is 5.5 m wide, so the kerb line is 2.75 m from
-// the centre. A vehicle placed beside a road belongs against it, not in the
-// middle of the lane.
-const float kKerbLine = 2.75f;
-// From the kerb outwards: the pavement, then the line a building stands on.
-const float kPavementWidth = 3.85f;
-const float kBuildingSetback = 0.0f;   // the wall meets the pavement: no strip of nothing under it
-// A footprint wider than this is a building rather than street furniture, so
-// it goes to the building line instead of standing where it was dropped.
-const float kBuildingFootprint = 3.0f;
-// How far in front of the camera the first piece lands.
-const float kFirstPlacement = 5.5f;
+// ---- the street, in metres, in one place -------------------------------
+// Every distance the tool uses to decide where a piece belongs is here, so a
+// car, a house, a pavement and a tree cannot disagree about where the street
+// is. Nothing below this block may hold a second copy of one of these numbers.
+const float kKerbLine = 2.75f;         // road centre to the kerb
+const float kPavementWidth = 3.85f;    // kerb to the building line
+const float kBuildingLine = kKerbLine + kPavementWidth;   // 6.6: a wall sits here
+const float kCarClearance = 0.0f;      // a parked car's side sits on the kerb line
+const float kFirstPlacement = 5.5f;    // far enough out to read the piece whole
+const float kBuildingFootprint = 3.0f; // wider than a doorway: a building, not furniture
+const float kGrid = 0.5f;              // the grid a piece lands on when snapping
 bool g_cursorSet = false;
 std::string g_nodeError;
 
@@ -794,6 +798,10 @@ int RunEngine(nawah::Platform& platform) {
     }
     }
 
+    // Everything above came from the scene file. Everything after it is a piece
+    // the page put there, and those are what a project saves.
+    g_sceneNodeCount = static_cast<int>(g_nodes.size());
+
     // One block, once, at the end of the load: what is missing, where each file was
     // expected, and what to do about it. A list of paths with no next step is only
     // half a fix.
@@ -1145,7 +1153,24 @@ int RunEngine(nawah::Platform& platform) {
                 request = g_request;
                 g_request = PlacementRequest();
             }
-            if (request.action == 1) {
+            if (request.action == 5) {
+                // A saved piece goes back exactly where it was: no cursor, no
+                // selection, no fitting, no building line. It is a fact, not a
+                // new click.
+                std::string placeError;
+                if (PlaceModel(request.path, nawah::Vec3(static_cast<float>(request.a), 0.0f,
+                                                         static_cast<float>(request.b)),
+                               static_cast<float>(request.c), &placeError)) {
+                    SceneNode& node = g_nodes.back();
+                    node.placement.scale = static_cast<float>(request.d);
+                    if (!request.mode.empty()) node.placement.mode = request.mode;
+                    RebuildNodeMatrix(node);
+                    g_placeResult = 1;
+                } else {
+                    g_placeError = placeError;
+                    g_placeResult = 0;
+                }
+            } else if (request.action == 1) {
                 if (!g_cursorSet) {
                     // Far enough out that the piece is readable whole: at three
                     // metres the first thing placed fills the lens and reads as
@@ -1187,7 +1212,7 @@ int RunEngine(nawah::Platform& platform) {
                             RebuildNodeMatrix(fitted);
                             if (NodeWorldBox(fitted, &low, &high)) {
                                 const float inner = side > 0.0f ? low.x : high.x;
-                                const float line = side * (kKerbLine + kPavementWidth + kBuildingSetback);
+                                const float line = side * kBuildingLine;
                                 fitted.placement.position.x += line - inner;
                                 RebuildNodeMatrix(fitted);
                             }
@@ -1200,7 +1225,7 @@ int RunEngine(nawah::Platform& platform) {
                         nawah::Vec3 low, high;
                         const float halfWidth = NodeWorldBox(placed, &low, &high)
                                               ? (high.x - low.x) * 0.5f : 0.9f;
-                        placed.placement.position.x = g_placeCursor.x + (kKerbLine - halfWidth);
+                        placed.placement.position.x = g_placeCursor.x + (kKerbLine + kCarClearance - halfWidth);
                         RebuildNodeMatrix(placed);
                     }
                     // Walk the cursor past the piece just placed, along the way
@@ -1401,19 +1426,42 @@ EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
     return 1;
 }
 
-// Pick the piece under the pointer: the one whose footprint contains the point
-// where the pointer meets the ground, nearest the camera.
+// Pick the piece under the pointer. The ray from the eye through the pointer is
+// tested against every piece's box and the nearest hit wins, so a piece standing
+// behind another can be picked: the far piece is under the pointer, the near one
+// is not. Distance along the ray, never distance from the camera - those differ
+// exactly when one piece stands in front of another.
 EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
-    nawah::Vec3 hit;
-    if (!RayToGround(ndcX, ndcY, &hit)) return 0;
+    const float tanHalf = std::tan(g_cameraFovY * 0.5f);
+    const nawah::Vec3 dir = nawah::Normalize(g_cameraForward
+        + g_cameraRight * static_cast<float>(ndcX * tanHalf * g_cameraAspect)
+        + g_cameraUp * static_cast<float>(ndcY * tanHalf));
+    const float origin[3] = {g_cameraPosition.x, g_cameraPosition.y, g_cameraPosition.z};
+    const float ray[3] = {dir.x, dir.y, dir.z};
     int best = -1;
-    float bestDistance = 1.0e30f;
+    float bestT = 1.0e30f;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
         nawah::Vec3 low, high;
         if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
-        if (hit.x < low.x || hit.x > high.x || hit.z < low.z || hit.z > high.z) continue;
-        const float distance = nawah::Length(g_nodes[i].placement.position - g_cameraPosition);
-        if (distance < bestDistance) { bestDistance = distance; best = static_cast<int>(i); }
+        const float lo[3] = {low.x, low.y, low.z};
+        const float hi[3] = {high.x, high.y, high.z};
+        float near = 0.0f;
+        float far = 1.0e30f;
+        bool hit = true;
+        for (int axis = 0; axis < 3 && hit; ++axis) {
+            if (std::fabs(ray[axis]) < 1.0e-6f) {
+                if (origin[axis] < lo[axis] || origin[axis] > hi[axis]) hit = false;
+                continue;
+            }
+            float t1 = (lo[axis] - origin[axis]) / ray[axis];
+            float t2 = (hi[axis] - origin[axis]) / ray[axis];
+            if (t1 > t2) std::swap(t1, t2);
+            near = std::max(near, t1);
+            far = std::min(far, t2);
+            if (near > far) hit = false;
+        }
+        if (!hit || near <= 0.0f) continue;
+        if (near < bestT) { bestT = near; best = static_cast<int>(i); }
     }
     if (best < 0) return 0;
     g_selectedNode = best;
@@ -1430,6 +1478,61 @@ EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahSetSnap(int on) { g_snapDrag = on != 0; return g_snapDrag ? 1 : 0; }
+
+// ---- what a project saves --------------------------------------------------
+// The page keeps the list; the engine says what is in it. Only the pieces the
+// page placed are listed: the street the scene file brings is not the user's.
+
+EMSCRIPTEN_KEEPALIVE int NawahPieceCount() {
+    const int count = static_cast<int>(g_nodes.size()) - g_sceneNodeCount;
+    return count > 0 ? count : 0;
+}
+static const SceneNode* PieceAt(int index) {
+    const int real = g_sceneNodeCount + index;
+    if (index < 0 || real < 0 || static_cast<size_t>(real) >= g_nodes.size()) return nullptr;
+    return &g_nodes[static_cast<size_t>(real)];
+}
+EMSCRIPTEN_KEEPALIVE const char* NawahPiecePath(int index) {
+    const SceneNode* node = PieceAt(index);
+    return node != nullptr ? node->placement.path.c_str() : "";
+}
+EMSCRIPTEN_KEEPALIVE const char* NawahPieceMode(int index) {
+    const SceneNode* node = PieceAt(index);
+    return node != nullptr ? node->placement.mode.c_str() : "";
+}
+EMSCRIPTEN_KEEPALIVE double NawahPieceX(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.position.x : 0.0; }
+EMSCRIPTEN_KEEPALIVE double NawahPieceZ(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.position.z : 0.0; }
+EMSCRIPTEN_KEEPALIVE double NawahPieceTurn(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.rotationYDegrees : 0.0; }
+EMSCRIPTEN_KEEPALIVE double NawahPieceScale(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.scale : 1.0; }
+
+// Put a piece back exactly where the project left it: no cursor, no selection,
+// no fitting and no building line. A saved piece is a fact, not a new click.
+EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, double turn,
+                                      double scale, const char* mode) {
+    if (path == nullptr || path[0] == '\0') return 0;
+    PlacementRequest request;
+    request.action = 5;
+    request.path = path;
+    request.mode = (mode != nullptr) ? mode : "";
+    request.a = x;
+    request.b = z;
+    request.c = turn;
+    request.d = scale > 0.0 ? scale : 1.0;
+    g_placeQueue.push_back(request);
+    ++g_requestSerial;
+    return 1;
+}
+
+// Empty the pieces the page placed, leaving the scene file's own street alone.
+EMSCRIPTEN_KEEPALIVE void NawahClearPieces() {
+    if (g_sceneNodeCount <= 0 || static_cast<size_t>(g_sceneNodeCount) >= g_nodes.size()) return;
+    g_nodes.resize(static_cast<size_t>(g_sceneNodeCount));
+    g_models.resize(g_nodes.size());
+    g_selectedNode = -1;
+    g_cursorSet = false;
+    g_placeCursor = nawah::Vec3(0.0f, 0.0f, 0.0f);
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+}
 EMSCRIPTEN_KEEPALIVE int NawahSnap() { return g_snapDrag ? 1 : 0; }
 
 // How many requests the frame loop has applied: the page waits for this to move
