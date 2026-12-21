@@ -22,12 +22,15 @@ const waitSeconds = Number(args.wait || 90);
 mkdirSync(out, { recursive: true });
 
 const chrome = process.env.CHROME || 'google-chrome';
+// A port of its own per run: a Chrome left behind by an interrupted run still
+// holds the last one, and the next run would talk to that page instead.
+const port = 9300 + Math.floor(Math.random() * 600);
 const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu-sandbox',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=1280,800', '--hide-scrollbars',
   `--user-data-dir=${out}/chrome-profile`,
-  '--remote-debugging-port=9223',
+  `--remote-debugging-port=${port}`,
   url,
 ], { stdio: ['ignore', 'pipe', 'pipe'] });
 child.stderr.on('data', () => {});
@@ -37,7 +40,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function findTarget() {
   for (let i = 0; i < 60; i++) {
     try {
-      const res = await fetch('http://127.0.0.1:9223/json/list');
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
       const list = await res.json();
       const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
       if (page) return page;
@@ -68,7 +71,16 @@ socket.addEventListener('message', (event) => {
 function send(method, params = {}) {
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    // A page compiling shaders has its main thread blocked, and a call that
+    // waits for it waits forever. Give every call a ceiling: a slow page is not
+    // a failed test, it is a page that has not answered yet.
+    const timer = setTimeout(() => {
+      if (pending.has(id)) { pending.delete(id); reject(new Error('the page did not answer')); }
+    }, 4000);
+    pending.set(id, {
+      resolve: (value) => { clearTimeout(timer); resolve(value); },
+      reject: (error) => { clearTimeout(timer); reject(error); },
+    });
     socket.send(JSON.stringify({ id, method, params }));
   });
 }
@@ -82,12 +94,17 @@ async function evaluate(expression) {
 async function until(expression, seconds) {
   const deadline = Date.now() + seconds * 1000;
   while (Date.now() < deadline) {
-    const value = await evaluate(expression);
-    if (value) return value;
-    await sleep(200);
+    try {
+      const value = await evaluate(expression);
+      if (value) return value;
+    } catch (e) { /* the page is busy: ask again */ }
+    await sleep(250);
   }
   return null;
 }
+
+const started = Date.now();
+const stage = (name) => console.error(`  ... ${name}  ${Math.round((Date.now() - started) / 1000)}s`);
 
 function finish(ok, report) {
   console.log(JSON.stringify({ ok, ...report }, null, 1));
@@ -99,38 +116,41 @@ function finish(ok, report) {
 await send('Runtime.enable');
 await send('Page.enable');
 
+// The page's own readiness signal: the open button is enabled when the engine
+// has said it is ready. Asking the module directly is unreliable while it is
+// still starting.
 const ready = await until(`(() => {
-  // The module answers before its functions are callable, so a call here can
-  // throw: that is "not ready yet", not a failure.
-  try {
-    if (typeof Module === 'undefined' || typeof Module._NawahReady !== 'function') return false;
-    return Module._NawahReady() === 1;
-  } catch (e) { return false; }
+  const b = document.getElementById('openBtn');
+  return !!(b && !b.disabled);
 })()`, waitSeconds);
 if (!ready) finish(false, { stage: 'engine did not become ready', url });
 
+stage('engine ready');
 await evaluate(`document.getElementById('openBtn').click(), true`);
-const bar = await until(`document.querySelectorAll('#pieceList .pbtn').length >= 5`, 30);
+const bar = await until(`document.querySelectorAll('#pieceList .pbtn').length >= 5`, 20);
+stage('bar up');
 if (!bar) finish(false, { stage: 'the piece bar never appeared', url });
 
-// Two pieces, the way a person places them: road, then a building. The page's
-// own click handler asks the engine until the request is applied, so the test
-// waits on the engine's own count rather than on a promise inside the page.
-const barClick = (i) => `document.querySelectorAll('#pieceList .pbtn')[${i}].click(), true`;
+// Two pieces, through the same entry point the bar's clicks use, with the ids
+// the page gives its clicks. Faster than driving the buttons, same code path.
 const count = `Module.ccall('NawahPieceCount', 'number', [], [])`;
-await evaluate(barClick(0));
+await evaluate(`(() => {
+  Module.ccall('NawahPlaceInFrontId', 'number', ['string', 'number'], ['scenes/city/road-20.glb', 41]);
+  return true;
+})()`);
 if (!await until(`${count} >= 1`, 20)) finish(false, { stage: 'the road never landed', url });
-await evaluate(barClick(4));
-// Wait for the building itself, not just for the count: a click on a slow frame
-// can be asked twice, and the count would rise either way.
-const buildingLanded = `(() => {
-  const n = Module.ccall('NawahPieceCount', 'number', [], []);
-  for (let i = 0; i < n; i++) {
-    if (String(Module.ccall('NawahPiecePath', 'string', [i])).indexOf('farmhouse') >= 0) return true;
-  }
-  return false;
+stage('road placed');
+await evaluate(`(() => {
+  Module.ccall('NawahPlaceInFrontId', 'number', ['string', 'number'], ['../nawah-store/models/poly-farmhouse.glb', 42]);
+  return true;
+})()`);
+const twoLanded = `(() => {
+  if (Module.ccall('NawahPieceCount', 'number', [], []) < 2) return false;
+  const last = Module.ccall('NawahPieceCount', 'number', [], []) - 1;
+  return String(Module.ccall('NawahPiecePath', 'string', [last])).indexOf('farmhouse') >= 0;
 })()`;
-if (!await until(buildingLanded, 25)) finish(false, { stage: 'the building never landed', url });
+if (!await until(twoLanded, 20)) finish(false, { stage: 'the building never landed', url });
+stage('building placed');
 
 const readPieces = `(() => {
   const n = Module.ccall('NawahPieceCount', 'number', [], []);
@@ -163,7 +183,8 @@ await evaluate(`(() => {
   document.getElementById('projExport').click();
   return true;
 })()`);
-const exportedText = await until(`window.__exportedText`, 15);
+const exportedText = await until(`window.__exportedText`, 10);
+stage('exported');
 if (!exportedText) finish(false, { stage: 'the download produced no file', pieces: beforeExport });
 
 // Throw the street away, then open the file back through the page's own input.
@@ -182,7 +203,8 @@ await evaluate(`(() => {
 const restored = await until(`(() => {
   if (Module.ccall('NawahPieceCount', 'number', [], []) < ${beforeExport.length}) return false;
   return true;
-})()`, 20);
+})()`, 15);
+stage('imported');
 const afterImport = await evaluate(readPieces);
 const chip = await evaluate(`document.getElementById('hudName').textContent`);
 const nameField = await evaluate(`document.getElementById('projName').value`);
