@@ -31,6 +31,9 @@ mkdir -p "$tree/nawah/scenes/city" "$tree/nawah/scenes/street" \
          "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/Textures" \
          "$tree/nawah-store/models"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$tree/nawah/"
+# The page imports the editor's modules by path, so the layout has to carry them
+# beside it or the page never gets past loading and every test here is a false red.
+cp -r engine/platform/web/editor "$tree/nawah/editor"
 mkdir -p "$tree/nawah/scenes/player"
 cp scenes/player/*.glb "$tree/nawah/scenes/player/"
 cp scenes/empty.nawah scenes/floor.glb scenes/floor-grid.png "$tree/nawah/scenes/"
