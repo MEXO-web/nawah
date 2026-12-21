@@ -361,6 +361,13 @@
     // with it, so the whole redraw is guarded.
     try {
     if (s.length >= 12) {
+      // The engine has pushed its numbers, so the loop is running: take the
+      // camera off the scene's showcase path. A path owns the camera, walks it
+      // away from the piece just placed and leaves WASD doing nothing, which is
+      // the wrong behaviour for a page whose whole job is to build.
+      if (!window.__nawahFreeCam) {
+        try { Module._NawahFreeCamera(); window.__nawahFreeCam = true; } catch (e) {}
+      }
       var fps = s[0], loadMs = s[1], tris = s[2], draws = s[3], verts = s[4], textures = s[5];
       document.getElementById('thumbTris').textContent = fmt(tris);
       document.getElementById('sceneMeta').innerHTML = 'Loaded in <b>' + Math.round(loadMs) + ' ms</b> // <b>' + fmt(draws) + '</b> draw calls';

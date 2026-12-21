@@ -107,6 +107,10 @@ int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
 // Buildings alternate sides of the road: the first goes on +x, the next on -x.
 int g_buildingSide = 0;
+// The scene's camera path is a showcase: it owns the camera and walks it on its
+// own, which takes the camera away from the piece just placed and leaves WASD
+// doing nothing. A page that builds turns it off and keeps the camera.
+bool g_freeCamera = false;
 // How wide a model out of the catalogue is allowed to land. A street is 20 m
 // between kerbs; a piece wider than this is scaled to fit.
 constexpr float kCatalogueFit = 12.0f;
@@ -1035,7 +1039,7 @@ int RunEngine(nawah::Platform& platform) {
         if (dt > 0.1) dt = 0.1;
         if (dt < 0.0) dt = 0.0;
 
-        if (cameraPath.Empty()) {
+        if (cameraPath.Empty() || g_freeCamera) {
             scene.Update(dt, platform.GetInput());
         } else {
             // A path owns the camera: the move is a function of time, not of the
@@ -1324,6 +1328,10 @@ EMSCRIPTEN_KEEPALIVE int NawahReady() { return g_ready ? 1 : 0; }
 // click handler never mutates the node vectors in the middle of a frame.
 
 EMSCRIPTEN_KEEPALIVE const char* NawahPlaceError() { return g_placeError.c_str(); }
+
+// Called by a page that is building rather than watching: the camera stops
+// following the scene's path and answers to the pointer and the keys again.
+EMSCRIPTEN_KEEPALIVE void NawahFreeCamera() { g_freeCamera = true; }
 
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     if (path == nullptr) { g_placeError = "no piece named"; return 0; }
