@@ -29,7 +29,7 @@ const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu-sandbox',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=1280,800', '--hide-scrollbars',
-  `--user-data-dir=${out}/chrome-profile`,
+  `--user-data-dir=${out}/chrome-profile-${port}`,
   `--remote-debugging-port=${port}`,
   url,
 ], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -147,7 +147,7 @@ await evaluate(`(() => {
 const twoLanded = `(() => {
   if (Module.ccall('NawahPieceCount', 'number', [], []) < 2) return false;
   const last = Module.ccall('NawahPieceCount', 'number', [], []) - 1;
-  return String(Module.ccall('NawahPiecePath', 'string', [last])).indexOf('farmhouse') >= 0;
+  return String(Module.ccall('NawahPiecePath', 'string', ['number'], [last])).indexOf('farmhouse') >= 0;
 })()`;
 if (!await until(twoLanded, 20)) finish(false, { stage: 'the building never landed', url });
 stage('building placed');
@@ -157,10 +157,10 @@ const readPieces = `(() => {
   const out = [];
   for (let i = 0; i < n; i++) {
     out.push({
-      p: String(Module.ccall('NawahPiecePath', 'string', [i])),
-      x: Math.round(Module.ccall('NawahPieceX', 'number', [i]) * 100) / 100,
-      z: Math.round(Module.ccall('NawahPieceZ', 'number', [i]) * 100) / 100,
-      r: Math.round(Module.ccall('NawahPieceTurn', 'number', [i]) * 10) / 10,
+      p: String(Module.ccall('NawahPiecePath', 'string', ['number'], [i])),
+      x: Math.round(Module.ccall('NawahPieceX', 'number', ['number'], [i]) * 100) / 100,
+      z: Math.round(Module.ccall('NawahPieceZ', 'number', ['number'], [i]) * 100) / 100,
+      r: Math.round(Module.ccall('NawahPieceTurn', 'number', ['number'], [i]) * 10) / 10,
     });
   }
   return out;
@@ -203,9 +203,16 @@ await evaluate(`(() => {
 const restored = await until(`(() => {
   if (Module.ccall('NawahPieceCount', 'number', [], []) < ${beforeExport.length}) return false;
   return true;
-})()`, 15);
+})()`, 45);
 stage('imported');
-const afterImport = await evaluate(readPieces);
+let afterImport = [];
+try {
+  afterImport = await evaluate(readPieces);
+} catch (e) {
+  // A page that stops answering mid-read is a failure with a reason, not a
+  // stack trace: say what was being read when it stopped.
+  finish(false, { stage: 'the page stopped answering while reading the pieces back', piecesBeforeExport: beforeExport });
+}
 const chip = await evaluate(`document.getElementById('hudName').textContent`);
 const nameField = await evaluate(`document.getElementById('projName').value`);
 

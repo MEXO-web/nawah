@@ -12,5 +12,12 @@ cd "$(dirname "$0")/.."
 
 cmake -B build-native -DCMAKE_BUILD_TYPE=Release
 cmake --build build-native -j"$(nproc)" --target nawah_tests
-cd build-native
-ctest --output-on-failure
+(cd build-native && ctest --output-on-failure)
+
+# The page's own tests, against a local copy of the build. They need a web build
+# to exist; without one they say so rather than passing quietly.
+if [ -f build-web/index.wasm ]; then
+    ./tools/run-web-tests.sh
+else
+    echo "web tests skipped: no build-web/index.wasm (run ./tools/build-web.sh)"
+fi
