@@ -761,9 +761,6 @@ public class EngineActivity extends NativeActivity {
         actions.addView(wipe);
         box.addView(actions);
         box.addView(sheetNote("القطعة الحالية: " + nativeSelectionText()));
-        // A numeral inside an Arabic line is reordered by bidi, and the device renders
-        // it in Arabic-Indic digits; the version is spelled out so nothing can flip.
-        box.addView(sheetNote("Nawah — نسخة الهاتف، الإصدار الثاني"));
         holder[0] = showSheet("إعدادات", box);
     }
 
