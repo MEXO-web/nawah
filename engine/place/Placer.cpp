@@ -52,4 +52,14 @@ bool IsBuilding(float sizeX, float sizeZ) {
 
 bool CameraPathOwns(bool builderPageOpen) { return !builderPageOpen; }
 
+bool RequestIds::FirstSight(int id) {
+    if (id == 0) return true;               // no id, no dedupe
+    for (int i = 0; i < kSlots; ++i) {
+        if (ids_[i] == id) return false;
+    }
+    ids_[next_] = id;
+    next_ = (next_ + 1) % kSlots;
+    return true;
+}
+
 } // namespace nawah

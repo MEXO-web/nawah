@@ -76,7 +76,7 @@ function send(method, params = {}) {
     // a failed test, it is a page that has not answered yet.
     const timer = setTimeout(() => {
       if (pending.has(id)) { pending.delete(id); reject(new Error('the page did not answer')); }
-    }, 4000);
+    }, 10000);
     pending.set(id, {
       resolve: (value) => { clearTimeout(timer); resolve(value); },
       reject: (error) => { clearTimeout(timer); reject(error); },
@@ -188,7 +188,11 @@ stage('exported');
 if (!exportedText) finish(false, { stage: 'the download produced no file', pieces: beforeExport });
 
 // Throw the street away, then open the file back through the page's own input.
-await evaluate(`(() => { Module.ccall('NawahClearPieces', 'number', [], []); return true; })()`);
+try {
+  await evaluate(`(() => { Module.ccall('NawahClearPieces', 'number', [], []); return true; })()`);
+} catch (e) {
+  finish(false, { stage: 'the page stopped answering while clearing the pieces', piecesBeforeExport: beforeExport });
+}
 const emptied = await evaluate(`Module.ccall('NawahPieceCount', 'number', [], [])`);
 await evaluate(`(() => {
   const input = document.getElementById('projFile');

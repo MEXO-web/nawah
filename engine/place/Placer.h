@@ -54,6 +54,20 @@ void CursorAdvance(float forwardX, float forwardZ, float sizeX, float sizeZ,
 // in front of it. The narrow side is what tells a building from a strip of road.
 bool IsBuilding(float sizeX, float sizeZ);
 
+// A click that arrives twice. The page asks again when a slow frame has not
+// applied the request yet, and without an identity both asks land: two pieces
+// where the person placed one. A click carries its own id, every retry of that
+// click carries the same id, and an id already seen is a repeat, not a click.
+class RequestIds {
+public:
+    bool FirstSight(int id);
+
+private:
+    static const int kSlots = 64;
+    int ids_[kSlots] = {0};
+    int next_ = 0;
+};
+
 // The scene's camera path is a showcase: it walks the camera on its own and
 // takes it away from the piece just placed, leaving WASD doing nothing. A page
 // that builds turns it off and keeps the camera.

@@ -1417,21 +1417,10 @@ EMSCRIPTEN_KEEPALIVE void NawahWalkStep(double meters) {
 // repeat of a click that was already taken, not a second click.
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path);
 
-static int g_recentRequestIds[64] = {0};
-static int g_recentRequestNext = 0;
-
-static bool FirstSightOfRequest(int id) {
-    if (id == 0) return true;               // no id, no dedupe
-    for (int i = 0; i < 64; ++i) {
-        if (g_recentRequestIds[i] == id) return false;
-    }
-    g_recentRequestIds[g_recentRequestNext] = id;
-    g_recentRequestNext = (g_recentRequestNext + 1) % 64;
-    return true;
-}
+static nawah::RequestIds g_requestIds;
 
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFrontId(const char* path, int id) {
-    if (!FirstSightOfRequest(id)) return 1;   // already taken: say yes, place nothing
+    if (!g_requestIds.FirstSight(id)) return 1;   // already taken: say yes, place nothing
     return NawahPlaceInFront(path);
 }
 

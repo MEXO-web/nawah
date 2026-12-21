@@ -107,6 +107,19 @@ void RoadIsNotABuilding() {
     Check(nawah::IsBuilding(8.0f, 12.0f), "and the same house turned");
 }
 
+// A click asked twice is one piece. The page asks again when a slow frame has
+// not applied the request, and both asks used to land.
+void AClickAskedTwice() {
+    std::printf("a click asked twice places one piece\n");
+    nawah::RequestIds ids;
+    Check(ids.FirstSight(7), "the first ask is taken");
+    Check(!ids.FirstSight(7), "the repeat of that click is refused");
+    Check(ids.FirstSight(8), "the next click is a different click");
+    Check(!ids.FirstSight(8), "and its repeat is refused too");
+    Check(ids.FirstSight(0), "a request with no id is always taken");
+    Check(ids.FirstSight(0), "even twice, because there is nothing to compare");
+}
+
 } // namespace
 
 int main() {
@@ -114,6 +127,7 @@ int main() {
     CursorAfterATurnedBuilding();
     TheCameraPathDoesNotOwnTheCamera();
     RoadIsNotABuilding();
+    AClickAskedTwice();
     if (g_failures == 0) {
         std::printf("all placement tests passed\n");
         return 0;
