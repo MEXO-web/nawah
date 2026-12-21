@@ -116,6 +116,9 @@ int g_buildingSide = 0;
 // own, which takes the camera away from the piece just placed and leaves WASD
 // doing nothing. A page that builds turns it off and keeps the camera.
 bool g_freeCamera = false;
+// A walk the caller steps, in metres, rather than one the clock drives.
+bool g_walkCamera = false;
+nawah::Vec3 g_walkPosition(0.0f, 0.0f, 0.0f);
 // How wide a model out of the catalogue is allowed to land. A street is 20 m
 // between kerbs; a piece wider than this is scaled to fit.
 constexpr float kCatalogueFit = 12.0f;
@@ -135,6 +138,8 @@ const float kBuildingSetback = 0.0f;   // the wall meets the pavement: no strip 
 // A footprint wider than this is a building rather than street furniture, so
 // it goes to the building line instead of standing where it was dropped.
 const float kBuildingFootprint = 3.0f;
+// How far in front of the camera the first piece lands.
+const float kFirstPlacement = 5.5f;
 bool g_cursorSet = false;
 std::string g_nodeError;
 
@@ -1124,6 +1129,11 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
+        if (g_walkCamera) {
+            scene.GetCamera().SetPosition(g_walkPosition);
+            g_cameraPosition = g_walkPosition;
+        }
+
         bool haveRequest = !g_placeQueue.empty();
         if (!haveRequest && g_haveRequest) { g_haveRequest = false; haveRequest = true; }
         if (haveRequest) {
@@ -1137,8 +1147,12 @@ int RunEngine(nawah::Platform& platform) {
             }
             if (request.action == 1) {
                 if (!g_cursorSet) {
-                    g_placeCursor = nawah::Vec3(g_cameraPosition.x + g_cameraForward.x * 3.0f, 0.0f,
-                                                g_cameraPosition.z + g_cameraForward.z * 3.0f);
+                    // Far enough out that the piece is readable whole: at three
+                    // metres the first thing placed fills the lens and reads as
+                    // a wall of colour rather than as an object in a street.
+                    g_placeCursor = nawah::Vec3(g_cameraPosition.x + g_cameraForward.x * kFirstPlacement,
+                                                0.0f,
+                                                g_cameraPosition.z + g_cameraForward.z * kFirstPlacement);
                     g_placeCursor.x = std::round(g_placeCursor.x * 2.0f) * 0.5f;
                     g_placeCursor.z = std::round(g_placeCursor.z * 2.0f) * 0.5f;
                     g_cursorSet = true;
@@ -1344,6 +1358,21 @@ EMSCRIPTEN_KEEPALIVE const char* NawahPlaceError() { return g_placeError.c_str()
 // Called by a page that is building rather than watching: the camera stops
 // following the scene's path and answers to the pointer and the keys again.
 EMSCRIPTEN_KEEPALIVE void NawahFreeCamera() { g_freeCamera = true; }
+
+// One step of a walk, of a length the caller chooses. The keys move the camera
+// by wall time, which on a machine that renders a frame a second means a metre
+// and a half per frame; a caller that films a walk asks for small steps and gets
+// a distance it chose. The camera keeps its height and moves along the way it is
+// looking, so the picture stays level.
+EMSCRIPTEN_KEEPALIVE void NawahWalkStep(double meters) {
+    if (g_platform == nullptr || meters == 0.0) return;
+    if (!g_walkCamera) {
+        g_walkCamera = true;
+        g_walkPosition = g_cameraPosition;
+    }
+    g_walkPosition.x += g_cameraForward.x * static_cast<float>(meters);
+    g_walkPosition.z += g_cameraForward.z * static_cast<float>(meters);
+}
 
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     if (path == nullptr) { g_placeError = "no piece named"; return 0; }
