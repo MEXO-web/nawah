@@ -30,6 +30,12 @@ cp scenes/street/*.glb "$work/scenes/street/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
 cp scenes/street/tex/pavement.png "$work/scenes/street/tex/"
+# The pieces the placement bar offers, and the car it can place: a list that
+# names a file the site does not carry is a button that does nothing.
+mkdir -p "$work/scenes/city" "$work/Assets/Library/Models/Vehicles/CarKit/Textures"
+cp scenes/city/*.glb "$work/scenes/city/"
+cp Assets/Library/Models/Vehicles/CarKit/*.glb "$work/Assets/Library/Models/Vehicles/CarKit/"
+cp Assets/Library/Models/Vehicles/CarKit/Textures/colormap.png "$work/Assets/Library/Models/Vehicles/CarKit/Textures/"
 cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
 
 # pack-scene.py writes the packed model paths relative to the directory it runs

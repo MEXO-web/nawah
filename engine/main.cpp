@@ -66,6 +66,32 @@ std::vector<std::unique_ptr<nawah::Model>> g_ownedModels;
 std::vector<nawah::Model*> g_models;
 nawah::Platform* g_platform = nullptr;
 int g_placedCount = 0;
+// Where the camera is and which way it looks, kept here so a placement can be
+// asked for from outside the frame loop.
+nawah::Vec3 g_cameraPosition(0.0f, 1.65f, 0.0f);
+nawah::Vec3 g_cameraForward(0.0f, 0.0f, 1.0f);
+int g_selectedNode = -1;
+
+// The page records what it wants; the frame loop applies it between frames.
+// Calling in from a click handler lands mid-frame, and growing the node and
+// model vectors there faults the heap. This queue is the fix for that.
+struct PlacementRequest {
+    int action = 0;        // 0 none, 1 place, 2 nudge, 3 turn
+    std::string path;
+    double a = 0.0;
+    double b = 0.0;
+};
+PlacementRequest g_request;
+bool g_haveRequest = false;
+std::string g_placeError;
+int g_placeResult = 0;
+int g_requestSerial = 0;      // bumped when a request is applied
+int g_appliedSerial = 0;
+// Where the next piece goes. The first one lands in front of the camera; after
+// that the cursor walks along the camera's forward axis by the length of the
+// piece just placed, so pieces line up instead of stacking in one spot.
+nawah::Vec3 g_placeCursor(0.0f, 0.0f, 0.0f);
+bool g_cursorSet = false;
 std::string g_nodeError;
 
 // Declared before the node helpers use it; defined with the rest of the page's
@@ -1047,6 +1073,60 @@ int RunEngine(nawah::Platform& platform) {
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
+        g_cameraPosition = scene.GetCamera().Position();
+        g_cameraForward = scene.GetCamera().Forward();
+
+        if (g_haveRequest) {
+            g_haveRequest = false;
+            const PlacementRequest request = g_request;
+            g_request = PlacementRequest();
+            if (request.action == 1) {
+                if (!g_cursorSet) {
+                    g_placeCursor = nawah::Vec3(g_cameraPosition.x + g_cameraForward.x * 3.0f, 0.0f,
+                                                g_cameraPosition.z + g_cameraForward.z * 3.0f);
+                    g_placeCursor.x = std::round(g_placeCursor.x * 2.0f) * 0.5f;
+                    g_placeCursor.z = std::round(g_placeCursor.z * 2.0f) * 0.5f;
+                    g_cursorSet = true;
+                }
+                std::string placeError;
+                if (PlaceModel(request.path, g_placeCursor, 0.0f, &placeError)) {
+                    g_selectedNode = static_cast<int>(g_nodes.size()) - 1;
+                    g_placeResult = 1;
+                    // Walk the cursor past the piece just placed, along the way
+                    // the camera is facing, so the next one sits beside it.
+                    nawah::Vec3 low, high;
+                    if (NodeWorldBox(g_nodes.back(), &low, &high)) {
+                        const nawah::Vec3 size = high - low;
+                        const float along = std::fabs(g_cameraForward.z) >= std::fabs(g_cameraForward.x)
+                                          ? size.z : size.x;
+                        const float step = std::max(along, 0.5f);
+                        if (std::fabs(g_cameraForward.z) >= std::fabs(g_cameraForward.x)) {
+                            g_placeCursor.z += (g_cameraForward.z >= 0.0f ? step : -step);
+                        } else {
+                            g_placeCursor.x += (g_cameraForward.x >= 0.0f ? step : -step);
+                        }
+                    }
+                } else {
+                    g_placeError = placeError;
+                    g_placeResult = 0;
+                }
+            } else if (request.action == 2 && g_selectedNode >= 0 &&
+                       static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
+                SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+                node.placement.position.x = std::round((node.placement.position.x + static_cast<float>(request.a)) * 2.0f) * 0.5f;
+                node.placement.position.z = std::round((node.placement.position.z + static_cast<float>(request.b)) * 2.0f) * 0.5f;
+                RebuildNodeMatrix(node);
+                g_placeResult = 1;
+            } else if (request.action == 3 && g_selectedNode >= 0 &&
+                       static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
+                SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+                node.placement.rotationYDegrees = std::fmod(node.placement.rotationYDegrees + static_cast<float>(request.a), 360.0f);
+                RebuildNodeMatrix(node);
+                g_placeResult = 1;
+            }
+            g_appliedSerial = g_requestSerial;
+        }
+
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
         renderer.EndFrame();
         g_lastFrameStats = renderer.GetStats();
@@ -1147,6 +1227,55 @@ int main() {
 extern "C" {
 
 EMSCRIPTEN_KEEPALIVE int NawahReady() { return g_ready ? 1 : 0; }
+
+// ---- placing, for the page -------------------------------------------------
+// None of these touch the scene. They record a request, or read a value, so a
+// click handler never mutates the node vectors in the middle of a frame.
+
+EMSCRIPTEN_KEEPALIVE const char* NawahPlaceError() { return g_placeError.c_str(); }
+
+EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
+    if (path == nullptr) { g_placeError = "no piece named"; return 0; }
+    g_request.action = 1;
+    g_request.path = path;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// 1-based index of the piece the buttons act on, 0 when nothing is selected.
+EMSCRIPTEN_KEEPALIVE int NawahSelected() { return g_selectedNode + 1; }
+
+EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
+    g_request.action = 2; g_request.a = dx; g_request.b = dz;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
+    g_request.action = 3; g_request.a = degrees;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// How many requests the frame loop has applied: the page waits for this to move
+// before it reads the position back, so it never reports a stale answer.
+EMSCRIPTEN_KEEPALIVE int NawahApplied() { return g_appliedSerial; }
+
+EMSCRIPTEN_KEEPALIVE double NawahSelectedX() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
+    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.position.x;
+}
+EMSCRIPTEN_KEEPALIVE double NawahSelectedZ() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
+    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.position.z;
+}
+EMSCRIPTEN_KEEPALIVE double NawahSelectedTurn() {
+    if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
+    return g_nodes[static_cast<size_t>(g_selectedNode)].placement.rotationYDegrees;
+}
 
 // Pausing is for the page, not the player: a screenshot or a resize is easier to
 // take when the frame is not being redrawn under it.
