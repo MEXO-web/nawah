@@ -470,24 +470,23 @@ public class EngineActivity extends NativeActivity {
         File[] files = streetsDir().listFiles();
         if (files == null || files.length == 0) {
             box.addView(sheetNote("لا توجد شوارع محفوظة بعد. اضغط اسم الشارع في الأعلى، اكتب اسماً، ثم احفظ."));
-        } else {
-            Arrays.sort(files);
-            box.addView(sheetNote("اضغط شارعاً لفتحه. الشارع الحالي يُحفظ أولاً."));
-            final AlertDialog[] holder = new AlertDialog[1];
-            for (final File file : files) {
-                Button row = sheetButton(readName(file) + "  ·  " + readCount(file) + " قطعة");
-                row.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        if (holder[0] != null) holder[0].dismiss();
-                        openStreet(file);
-                    }
-                });
-                box.addView(row);
-            }
-            holder[0] = showSheet("فتح شارع", box);
+            showPanel("فتح شارع", box);
             return;
         }
-        showSheet("فتح شارع", box);
+        Arrays.sort(files);
+        box.addView(sheetNote("اضغط شارعاً لفتحه. الشارع الحالي يُحفظ أولاً."));
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        for (final File file : files) {
+            Button row = sheetButton(readName(file) + "  ·  " + readCount(file) + " قطعة");
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (holder[0] != null) holder[0].dismiss();
+                    openStreet(file);
+                }
+            });
+            box.addView(row);
+        }
+        holder[0] = showPanel("فتح شارع", box);
     }
 
     private void openStreet(File file) {
@@ -510,33 +509,45 @@ public class EngineActivity extends NativeActivity {
         }, 150);
     }
 
+    // Six pieces, two to a row, in a panel of its own. An AlertDialog sizes
+    // itself to its content, so on a 480-tall screen it cut the last row off
+    // instead of scrolling it; a panel that fills the screen cannot do that.
     private void storeSheet() {
-        LinearLayout box = sheetBox();
-        box.addView(sheetNote("كل قطعة تُوضع أمام الكاميرا، مثل زر الشريط في الأسفل."));
-        int count = nativePieceKindCount();
-        final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout body = sheetBox();
+        body.addView(sheetNote("كل قطعة تُوضع أمام الكاميرا، مثل زر الشريط في الأسفل."));
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        final int count = nativePieceKindCount();
+        LinearLayout row = null;
         for (int kind = 0; kind < count; ++kind) {
+            if (kind % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                body.addView(row);
+            }
             final int which = kind;
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(2), 0, dp(2));
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(6), dp(2), dp(6), dp(2));
             TextView name = new TextView(this);
             name.setText(nativePieceKindLabel(kind));
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             name.setTextColor(Color.rgb(28, 32, 38));
-            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-            Button put = chromeButton("ضع", 13f, new View.OnClickListener() {
+            name.setGravity(Gravity.CENTER);
+            cell.addView(name);
+            Button put = chromeButton("ضع", 12f, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (holder[0] != null) holder[0].dismiss();
                     place(which);
                 }
             });
-            row.addView(put);
-            box.addView(row);
+            cell.addView(put);
+            row.addView(cell, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         }
-        box.addView(sheetNote("الموديلات من Poly Pizza و Khronos glTF-Sample-Assets — رخصة CC BY."));
-        holder[0] = showSheet("المتجر", box);
+        body.addView(sheetNote("الموديلات من Poly Pizza و Khronos glTF-Sample-Assets — رخصة CC BY."));
+        holder[0] = showPanel("المتجر", body);
     }
 
     private void settingsSheet() {
@@ -622,6 +633,49 @@ public class EngineActivity extends NativeActivity {
         scroller.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, height));
         return scroller;
+    }
+
+    // A screen of its own: header with the title and إغلاق always visible, body
+    // fills what is left and scrolls inside it if it ever has to.
+    private android.app.Dialog showPanel(String title, View body) {
+        hideChrome();
+        final android.app.Dialog dialog = new android.app.Dialog(this,
+                android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(248, 249, 250));
+        root.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading = new TextView(this);
+        heading.setText(title);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        heading.setTextColor(Color.rgb(28, 32, 38));
+        head.addView(heading, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        head.addView(chromeButton("إغلاق", 12f, new View.OnClickListener() {
+            @Override public void onClick(View v) { dialog.dismiss(); }
+        }));
+        root.addView(head);
+
+        android.widget.ScrollView scroller = new android.widget.ScrollView(this);
+        scroller.addView(body, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroller, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
+
+        dialog.setContentView(root);
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override public void onDismiss(DialogInterface d) { showChrome(); }
+        });
+        dialog.show();
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+        return dialog;
     }
 
     private AlertDialog showSheet(String title, View content, String positiveLabel,
