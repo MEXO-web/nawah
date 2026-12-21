@@ -25,6 +25,12 @@ struct Sky {
     Vec3 horizon = Vec3(0.72f, 0.78f, 0.86f);
     Vec3 ground = Vec3(0.16f, 0.15f, 0.14f);
     float fogDensity = 0.00016f;
+    // How much of the sky colour a surface facing away from the sun still
+    // receives, on a scene with no HDRI environment. The sun lights one side of
+    // a building and the sky lights the rest; this is the sky's share, and it is
+    // what decides whether a shadow reads as a shadow or as a pale smudge. Too
+    // high and the shadow keeps almost all of the light it lost.
+    float ambient = 0.40f;
     // An HDRI of a street is photographed from a real street, so its own
     // buildings sit at the horizon at their own scale. On an 11 m street that
     // backdrop dwarfs the row in front of it. The map still lights the scene;

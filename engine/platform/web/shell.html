@@ -170,14 +170,19 @@
   #hud .name{font-size:10px;letter-spacing:.12em;color:#c3d0dc;background:#0b1118c9;
     border:1px solid #1e2a36;border-radius:9px;padding:7px 10px}
   #hud .back{cursor:pointer}
-  #hud .panel{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);
-    background:#080d13d9;border:1px solid #1e2a36;border-radius:11px;padding:9px 11px;
-    font-size:10px;line-height:1.7;color:#9fb0c0;letter-spacing:.04em;min-width:150px}
-  #hud .panel b{color:#e6eef6;font-weight:600}
-  #hud .panel .k{color:#5f6d7c;letter-spacing:.10em;font-size:8.5px}
-  #hud .hint{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);
-    max-width:52%;text-align:right;font-size:9px;line-height:1.6;color:#6f7f8f;
-    background:#080d13c9;border:1px solid #16202a;border-radius:9px;padding:7px 9px}
+  /* The piece bar's light gradient is drawn over the bottom of the screen, so
+     anything the scene puts there has to sit above it and be legible on it: a
+     white pill with dark text, the same material as the bar's own buttons. */
+  #hud .panel{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:22;
+    background:#ffffffe6;border:1px solid #d3d6d2;border-radius:11px;padding:9px 11px;
+    font-size:10px;line-height:1.7;color:#3d4753;letter-spacing:.04em;min-width:150px;
+    box-shadow:0 1px 3px rgba(16,20,24,.12)}
+  #hud .panel b{color:#20262c;font-weight:700}
+  #hud .panel .k{color:#7c8794;letter-spacing:.10em;font-size:8.5px}
+  #hud .hint{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:22;
+    max-width:52%;text-align:right;font-size:9.5px;line-height:1.6;color:#3d4753;
+    background:#ffffffe6;border:1px solid #d3d6d2;border-radius:10px;padding:7px 10px;
+    box-shadow:0 1px 3px rgba(16,20,24,.12)}
 </style>
 </head>
 

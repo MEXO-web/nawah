@@ -120,6 +120,15 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             ok = ReadVec3(line, &out->sky.ground);
         } else if (key == "sky.fog") {
             ok = static_cast<bool>(line >> out->sky.fogDensity);
+        } else if (key == "sky.ambient") {
+            ok = static_cast<bool>(line >> out->sky.ambient);
+            if (ok && (out->sky.ambient < 0.0f || out->sky.ambient > 1.0f)) {
+                if (error) {
+                    *error = "line " + std::to_string(lineNumber) +
+                             ": sky.ambient is a fraction of the sky colour, between 0 and 1";
+                }
+                ok = false;
+            }
         } else if (key == "sky.envvisible") {
             int v = 1;
             ok = static_cast<bool>(line >> v);

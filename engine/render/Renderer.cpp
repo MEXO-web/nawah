@@ -63,6 +63,7 @@ uniform vec3 uSkyColor;
 uniform vec3 uGroundColor;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+uniform float uSkyAmbient;   // the sky's share of the light on a surface out of the sun
 
 uniform sampler2D uAlbedo;
 uniform bool uHasAlbedo;
@@ -352,7 +353,7 @@ void main() {
         ambient = base.rgb * max(shIrradiance, shAverage * 0.22) / PI * uEnvIntensity;
     } else {
         float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-        ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * 0.40;
+        ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * uSkyAmbient;
     }
 
     // Specular image-based lighting: the reflection direction samples the
@@ -1090,6 +1091,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetVec3("uGroundColor", sky.ground);
     meshShader_.SetVec3("uFogColor", sky.horizon);
     meshShader_.SetFloat("uFogDensity", sky.fogDensity);
+    meshShader_.SetFloat("uSkyAmbient", sky.ambient);
     meshShader_.SetInt("uAlbedo", 0);
 
     glActiveTexture(GL_TEXTURE1);
