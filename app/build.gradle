@@ -2,6 +2,53 @@ plugins {
     id 'com.android.application'
 }
 
+// The engine opens files by repo-relative path ("scenes/street-real.nawah",
+// "scenes/street/kerb-pavement-20.glb"), so the APK's assets have to carry that
+// same tree from the root. The scenes live at the repo root rather than in the
+// app module, and they are large, so they are staged into the build directory and
+// packaged from there instead of being duplicated into git.
+def nawahAssetsDir = layout.buildDirectory.dir("nawahAssets")
+def stageNawahAssets = tasks.register("stageNawahAssets", Sync) {
+    // The engine opens files by repo-relative path ("scenes/empty.nawah",
+    // "scenes/floor.glb"), so the APK carries that same tree from the root.
+    from(rootProject.file("scenes")) {
+        into "scenes"
+        include "*.nawah"
+        include "floor.glb"
+        include "lib/**"
+        include "city/**"
+        include "street/**"
+    }
+    // The car the piece bar places, and the building, which the catalogue names
+    // as ../nawah-store/models/poly-farmhouse.glb from inside scenes/.
+    from(rootProject.file("Assets")) {
+        into "Assets"
+        include "Library/Models/Vehicles/CarKit/**"
+    }
+    from(rootProject.file("nawah-store")) {
+        into "nawah-store"
+        include "models/**"
+    }
+    into nawahAssetsDir
+}
+
+// Release signing. One key for the project, held outside the repository: the
+// keystore path and its passwords come from keystore.properties (git-ignored) or
+// the environment. The package name is fixed forever and versionCode only ever
+// goes up, so a new build installs over the last one as an update.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String key, String env ->
+    keystoreProps.getProperty(key) ?: System.getenv(env)
+}
+// A clone with no keystore must still build. Debug falls back to the debug key;
+// release is left unsigned rather than failing the whole build.
+def releaseStorePath = signingValue("storeFile", "NAWAH_KEYSTORE")
+def haveReleaseKey = releaseStorePath != null && rootProject.file(releaseStorePath).exists()
+
 android {
     namespace 'com.nawah.engine'
     compileSdk 34
@@ -10,17 +57,24 @@ android {
         applicationId "com.nawah.engine"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "0.1"
+        versionCode 2
+        versionName "0.2"
 
-        // One architecture, the one every phone from the last several years uses.
+        // arm64-v8a is every phone from the last several years; x86_64 is there so
+        // the same APK also runs on an emulator.
         ndk {
-            abiFilters 'arm64-v8a'
+            abiFilters 'arm64-v8a', 'x86_64'
         }
     }
 
     // Pinned so the build never tries to download an NDK of its own choosing.
     ndkVersion "26.1.10909125"
+
+    sourceSets {
+        main {
+            assets.srcDirs += nawahAssetsDir.get().asFile
+        }
+    }
 
     externalNativeBuild {
         cmake {
@@ -29,9 +83,37 @@ android {
         }
     }
 
-    buildTypes {
+    signingConfigs {
         release {
-            minifyEnabled false
+            storeFile rootProject.file(signingValue("storeFile", "NAWAH_KEYSTORE") ?: "keys/nawah-release.jks")
+            storePassword signingValue("storePassword", "NAWAH_KEYSTORE_PASSWORD")
+            keyAlias signingValue("keyAlias", "NAWAH_KEY_ALIAS") ?: "nawah"
+            keyPassword signingValue("keyPassword", "NAWAH_KEY_PASSWORD")
         }
     }
+
+    // Lint reads the asset tree through the same staged directory; its release
+    // analysis adds nothing to a build that is not going through Play.
+    lint {
+        checkReleaseBuilds false
+    }
+
+    buildTypes {
+        debug {
+            // Same key as release when the key is here, so a build handed out as
+            // a debug APK can still be updated in place later. Without it, the
+            // ordinary debug key: a clean clone has to be able to build.
+            if (haveReleaseKey) signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled false
+            if (haveReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+}
+
+// Anything that reads the app's assets has to see them staged first.
+tasks.configureEach { task ->
+    if (task.name.startsWith("merge") && task.name.endsWith("Assets")) task.dependsOn(stageNawahAssets)
+    if (task.name.toLowerCase().contains("lint")) task.dependsOn(stageNawahAssets)
 }

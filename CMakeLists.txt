@@ -111,6 +111,12 @@ elseif(ANDROID)
     target_include_directories(main PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
     target_link_libraries(main native_app_glue)
 
+    # ANativeActivity_onCreate is the entry point the system looks up by name when
+    # the activity starts. Nothing in this library calls it, so the linker drops
+    # the object that defines it and the app dies on launch with
+    # "undefined symbol: ANativeActivity_onCreate". -u keeps it.
+    target_link_options(main PRIVATE "-Wl,--undefined=ANativeActivity_onCreate")
+
 else()
 
     # Offscreen build for a development machine: EGL with no window, frames read
