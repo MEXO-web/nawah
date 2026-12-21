@@ -129,6 +129,33 @@ void StreetRoundTrip() {
     Check(loaded.pieces.size() == 2, "with its pieces");
 }
 
+// The page's export, captured from the browser and kept as a file, rather than a
+// string typed here. The browser writes a "saved" stamp this reader has never
+// been told about, which is exactly the kind of thing a hand-written sample
+// misses and a real file does not.
+void PageExportOpens() {
+    std::printf("a street exported by the page opens in the engine\n");
+    const char* candidates[] = {"tests/fixtures/page-street.json", "../tests/fixtures/page-street.json"};
+    nawah::Street street;
+    std::string error;
+    bool loaded = false;
+    for (const char* path : candidates) {
+        if (nawah::LoadStreetFile(path, &street, &error)) { loaded = true; break; }
+    }
+    Check(loaded, "the file the browser wrote loads");
+    Check(street.name == "شارع الاختبار", "with the name it was saved under");
+    Check(street.pieces.size() == 2, "and both pieces");
+    if (street.pieces.size() == 2) {
+        Check(street.pieces[0].path == "scenes/city/road-20.glb" && street.pieces[0].mode == "solid",
+              "the road, with its mode");
+        Check(std::fabs(street.pieces[0].z + 3.5f) < 0.01f, "where the road stands");
+        Check(street.pieces[1].path == "../nawah-store/models/poly-farmhouse.glb",
+              "the building, path and all");
+        Check(std::fabs(street.pieces[1].turn - 90.0f) < 0.01f, "its quarter turn");
+        Check(std::fabs(street.pieces[1].scale - 0.47353890538215637f) < 0.0001f, "its size");
+    }
+}
+
 void BadFiles() {
     std::printf("a file that is not a street is refused, not half-read\n");
     nawah::Street street;
@@ -145,6 +172,7 @@ int main() {
     LabelFollowsThePiece();
     Catalogue();
     StreetRoundTrip();
+    PageExportOpens();
     BadFiles();
     if (g_failures == 0) {
         std::printf("\nall editor tests passed\n");
