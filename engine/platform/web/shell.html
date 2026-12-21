@@ -722,6 +722,46 @@ Module.onAbort = function(what){
       afterApply(refresh);
     });
   });
+  // Dragging: press on a piece to pick it up, move the pointer and it follows
+  // on the ground, release to put it down. A press that does not land on a
+  // piece is left alone, so the camera still turns as it always did.
+  var canvas = document.getElementById('canvas');
+  var dragging = false;
+  function ndc(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 };
+  }
+  if (canvas) {
+    // On window, in the capture phase: listeners on the canvas itself run in the
+    // order they were added, and the engine's camera handlers were added first,
+    // so a canvas-level handler of mine would still let the camera turn while a
+    // piece is being dragged.
+    window.addEventListener('pointerdown', function (e) {
+      if (e.target !== canvas) return;
+      var p = ndc(e);
+      if (call('NawahPickAt', ['number', 'number', 'number'], [p.x, p.y]) > 0) {
+        dragging = true;
+        refresh();
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    window.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var p = ndc(e);
+      call('NawahDragTo', ['number', 'number', 'number'], [p.x, p.y]);
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }, true);
+    window.addEventListener('pointerup', function (e) {
+      if (!dragging) return;
+      dragging = false;
+      afterApply(refresh);
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }, true);
+  }
+
   // The bar belongs to the scene, not the hub: show it when the hub goes away.
   var hub = document.getElementById('hub');
   var openBtn = document.getElementById('openBtn');

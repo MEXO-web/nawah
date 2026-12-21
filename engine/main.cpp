@@ -70,6 +70,24 @@ int g_placedCount = 0;
 // asked for from outside the frame loop.
 nawah::Vec3 g_cameraPosition(0.0f, 1.65f, 0.0f);
 nawah::Vec3 g_cameraForward(0.0f, 0.0f, 1.0f);
+nawah::Vec3 g_cameraRight(1.0f, 0.0f, 0.0f);
+nawah::Vec3 g_cameraUp(0.0f, 1.0f, 0.0f);
+float g_cameraAspect = 1.0f;
+float g_cameraFovY = 1.0f;
+
+// Where a pointer on the screen meets the ground plane. Dragging a piece is
+// this and nothing else: the ground is y = 0, so the ray meets it in one step.
+bool RayToGround(double ndcX, double ndcY, nawah::Vec3* hit) {
+    const float tanHalf = std::tan(g_cameraFovY * 0.5f);
+    const nawah::Vec3 dir = nawah::Normalize(g_cameraForward
+        + g_cameraRight * static_cast<float>(ndcX * tanHalf * g_cameraAspect)
+        + g_cameraUp * static_cast<float>(ndcY * tanHalf));
+    if (dir.y > -1.0e-4f) return false;          // looking level or up: no ground
+    const float t = -g_cameraPosition.y / dir.y;
+    if (t <= 0.0f) return false;
+    *hit = g_cameraPosition + dir * t;
+    return true;
+}
 int g_selectedNode = -1;
 
 // The page records what it wants; the frame loop applies it between frames.
@@ -1075,6 +1093,10 @@ int RunEngine(nawah::Platform& platform) {
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         g_cameraPosition = scene.GetCamera().Position();
         g_cameraForward = scene.GetCamera().Forward();
+        g_cameraRight = scene.GetCamera().Right();
+        g_cameraUp = nawah::Normalize(nawah::Cross(g_cameraRight, g_cameraForward));
+        g_cameraFovY = scene.GetCamera().FovY();
+        g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
         if (g_haveRequest) {
             g_haveRequest = false;
@@ -1117,6 +1139,16 @@ int RunEngine(nawah::Platform& platform) {
                 node.placement.position.z = std::round((node.placement.position.z + static_cast<float>(request.b)) * 2.0f) * 0.5f;
                 RebuildNodeMatrix(node);
                 g_placeResult = 1;
+            } else if (request.action == 4 && g_selectedNode >= 0 &&
+                       static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
+                nawah::Vec3 hit;
+                if (RayToGround(request.a, request.b, &hit)) {
+                    SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
+                    node.placement.position.x = hit.x;
+                    node.placement.position.z = hit.z;
+                    RebuildNodeMatrix(node);
+                    g_placeResult = 1;
+                }
             } else if (request.action == 3 && g_selectedNode >= 0 &&
                        static_cast<size_t>(g_selectedNode) < g_nodes.size()) {
                 SceneNode& node = g_nodes[static_cast<size_t>(g_selectedNode)];
@@ -1255,6 +1287,34 @@ EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
 
 EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
     g_request.action = 3; g_request.a = degrees;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// Pick the piece under the pointer: the one whose footprint contains the point
+// where the pointer meets the ground, nearest the camera.
+EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
+    nawah::Vec3 hit;
+    if (!RayToGround(ndcX, ndcY, &hit)) return 0;
+    int best = -1;
+    float bestDistance = 1.0e30f;
+    for (size_t i = 0; i < g_nodes.size(); ++i) {
+        nawah::Vec3 low, high;
+        if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
+        if (hit.x < low.x || hit.x > high.x || hit.z < low.z || hit.z > high.z) continue;
+        const float distance = nawah::Length(g_nodes[i].placement.position - g_cameraPosition);
+        if (distance < bestDistance) { bestDistance = distance; best = static_cast<int>(i); }
+    }
+    if (best < 0) return 0;
+    g_selectedNode = best;
+    return best + 1;
+}
+
+// Move the selected piece to where the pointer is, unsnapped: a drag should
+// follow the hand, and the nudge buttons are there for exact steps.
+EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
+    g_request.action = 4; g_request.a = ndcX; g_request.b = ndcY;
     g_haveRequest = true;
     ++g_requestSerial;
     return 1;
