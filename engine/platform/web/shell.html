@@ -213,11 +213,11 @@
     <div class="name" id="hudFps">-- FPS</div>
   </div>
   <div class="panel">
-    <div><span class="k">TRIANGLES</span> <b id="hudTris">--</b></div>
-    <div><span class="k">DRAW CALLS</span> <b id="hudDraws">--</b></div>
-    <div><span class="k">CAMERA</span> <b id="hudCam">--</b></div>
+    <div><span class="k">المثلثات</span> <b id="hudTris">--</b></div>
+    <div><span class="k">أوامر الرسم</span> <b id="hudDraws">--</b></div>
+    <div><span class="k">الكاميرا</span> <b id="hudCam">--</b></div>
   </div>
-  <div class="hint" id="hudHint">WASD move · drag to look · shift to sprint · R to recenter</div>
+  <div class="hint" id="hudHint">WASD للحركة · اسحب للنظر · Shift للجري · R لإعادة التوجيه</div>
 </div>
 
 <div id="hub">
@@ -605,8 +605,8 @@
 
   var touchDevice = ('ontouchstart' in window);
   document.getElementById('hudHint').textContent = touchDevice
-    ? 'one finger looks · two fingers drive · tap HUB to leave'
-    : 'WASD move · drag to look · shift to sprint · R to recenter';
+    ? 'إصبع يحرّك النظر · إصبعان يسوقان · HUB للخروج'
+    : 'WASD للحركة · اسحب للنظر · Shift للجري · R لإعادة التوجيه';
 
 
   // The engine pushes these every frame. Reading them from JavaScript asks the

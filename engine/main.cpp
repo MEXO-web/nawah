@@ -142,7 +142,11 @@ const float kPavementWidth = 3.85f;    // kerb to the building line
 const float kBuildingLine = kKerbLine + kPavementWidth;   // 6.6: a wall sits here
 const float kCarClearance = 0.0f;      // a parked car's side sits on the kerb line
 const float kFirstPlacement = 5.5f;    // far enough out to read the piece whole
-const float kBuildingFootprint = 3.0f; // wider than a doorway: a building, not furniture
+// A building is deep as well as wide. Measured on the widest side alone, a road
+// tile - 4 m across and 20 m long - counted as a building and was marched to the
+// building line, which left a slab lying beside a house instead of a lane in
+// front of it. The narrow side is what tells a building from a strip of road.
+const float kBuildingFootprint = 5.0f;
 const float kGrid = 0.5f;              // the grid a piece lands on when snapping
 bool g_cursorSet = false;
 std::string g_nodeError;
@@ -1206,7 +1210,7 @@ int RunEngine(nawah::Platform& platform) {
                         // facing the road, not in the middle of the lane. The
                         // sides alternate, so two of them make a street.
                         if (NodeWorldBox(fitted, &low, &high) &&
-                            std::max(high.x - low.x, high.z - low.z) > kBuildingFootprint) {
+                            std::min(high.x - low.x, high.z - low.z) > kBuildingFootprint) {
                             const float side = (g_buildingSide++ % 2 == 0) ? 1.0f : -1.0f;
                             fitted.placement.rotationYDegrees = side > 0.0f ? 90.0f : -90.0f;
                             RebuildNodeMatrix(fitted);
