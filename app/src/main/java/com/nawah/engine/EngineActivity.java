@@ -75,6 +75,9 @@ public class EngineActivity extends NativeActivity {
     private LinearLayout hubColumn;
     private android.widget.PopupWindow hubWindow;
     private boolean hubShownOnce;
+    // How many sheets (panels and dialogs) are open right now: the chrome stays off
+    // while one is up, and comes back when the last one closes.
+    private int sheetDepth;
     private final Handler ui = new Handler();
     private final Button[] adjustButtons = new Button[7];
 
@@ -407,11 +410,12 @@ public class EngineActivity extends NativeActivity {
         } catch (RuntimeException error) {
             android.util.Log.e("NawahBar", "hub window failed: " + error);
         }
+        syncChrome();
     }
 
     private void dismissHub() {
         if (hubWindow != null && hubWindow.isShowing()) hubWindow.dismiss();
-        showChrome();
+        syncChrome();
         refresh();
     }
 
@@ -468,11 +472,39 @@ public class EngineActivity extends NativeActivity {
         showTopWindow();
     }
 
+    // One place decides whether the editor's chrome is on screen. The hub and the
+    // sheets are windows of their own that cover it, and a focus change used to
+    // bring the chrome back on top of a hub that was still up: the hub's own bar
+    // ended up underneath the piece row and taps aimed at it were swallowed. Every
+    // path that opens or closes a covering window calls this instead of showing or
+    // hiding the chrome itself.
+    private void syncChrome() {
+        boolean covered = sheetDepth > 0 || (hubWindow != null && hubWindow.isShowing());
+        if (covered) hideChrome(); else showChrome();
+    }
+
+    // The sheet is up before the chrome goes away. Hiding it on the line after
+    // show() left the floor bare for as long as the dialog window took to appear,
+    // which on this emulator was more than a second. The post runs after the
+    // dialog's first layout pass, so what is on screen is the sheet, never nothing.
+    private void sheetOpenedWhenDrawn(final android.app.Dialog dialog) {
+        android.view.Window window = dialog.getWindow();
+        View decor = window == null ? null : window.getDecorView();
+        if (decor == null) { sheetOpened(); return; }
+        decor.post(new Runnable() {
+            @Override public void run() { sheetOpened(); }
+        });
+    }
+
+    private void sheetOpened() { sheetDepth++; syncChrome(); }
+
+    private void sheetClosed() { if (sheetDepth > 0) sheetDepth--; syncChrome(); }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus) return;
-        showChrome();
+        syncChrome();
         // The app opens on its home screen, not on a toolbar: the floor with the
         // ways in. Once per launch; HUB brings it back.
         if (!hubShownOnce) {
@@ -786,7 +818,6 @@ public class EngineActivity extends NativeActivity {
     // A screen of its own: header with the title and إغلاق always visible, body
     // fills what is left and scrolls inside it if it ever has to.
     private android.app.Dialog showPanel(String title, View body) {
-        hideChrome();
         final android.app.Dialog dialog = new android.app.Dialog(this,
                 android.R.style.Theme_Material_Light_NoActionBar);
         LinearLayout root = new LinearLayout(this);
@@ -816,19 +847,19 @@ public class EngineActivity extends NativeActivity {
 
         dialog.setContentView(root);
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(DialogInterface d) { showChrome(); }
+            @Override public void onDismiss(DialogInterface d) { sheetClosed(); }
         });
         dialog.show();
         android.view.Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
+        sheetOpenedWhenDrawn(dialog);
         return dialog;
     }
 
     private AlertDialog showSheet(String title, View content, String positiveLabel,
                                   DialogInterface.OnClickListener positive) {
-        hideChrome();
         final AlertDialog dialog = new AlertDialog.Builder(this,
                 android.R.style.Theme_Material_Light_Dialog_Alert)
                 .setTitle(title)
@@ -837,14 +868,14 @@ public class EngineActivity extends NativeActivity {
                 .setNegativeButton("إغلاق", null)
                 .create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(DialogInterface d) { showChrome(); }
+            @Override public void onDismiss(DialogInterface d) { sheetClosed(); }
         });
         dialog.show();
+        sheetOpenedWhenDrawn(dialog);
         return dialog;
     }
 
     private AlertDialog showSheet(String title, View content) {
-        hideChrome();
         final AlertDialog dialog = new AlertDialog.Builder(this,
                 android.R.style.Theme_Material_Light_Dialog_Alert)
                 .setTitle(title)
@@ -852,9 +883,10 @@ public class EngineActivity extends NativeActivity {
                 .setNegativeButton("إغلاق", null)
                 .create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override public void onDismiss(DialogInterface d) { showChrome(); }
+            @Override public void onDismiss(DialogInterface d) { sheetClosed(); }
         });
         dialog.show();
+        sheetOpenedWhenDrawn(dialog);
         return dialog;
     }
 
