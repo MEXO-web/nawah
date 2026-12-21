@@ -19,28 +19,47 @@ The maths, the glTF reader, the renderer and the frame loop are all in this repo
 
 It started as a spinning cube. It now loads a real city.
 
-## What works today (phase 2)
+## What works today
 
-* **glTF 2.0 loading** — `.glb` files: nodes and their transforms, meshes with
-  indexed triangles, metallic-roughness materials with a base-colour texture,
-  images embedded in the binary chunk. Accessors that are interleaved are
-  repacked once; identical vertex arrays shared by several material parts are
-  uploaded once. The reader refuses what it does not implement (Draco, sparse
-  accessors, external buffers) by name instead of drawing garbage.
-* **A camera you can fly** — WASD/QE, mouse drag or pointer lock, shift to
-  sprint, R to go back to where the scene started, two-finger drag on a phone.
-* **Lighting that reads** — one directional sun with a GGX specular term, a
-  hemisphere ambient, an sRGB pipeline, ACES tone mapping, a sky gradient with a
-  sun disc, and distance haze tinted by the sky so the horizon has no seam.
-* **A Hub that does something** — the first screen reports the real scene, the
-  real triangle count, the real load time, the real frame rate, and the camera
-  position; it opens the scene, recenters the camera and reloads. The numbers
-  come from the engine through `NawahStats`, not from the page.
-* **Two builds that are checked** — WebAssembly in a browser, and an offscreen
+Nawah is a street builder now, not a viewer. It opens on a plain light floor -
+no photograph, no city from a file - and you put a street on it.
+
+* **A street from clicks.** The bar offers six pieces: road, pavement, lane
+  markings, car, building, lamp post. A click places one in front of the camera
+  and the next lands beside it. Anything wide and deep is a building, and a
+  building goes on the building line facing the road, alternating sides, so two
+  clicks make a street rather than two sheds in a field. A road tile stays in
+  the lane.
+* **The piece you are about to move is the one with a ring on it.** Click a
+  piece to select it, drag it along the ground, nudge it half a metre with the
+  arrows, turn it 45 degrees either way, and snap it to the grid with محاذاة.
+  Click the sky and nothing is selected.
+* **Named streets, saved and portable.** A project has a name, is written to the
+  browser on every change, and can be downloaded as one `.nawah.json` file and
+  opened on another machine - the file carries the pieces and the name, nothing
+  that belongs to one browser.
+* **Light that reads.** A sun with a shadow map that is rebuilt when the scene
+  changes, a sky whose ambient share is a scene setting (`sky.ambient`), and
+  haze tinted with the sky so a floor fades into the distance instead of ending
+  on a line like the edge of a table.
+* **glTF 2.0 loading** - nodes and transforms, meshes with indexed triangles,
+  metallic-roughness materials with a base-colour texture, images in the binary
+  chunk. The reader refuses what it does not implement (Draco, sparse accessors,
+  external buffers) by name instead of drawing garbage.
+* **Two builds that are checked** - WebAssembly in a browser, and an offscreen
   EGL renderer that writes PPM frames so the C++ can be looked at on its own.
 
-The proof model is Dallas City: 356,776 triangles and six 2048px textures in one
-51 MB `.glb`. It loads in about 2.3 s in the browser and draws in six calls.
+The interface is in Arabic, right to left, because the person this is built for
+works in Arabic. The page is `engine/platform/web/shell.html`.
+
+The engine's front door is `engine/api/Nawah.h`: the page calls it, and so does
+the phone build. Placement is a request the frame loop applies, not something a
+click handler does inline, because loading a piece is a file to read and
+textures to upload.
+
+The proof model for the renderer is still Dallas City: 356,776 triangles and six
+2048px textures in one 51 MB `.glb`. It loads in about 2.3 s in the browser and
+draws in six calls. `NAWAH_SCENE=scenes/dallas.nawah` opens it.
 
 ## Build
 
@@ -81,18 +100,19 @@ key and motion event handling in the platform layer, and it has not been written
 
 ## What a fresh clone opens
 
-The default scene is `scenes/packed/corner.nawah`: a corner of the real street
-with the junction at its far end, built from the same kit as the full street and
-carrying its own copy of the textures it uses. Clone, build, run, nothing else:
+The default scene is `scenes/empty.nawah`: a plain light floor, the camera at
+eye height, and the sun where it makes a building cast a shadow you can see. It
+is what the editor opens on, so a fresh clone opens on an empty street rather
+than somebody else's city. Clone, build, run, nothing else:
 
 ```sh
 cmake -S . -B build-native && cmake --build build-native -j
 NAWAH_OUT=/tmp/frame NAWAH_STATIC=1 NAWAH_FRAMES=1 ./build-native/nawah_native
 ```
 
-`NAWAH_SCENE=scenes/street-real.nawah` opens the full street. The page reads the
-same choice from its query string (`index.html?scene=...`); that path is written
-but not yet exercised, because the page does not finish loading (see below).
+`NAWAH_SCENE=scenes/packed/corner.nawah` opens the packed corner of the real
+street, and `NAWAH_SCENE=scenes/street-real.nawah` the full one. The page reads
+the same choice from its query string (`index.html?scene=...`).
 
 The packed corner is 8.9 MB: 23 kit models (2.1 MB) and 28 textures resampled to
 512 px (7.0 MB). It is generated, not hand-edited:
@@ -294,5 +314,6 @@ tools/check-web.mjs             headless check: loads the page, drives it, repor
 
 ## Not there yet
 
-Shadows, image-based lighting from an HDRI, physics, world streaming, animation
-and skinning, audio, an editor that edits. In that order.
+Delete, undo, a placement preview, a visible scale control and a piece count in
+the stats; physics, world streaming, animation and skinning, audio. In that
+order.

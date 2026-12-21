@@ -1472,8 +1472,13 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
             far = std::min(far, t2);
             if (near > far) hit = false;
         }
-        if (!hit || near <= 0.0f) continue;
-        if (near < bestT) { bestT = near; best = static_cast<int>(i); }
+        // A box the ray starts inside is the piece you are standing in, and it
+        // used to be skipped outright - the click then selected whatever stood
+        // behind it, which is how a road came back from behind a building. A box
+        // wholly behind the camera is still no hit.
+        if (!hit || far <= 0.0f) continue;
+        const float distance = near > 0.0f ? near : 0.0f;
+        if (distance < bestT) { bestT = distance; best = static_cast<int>(i); }
     }
     if (best < 0) return 0;
     g_selectedNode = best;
