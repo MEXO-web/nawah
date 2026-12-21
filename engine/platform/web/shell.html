@@ -812,6 +812,9 @@ Module.onAbort = function(what){
   var bar = document.getElementById('placeBar');
   var list = document.getElementById('pieceList');
   var label = document.getElementById('selLabel');
+  // types is [returnType, ...argumentTypes]. Naming only the return type and
+  // still passing arguments is how a piece came back as the first piece: the
+  // engine never saw the index.
   var call = function (name, types, args) {
     try { return Module.ccall(name, types[0], types.slice(1), args); } catch (e) { return 0; }
   };
@@ -891,12 +894,12 @@ Module.onAbort = function(what){
     var pieces = [];
     for (var i = 0; i < n; i++) {
       pieces.push({
-        p: String(call('NawahPiecePath', ['string'], [i])),
-        x: call('NawahPieceX', ['number'], [i]),
-        z: call('NawahPieceZ', ['number'], [i]),
-        r: call('NawahPieceTurn', ['number'], [i]),
-        s: call('NawahPieceScale', ['number'], [i]),
-        m: String(call('NawahPieceMode', ['string'], [i]))
+        p: String(call('NawahPiecePath', ['string', 'number'], [i])),
+        x: call('NawahPieceX', ['number', 'number'], [i]),
+        z: call('NawahPieceZ', ['number', 'number'], [i]),
+        r: call('NawahPieceTurn', ['number', 'number'], [i]),
+        s: call('NawahPieceScale', ['number', 'number'], [i]),
+        m: String(call('NawahPieceMode', ['string', 'number'], [i]))
       });
     }
     return pieces;
@@ -1125,9 +1128,9 @@ Module.onAbort = function(what){
       (function (kind) {
         var b = document.createElement('button');
         b.className = 'pbtn';
-        b.textContent = String(call('NawahPieceKindLabel', ['string'], [kind]));
+        b.textContent = String(call('NawahPieceKindLabel', ['string', 'number'], [kind]));
         b.addEventListener('click', function () {
-          var path = String(call('NawahPieceKindPath', ['string'], [kind]));
+          var path = String(call('NawahPieceKindPath', ['string', 'number'], [kind]));
           placeFromPage(path, function (ok, err) {
             if (!ok) { label.textContent = 'تعذّر: ' + (err || 'المحرك لم يستقبل الطلب'); return; }
             refresh();
