@@ -683,7 +683,8 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     // Nothing moved and the light has not turned: the map on the GPU is still the
     // right one. Walking changes the centre, so this saves the pass only while the
     // camera holds still or drifts less than two metres.
-    if (shadowValid_ && Length(center - shadowCenter_) < 2.0f &&
+    if (shadowValid_ && geometryGeneration_ == shadowGeneration_ &&
+        Length(center - shadowCenter_) < 2.0f &&
         Length(light.direction - shadowLight_) < 1.0e-4f) {
         return;
     }
@@ -752,6 +753,7 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
     shadowCenter_ = center;
     shadowLight_ = light.direction;
+    shadowGeneration_ = geometryGeneration_;
     shadowValid_ = true;
 }
 

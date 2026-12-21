@@ -50,7 +50,7 @@ if(EMSCRIPTEN)
     # few seconds. The packed corner is 8 MB plus a 75 MB scan, so it stays the
     # desktop default; the page can still ask for it with ?scene=.
     target_compile_definitions(nawah_web PRIVATE
-        "NAWAH_DEFAULT_SCENE=\"scenes/street-kit.nawah\"")
+        "NAWAH_DEFAULT_SCENE=\"scenes/empty.nawah\"")
 
     target_link_options(nawah_web PRIVATE
         -sMIN_WEBGL_VERSION=2

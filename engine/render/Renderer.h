@@ -216,6 +216,10 @@ private:
     Vec3 shadowCenter_;
     Vec3 shadowLight_;
     bool shadowValid_ = false;
+    // The generation the shadow map was drawn from. A piece placed while the
+    // camera holds still changes the geometry but not the centre or the light,
+    // and the map used to be kept: the new piece stood there casting nothing.
+    int shadowGeneration_ = -1;
     Stats stats_;
 };
 

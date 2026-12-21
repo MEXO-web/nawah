@@ -26,6 +26,9 @@ mkdir -p "$work/scenes/street/tex" \
          "$work/Assets/Library/HDRIs"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$work/"
 cp scenes/street-kit.nawah "$work/scenes/"
+# The floor a new street stands on, and the scene that is only that floor.
+cp scenes/floor.glb "$work/scenes/"
+cp scenes/empty.nawah "$work/scenes/"
 cp scenes/street/*.glb "$work/scenes/street/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
