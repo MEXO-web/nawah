@@ -122,7 +122,7 @@ bool g_snapDrag = false;
 const float kKerbLine = 2.75f;
 // From the kerb outwards: the pavement, then the line a building stands on.
 const float kPavementWidth = 3.85f;
-const float kBuildingSetback = 0.4f;
+const float kBuildingSetback = 0.0f;   // the wall meets the pavement: no strip of nothing under it
 // A footprint wider than this is a building rather than street furniture, so
 // it goes to the building line instead of standing where it was dropped.
 const float kBuildingFootprint = 3.0f;
