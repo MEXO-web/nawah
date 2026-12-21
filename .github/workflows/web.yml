@@ -73,3 +73,12 @@ jobs:
 
       - name: Build and draw
         run: ./tools/smoke-test.sh
+
+      # The tests call the engine's own functions: the placement queue, the
+      # cursor step, the building rule. A pipeline that builds and draws cannot
+      # tell a working queue from one that drops every second click.
+      - name: Run the tests
+        run: |
+          cmake -B build-native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-native -j --target nawah_tests
+          cd build-native && ctest --output-on-failure

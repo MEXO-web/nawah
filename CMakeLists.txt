@@ -19,6 +19,7 @@ target_include_directories(nawah_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/t
 # same everywhere; only the platform file changes.
 set(NAWAH_CORE
     engine/main.cpp
+    engine/place/Placer.cpp
     engine/platform/PlatformFactory.cpp
     engine/asset/Json.cpp
     engine/asset/Gltf.cpp
@@ -37,6 +38,11 @@ set(NAWAH_CORE
     engine/script/Script.cpp
     engine/third_party/stb_image_impl.cpp
 )
+
+# The tests run on the machine that builds, with ctest. They are plain C++ that
+# calls the engine's own functions - the placement queue, the cursor step, the
+# building rule - so a change that brings a fault back fails here.
+enable_testing()
 
 if(EMSCRIPTEN)
 
@@ -119,6 +125,12 @@ else()
     target_include_directories(nawah_native PRIVATE engine engine/third_party/khronos)
     target_link_libraries(nawah_native PRIVATE nawah_lua)
     target_compile_definitions(nawah_native PRIVATE NAWAH_NATIVE)
+
+    # The tests need no window, no GL driver and no assets: they call the
+    # decisions, not the drawing.
+    add_executable(nawah_tests tests/test_placement.cpp engine/place/Placer.cpp)
+    target_include_directories(nawah_tests PRIVATE engine)
+    add_test(NAME placement COMMAND nawah_tests)
 
     # Mesa on a bare machine ships versioned libraries without the -dev symlinks.
     find_library(EGL_LIBRARY NAMES EGL libEGL.so.1)

@@ -20,6 +20,7 @@
 #include "scene/CameraPath.h"
 #include "render/Environment.h"
 #include "script/Script.h"
+#include "place/Placer.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <GLES3/gl3.h>
@@ -94,21 +95,14 @@ int g_selectedNode = -1;
 // The page records what it wants; the frame loop applies it between frames.
 // Calling in from a click handler lands mid-frame, and growing the node and
 // model vectors there faults the heap. This queue is the fix for that.
-struct PlacementRequest {
-    int action = 0;        // 0 none, 1 place, 2 nudge, 3 turn, 4 drag, 5 place exactly
-    std::string path;
-    std::string mode;
-    double a = 0.0;
-    double b = 0.0;
-    double c = 0.0;
-    double d = 0.0;
-};
+using nawah::PlacementRequest;
+using nawah::PlacementQueue;
 PlacementRequest g_request;
 bool g_haveRequest = false;
 // Placements queue up: at a slow frame rate two clicks can arrive inside one
 // frame, and a single slot would drop the first one. Nudges, turns and drags
 // keep the single slot, because for those the latest one is the right one.
-std::deque<PlacementRequest> g_placeQueue;
+PlacementQueue g_placeQueue;
 std::string g_placeError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
@@ -142,11 +136,6 @@ const float kPavementWidth = 3.85f;    // kerb to the building line
 const float kBuildingLine = kKerbLine + kPavementWidth;   // 6.6: a wall sits here
 const float kCarClearance = 0.0f;      // a parked car's side sits on the kerb line
 const float kFirstPlacement = 5.5f;    // far enough out to read the piece whole
-// A building is deep as well as wide. Measured on the widest side alone, a road
-// tile - 4 m across and 20 m long - counted as a building and was marched to the
-// building line, which left a slab lying beside a house instead of a lane in
-// front of it. The narrow side is what tells a building from a strip of road.
-const float kBuildingFootprint = 5.0f;
 const float kGrid = 0.5f;              // the grid a piece lands on when snapping
 bool g_cursorSet = false;
 std::string g_nodeError;
@@ -1061,7 +1050,7 @@ int RunEngine(nawah::Platform& platform) {
         if (dt > 0.1) dt = 0.1;
         if (dt < 0.0) dt = 0.0;
 
-        if (cameraPath.Empty() || g_freeCamera) {
+        if (cameraPath.Empty() || !nawah::CameraPathOwns(g_freeCamera)) {
             scene.Update(dt, platform.GetInput());
         } else {
             // A path owns the camera: the move is a function of time, not of the
@@ -1146,17 +1135,10 @@ int RunEngine(nawah::Platform& platform) {
             g_cameraPosition = g_walkPosition;
         }
 
-        bool haveRequest = !g_placeQueue.empty();
-        if (!haveRequest && g_haveRequest) { g_haveRequest = false; haveRequest = true; }
-        if (haveRequest) {
-            PlacementRequest request;
-            if (!g_placeQueue.empty()) {
-                request = g_placeQueue.front();
-                g_placeQueue.pop_front();
-            } else {
-                request = g_request;
-                g_request = PlacementRequest();
-            }
+        // Every click waiting is applied in this frame, not one of them: a queue
+        // drained one request per frame is a click that never lands on a slow
+        // machine, and the person watching has no way to tell it was dropped.
+        auto applyRequest = [&](const PlacementRequest& request) -> bool {
             if (request.action == 5) {
                 // A saved piece goes back exactly where it was: no cursor, no
                 // selection, no fitting, no building line. It is a fact, not a
@@ -1210,7 +1192,7 @@ int RunEngine(nawah::Platform& platform) {
                         // facing the road, not in the middle of the lane. The
                         // sides alternate, so two of them make a street.
                         if (NodeWorldBox(fitted, &low, &high) &&
-                            std::min(high.x - low.x, high.z - low.z) > kBuildingFootprint) {
+                            nawah::IsBuilding(high.x - low.x, high.z - low.z)) {
                             const float side = (g_buildingSide++ % 2 == 0) ? 1.0f : -1.0f;
                             fitted.placement.rotationYDegrees = side > 0.0f ? 90.0f : -90.0f;
                             RebuildNodeMatrix(fitted);
@@ -1237,14 +1219,12 @@ int RunEngine(nawah::Platform& platform) {
                     nawah::Vec3 low, high;
                     if (NodeWorldBox(g_nodes.back(), &low, &high)) {
                         const nawah::Vec3 size = high - low;
-                        const float along = std::fabs(g_cameraForward.z) >= std::fabs(g_cameraForward.x)
-                                          ? size.z : size.x;
-                        const float step = std::max(along, 0.5f);
-                        if (std::fabs(g_cameraForward.z) >= std::fabs(g_cameraForward.x)) {
-                            g_placeCursor.z += (g_cameraForward.z >= 0.0f ? step : -step);
-                        } else {
-                            g_placeCursor.x += (g_cameraForward.x >= 0.0f ? step : -step);
-                        }
+                        float stepX = 0.0f;
+                        float stepZ = 0.0f;
+                        nawah::CursorAdvance(g_cameraForward.x, g_cameraForward.z, size.x, size.z,
+                                             &stepX, &stepZ);
+                        g_placeCursor.x += stepX;
+                        g_placeCursor.z += stepZ;
                     }
                 } else {
                     g_placeError = placeError;
@@ -1275,6 +1255,15 @@ int RunEngine(nawah::Platform& platform) {
                 g_placeResult = 1;
             }
             g_appliedSerial = g_requestSerial;
+            return g_placeResult == 1;
+        };
+        if (!g_placeQueue.Empty()) {
+            nawah::ApplyAll(g_placeQueue, applyRequest);
+        } else if (g_haveRequest) {
+            g_haveRequest = false;
+            PlacementRequest single = g_request;
+            g_request = PlacementRequest();
+            applyRequest(single);
         }
 
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
@@ -1408,7 +1397,7 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     PlacementRequest request;
     request.action = 1;
     request.path = path;
-    g_placeQueue.push_back(request);
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -1522,7 +1511,7 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
     request.b = z;
     request.c = turn;
     request.d = scale > 0.0 ? scale : 1.0;
-    g_placeQueue.push_back(request);
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
