@@ -13,11 +13,16 @@ def stageNawahAssets = tasks.register("stageNawahAssets", Sync) {
     // "scenes/floor.glb"), so the APK carries that same tree from the root.
     from(rootProject.file("scenes")) {
         into "scenes"
-        include "*.nawah"
-        include "floor.glb"
-        include "lib/**"
-        include "city/**"
-        include "street/**"
+        // Everything a scene can name, not a hand-kept list of it. A scene file
+        // points at its textures and at the player's body by path, so an APK that
+        // staged only *.nawah and floor.glb died on launch with "Nawah stopped:
+        // 'scenes/floor-grid.png' is not in the APK". Only the big media
+        // libraries are kept out; they are not what the editor opens.
+        exclude "scan/**"
+        exclude "vehicles/**"
+        exclude "props/**"
+        exclude "packed/**"
+        exclude "facade/**"
     }
     // The car the piece bar places, and the building, which the catalogue names
     // as ../nawah-store/models/poly-farmhouse.glb from inside scenes/.
