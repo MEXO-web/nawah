@@ -105,6 +105,8 @@ std::string g_placeError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
+// Buildings alternate sides of the road: the first goes on +x, the next on -x.
+int g_buildingSide = 0;
 // How wide a model out of the catalogue is allowed to land. A street is 20 m
 // between kerbs; a piece wider than this is scaled to fit.
 constexpr float kCatalogueFit = 12.0f;
@@ -118,6 +120,12 @@ bool g_snapDrag = false;
 // the centre. A vehicle placed beside a road belongs against it, not in the
 // middle of the lane.
 const float kKerbLine = 2.75f;
+// From the kerb outwards: the pavement, then the line a building stands on.
+const float kPavementWidth = 3.85f;
+const float kBuildingSetback = 0.4f;
+// A footprint wider than this is a building rather than street furniture, so
+// it goes to the building line instead of standing where it was dropped.
+const float kBuildingFootprint = 3.0f;
 bool g_cursorSet = false;
 std::string g_nodeError;
 
@@ -1135,6 +1143,22 @@ int RunEngine(nawah::Platform& platform) {
                             const float widest = std::max(high.x - low.x, high.z - low.z);
                             if (widest > kCatalogueFit) {
                                 fitted.placement.scale = kCatalogueFit / widest;
+                                RebuildNodeMatrix(fitted);
+                            }
+                        }
+                        // Anything with a footprint wider than a doorway is a
+                        // building, and a building stands on the building line
+                        // facing the road, not in the middle of the lane. The
+                        // sides alternate, so two of them make a street.
+                        if (NodeWorldBox(fitted, &low, &high) &&
+                            std::max(high.x - low.x, high.z - low.z) > kBuildingFootprint) {
+                            const float side = (g_buildingSide++ % 2 == 0) ? 1.0f : -1.0f;
+                            fitted.placement.rotationYDegrees = side > 0.0f ? 90.0f : -90.0f;
+                            RebuildNodeMatrix(fitted);
+                            if (NodeWorldBox(fitted, &low, &high)) {
+                                const float inner = side > 0.0f ? low.x : high.x;
+                                const float line = side * (kKerbLine + kPavementWidth + kBuildingSetback);
+                                fitted.placement.position.x += line - inner;
                                 RebuildNodeMatrix(fitted);
                             }
                         }
