@@ -73,10 +73,12 @@ function send(method, params = {}) {
   return new Promise((resolve, reject) => {
     // A page compiling shaders has its main thread blocked, and a call that
     // waits for it waits forever. Give every call a ceiling: a slow page is not
-    // a failed test, it is a page that has not answered yet.
+    // a failed test, it is a page that has not answered yet. Ten seconds was
+    // short enough that the first run after a rebuild failed on a cold shader
+    // compile and passed on the second, which is a test that cries wolf.
     const timer = setTimeout(() => {
       if (pending.has(id)) { pending.delete(id); reject(new Error('the page did not answer')); }
-    }, 10000);
+    }, 30000);
     pending.set(id, {
       resolve: (value) => { clearTimeout(timer); resolve(value); },
       reject: (error) => { clearTimeout(timer); reject(error); },
@@ -85,7 +87,15 @@ function send(method, params = {}) {
   });
 }
 async function evaluate(expression) {
-  const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+  let result;
+  try {
+    result = await send('Runtime.evaluate', { expression, returnByValue: true });
+  } catch (error) {
+    // A read that timed out is retried once: reads do not change the page, so a
+    // second ask is safe, and the alternative is a green engine failing a test.
+    if (error.message !== 'the page did not answer') throw error;
+    result = await send('Runtime.evaluate', { expression, returnByValue: true });
+  }
   if (result.exceptionDetails) {
     throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   }
