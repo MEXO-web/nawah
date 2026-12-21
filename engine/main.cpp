@@ -291,6 +291,13 @@ Walker g_walker;
 // walker never collides with its own body.
 bool g_playerFollow = true;
 
+// The body is his to ask for. A block standing in every street he opens is not
+// the look he asked for, so a fresh load draws none of it and the button in the
+// bar is what puts it there.
+bool g_bodyVisible = false;
+
+nawah::Vec3 BodyTint() { return nawah::Vec3(1.0f, 0.52f, 0.12f); }
+
 bool NodeWorldBox(const SceneNode& node, nawah::Vec3* low, nawah::Vec3* high) {
     if (node.model == nullptr) return false;
     const nawah::Vec3 lo = node.model->BoundsMin();
@@ -817,6 +824,16 @@ int RunEngine(nawah::Platform& platform) {
     // the page put there, and those are what a project saves.
     g_sceneNodeCount = static_cast<int>(g_nodes.size());
 
+    // A fresh load shows no body. The node is in the scene, so it has to be told
+    // to draw nothing rather than be left to whatever look it was given.
+    g_bodyVisible = false;
+    {
+        const int bodyIndex = FindNode("player-body");
+        if (bodyIndex >= 0 && g_nodes[static_cast<size_t>(bodyIndex)].model != nullptr) {
+            g_nodes[static_cast<size_t>(bodyIndex)].model->SetLook(BodyTint(), 0.0f);
+        }
+    }
+
     // One block, once, at the end of the load: what is missing, where each file was
     // expected, and what to do about it. A list of paths with no next step is only
     // half a fix.
@@ -1109,7 +1126,13 @@ int RunEngine(nawah::Platform& platform) {
             if (bodyIndex >= 0) {
                 SceneNode& body = g_nodes[static_cast<size_t>(bodyIndex)];
                 body.matrix = nawah::Mat4::Translation(g_walker.feet);
-                if (body.model != nullptr) body.model->SetPlacement(body.matrix);
+                if (body.model != nullptr) {
+                    body.model->SetPlacement(body.matrix);
+                    // Opaque amber when he is walking, nothing at all when he is
+                    // not. Its scene mode stays ghost so the walker never
+                    // collides with the body it is standing in.
+                    body.model->SetLook(BodyTint(), g_bodyVisible ? 1.0f : 0.0f);
+                }
             }
         }
 
@@ -1824,6 +1847,48 @@ EMSCRIPTEN_KEEPALIVE double NawahWalkerX() { return static_cast<double>(g_walker
 EMSCRIPTEN_KEEPALIVE double NawahWalkerY() { return static_cast<double>(g_walker.feet.y); }
 EMSCRIPTEN_KEEPALIVE double NawahWalkerZ() { return static_cast<double>(g_walker.feet.z); }
 EMSCRIPTEN_KEEPALIVE int NawahWalkerGrounded() { return g_walker.grounded ? 1 : 0; }
+
+// Show or hide the body. Showing it for the first time puts the walker three
+// and a half metres ahead of the camera on the ground, so the body lands in
+// view in whatever street is open, and leaves the camera where it is: a camera
+// riding inside the body is a view you cannot see the body from.
+EMSCRIPTEN_KEEPALIVE int NawahWalkerShow(int on) {
+    if (FindNode("player-body") < 0) {
+        g_nodeError = "this scene has no node named 'player-body'";
+        return 0;
+    }
+    g_bodyVisible = on != 0;
+    if (g_bodyVisible) {
+        if (!g_walker.enabled) {
+            nawah::Vec3 forward = g_cameraForward;
+            forward.y = 0.0f;
+            const float length = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+            if (length > 0.001f) { forward.x /= length; forward.z /= length; }
+            else { forward = nawah::Vec3(0.0f, 0.0f, 1.0f); }
+            g_walker.enabled = true;
+            g_walker.feet = nawah::Vec3(g_cameraPosition.x + forward.x * 3.5f, 0.0f,
+                                        g_cameraPosition.z + forward.z * 3.5f);
+            g_walker.vy = 0.0f;
+            g_walker.grounded = false;
+            g_walker.accumulator = 0.0;
+            g_walker.driveX = 0.0f;
+            g_walker.driveZ = 0.0f;
+            g_playerFollow = false;
+            std::fprintf(stderr, "engine: walker shown at %.2f %.2f %.2f\n",
+                         static_cast<double>(g_walker.feet.x), static_cast<double>(g_walker.feet.y),
+                         static_cast<double>(g_walker.feet.z));
+        }
+    } else {
+        g_walker.driveX = 0.0f;
+        g_walker.driveZ = 0.0f;
+        std::fprintf(stderr, "engine: walker hidden at %.2f %.2f %.2f\n",
+                     static_cast<double>(g_walker.feet.x), static_cast<double>(g_walker.feet.y),
+                     static_cast<double>(g_walker.feet.z));
+    }
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahWalkerVisible() { return g_bodyVisible ? 1 : 0; }
 
 // How many placed instances a box overlaps, ghosts left out, and their names.
 EMSCRIPTEN_KEEPALIVE int NawahOverlapBox(double x0, double y0, double z0, double x1, double y1, double z1) {

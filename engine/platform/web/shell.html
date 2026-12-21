@@ -507,6 +507,9 @@
   var walkStop = 0;
 
   function pushMove(){
+    // While the body is on, the same keys walk it instead of flying the camera:
+    // one set of keys, one thing it moves.
+    if (window.__nawahWalkerOn) return;
     var f = 0, r = 0, u = 0;
     if (keys['w'] || keys['arrowup']) f += 1;
     if (keys['s'] || keys['arrowdown']) f -= 1;
@@ -713,6 +716,7 @@ Module.onAbort = function(what){
       <button class="abtn" data-mode="ghost" title="Walk straight through it">شفاف</button>
       <button class="abtn" data-mode="physical" title="يُعلَّم بلون خاص. السقوط والدفع لم يُبنيَا بعد">فيزيائي</button>
     </span>
+    <button class="abtn" id="walkerBtn" title="يُظهر الماشي: كتلة تمشي في الشارع. اضغط مرة أخرى لإخفائها">الماشي</button>
   </div>
 </div>
 <div id="storeOverlay" class="hidden">
@@ -1120,7 +1124,7 @@ Module.onAbort = function(what){
     var index = call('NawahSelected', ['number'], []);
     var mode = index > 0 ? String(call('NawahSelectedMode', ['string'], [])) : '';
     window.__nawahPaintMode = paintMode;
-  modeButtons.forEach(function (b) {
+    modeButtons.forEach(function (b) {
       b.classList.toggle('sel', !!mode && b.getAttribute('data-mode') === mode);
     });
   }
@@ -1139,6 +1143,58 @@ Module.onAbort = function(what){
       refresh();
       saveProject();
     });
+  });
+
+  // The walker's body. Hidden until he asks for it: pressing الماشي puts the
+  // block on the ground ahead of the camera, pressing it again takes it away.
+  // The pressed look is the same one the mode buttons use, so the bar says what
+  // is on without a word.
+  var walkerBtn = document.getElementById('walkerBtn');
+  var walkerOn = false;
+  var walkHeld = Object.create(null);
+  var WALK_SPEED = 2.4;   // metres per second
+  function walkCodeName(code) {
+    if (code === 'KeyW' || code === 'ArrowUp') return 'up';
+    if (code === 'KeyS' || code === 'ArrowDown') return 'down';
+    if (code === 'KeyA' || code === 'ArrowLeft') return 'left';
+    if (code === 'KeyD' || code === 'ArrowRight') return 'right';
+    return '';
+  }
+  function walkDrive() {
+    var x = 0, z = 0;
+    if (walkHeld.up) z += 1;
+    if (walkHeld.down) z -= 1;
+    if (walkHeld.right) x += 1;
+    if (walkHeld.left) x -= 1;
+    call('NawahWalkerDrive', ['number', 'number', 'number'], [x * WALK_SPEED, z * WALK_SPEED]);
+  }
+  function setWalker(on) {
+    var ok = call('NawahWalkerShow', ['number', 'number'], [on ? 1 : 0]);
+    if (!ok) {
+      label.textContent = 'تعذّر: ' + String(call('NawahLastNodeError', ['string'], []));
+      return;
+    }
+    walkerOn = !!on;
+    window.__nawahWalkerOn = walkerOn;
+    walkHeld = Object.create(null);
+    if (walkerBtn) walkerBtn.classList.toggle('sel', walkerOn);
+    walkDrive();
+  }
+  window.__nawahSetWalker = setWalker;
+  if (walkerBtn) walkerBtn.addEventListener('click', function () { setWalker(!walkerOn); });
+  window.addEventListener('keydown', function (e) {
+    if (!walkerOn) return;
+    var name = walkCodeName(e.code);
+    if (!name) return;
+    walkHeld[name] = true;
+    walkDrive();
+    e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) {
+    var name = walkCodeName(e.code);
+    if (!name) return;
+    walkHeld[name] = false;
+    walkDrive();
   });
 
   function refresh() {
