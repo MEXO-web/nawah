@@ -828,12 +828,17 @@ Module.onAbort = function(what){
       setTimeout(poll, 16);
     })();
   }
+  // Every click gets an id, and every retry of that click carries the same id:
+  // the engine takes an id once. Without it, a slow frame made the retry below
+  // land a second piece on top of the first.
+  var placeSerial = 0;
   function placeFromPage(path, then) {
     var before = call('NawahApplied', ['number'], []);
     var asked = 0;
+    var id = ++placeSerial;
     (function ask() {
       asked++;
-      try { Module.ccall('NawahPlaceInFront', 'number', ['string'], [path]); } catch (e) { /* busy: ask again */ }
+      try { Module.ccall('NawahPlaceInFrontId', 'number', ['string', 'number'], [path, id]); } catch (e) { /* busy: ask again */ }
       var waited = 0;
       (function poll() {
         if (call('NawahApplied', ['number'], []) !== before) { saveProject(); then(true, ''); return; }

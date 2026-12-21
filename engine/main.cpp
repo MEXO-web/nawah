@@ -1411,6 +1411,30 @@ EMSCRIPTEN_KEEPALIVE void NawahWalkStep(double meters) {
     g_walkPosition.z += g_cameraForward.z * static_cast<float>(meters);
 }
 
+// A click that arrives twice: the page asks again when a slow frame has not
+// applied the request yet, and both asks used to land - two roads in the same
+// spot. A request carries the click's own id, and an id already seen is a
+// repeat of a click that was already taken, not a second click.
+EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path);
+
+static int g_recentRequestIds[64] = {0};
+static int g_recentRequestNext = 0;
+
+static bool FirstSightOfRequest(int id) {
+    if (id == 0) return true;               // no id, no dedupe
+    for (int i = 0; i < 64; ++i) {
+        if (g_recentRequestIds[i] == id) return false;
+    }
+    g_recentRequestIds[g_recentRequestNext] = id;
+    g_recentRequestNext = (g_recentRequestNext + 1) % 64;
+    return true;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahPlaceInFrontId(const char* path, int id) {
+    if (!FirstSightOfRequest(id)) return 1;   // already taken: say yes, place nothing
+    return NawahPlaceInFront(path);
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     if (path == nullptr) { g_placeError = "no piece named"; return 0; }
     PlacementRequest request;
