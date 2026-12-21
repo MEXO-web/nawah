@@ -152,6 +152,25 @@ else()
     target_include_directories(nawah_editor_tests PRIVATE engine)
     add_test(NAME editor COMMAND nawah_editor_tests)
 
+    # The editor's command table and console are plain Java with no Android in
+    # them, so they are tested on the build machine too — but only where a JDK is
+    # there to compile them. Absent a JDK the suite is skipped, never silently
+    # green: the script exits non-zero if javac is missing.
+    find_package(Java COMPONENTS Development)
+    if(Java_FOUND)
+        get_filename_component(nawah_java_bin "${Java_JAVA_EXECUTABLE}" DIRECTORY)
+        get_filename_component(nawah_java_home "${nawah_java_bin}" DIRECTORY)
+        add_test(NAME commands
+                 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/java/run.sh)
+        set_tests_properties(commands PROPERTIES
+                             ENVIRONMENT "JAVA_HOME=${nawah_java_home}")
+    endif()
+
+    # Both editor suites read fixtures by relative path (tests/fixtures), so they
+    # run from the source tree, not from the build directory. Without this they
+    # report three false failures that have nothing to do with the code.
+    set_tests_properties(editor PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
     # Mesa on a bare machine ships versioned libraries without the -dev symlinks.
     find_library(EGL_LIBRARY NAMES EGL libEGL.so.1)
     find_library(GLES_LIBRARY NAMES GLESv2 libGLESv2.so.2)

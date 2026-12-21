@@ -75,6 +75,12 @@ public class EngineActivity extends NativeActivity {
     private LinearLayout hubColumn;
     private android.widget.PopupWindow hubWindow;
     private boolean hubShownOnce;
+    // Two settings the engine really honours: how far a nudge moves and how far a
+    // turn turns. They live in SharedPreferences, so a phone that is put down and
+    // picked up tomorrow still moves the way it was left.
+    private static final String PREFS = "nawah";
+    private float stepMeters = 0.5f;
+    private int turnDegrees = 45;
     // How many sheets (panels and dialogs) are open right now: the chrome stays off
     // while one is up, and comes back when the last one closes.
     private int sheetDepth;
@@ -99,6 +105,11 @@ public class EngineActivity extends NativeActivity {
         overlay.setFocusableInTouchMode(false);
         addContentView(overlay, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        android.content.SharedPreferences prefs =
+                getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE);
+        stepMeters = prefs.getFloat("stepMeters", 0.5f);
+        turnDegrees = prefs.getInt("turnDegrees", 45);
 
         buildPieceBar();
         buildTopRow();
@@ -189,12 +200,12 @@ public class EngineActivity extends NativeActivity {
         adjust.setGravity(Gravity.CENTER);
         adjust.setBackground(rounded(Color.argb(236, 248, 249, 250), 20));
         adjust.setPadding(dp(6), dp(3), dp(6), dp(3));
-        adjustButtons[0] = adjustButton(adjust, "▲", 0.0, -0.5, 0.0);
-        adjustButtons[1] = adjustButton(adjust, "▼", 0.0, 0.5, 0.0);
-        adjustButtons[2] = adjustButton(adjust, "◀", -0.5, 0.0, 0.0);
-        adjustButtons[3] = adjustButton(adjust, "▶", 0.5, 0.0, 0.0);
-        adjustButtons[4] = adjustButton(adjust, "↺", 0.0, 0.0, -45.0);
-        adjustButtons[5] = adjustButton(adjust, "↻", 0.0, 0.0, 45.0);
+        adjustButtons[0] = adjustButton(adjust, "▲", 0.0, -1.0, 0.0);
+        adjustButtons[1] = adjustButton(adjust, "▼", 0.0, 1.0, 0.0);
+        adjustButtons[2] = adjustButton(adjust, "◀", -1.0, 0.0, 0.0);
+        adjustButtons[3] = adjustButton(adjust, "▶", 1.0, 0.0, 0.0);
+        adjustButtons[4] = adjustButton(adjust, "↺", 0.0, 0.0, -1.0);
+        adjustButtons[5] = adjustButton(adjust, "↻", 0.0, 0.0, 1.0);
         adjustButtons[6] = chromeButton("محاذاة", 12f, new View.OnClickListener() {
             @Override public void onClick(View v) { snapSelected(); }
         });
@@ -224,12 +235,15 @@ public class EngineActivity extends NativeActivity {
                                 final double turn) {
         Button button = chromeButton(text, 13f, new View.OnClickListener() {
             @Override public void onClick(View v) {
+                // The direction is fixed on the button; the size is the setting,
+                // read at the moment of the press so a change takes effect without
+                // rebuilding the bar.
                 if (turn != 0.0) {
                     final int before = nativeApplied();
-                    act(before, nativeTurn(turn) != 0);
+                    act(before, nativeTurn(turn * turnDegrees) != 0);
                 } else {
                     final int before = nativeApplied();
-                    act(before, nativeNudge(dx, dz) != 0);
+                    act(before, nativeNudge(dx * stepMeters, dz * stepMeters) != 0);
                 }
             }
         });
@@ -247,6 +261,9 @@ public class EngineActivity extends NativeActivity {
         topRow.setBackground(rounded(Color.argb(238, 248, 249, 250), 18));
         topRow.setPadding(dp(5), dp(3), dp(5), dp(3));
 
+        topRow.addView(chromeButton("☰", 14f, new View.OnClickListener() {
+            @Override public void onClick(View v) { drawer(); }
+        }));
         topRow.addView(chromeButton("HUB", 12f, new View.OnClickListener() {
             @Override public void onClick(View v) { openHub(); }
         }));
@@ -526,6 +543,7 @@ public class EngineActivity extends NativeActivity {
     // applies it. Loading a piece means reading a file and uploading textures, so
     // the bar asks and then watches, instead of blocking the UI thread.
     private void place(int kind) {
+        Console.log("وضع: " + nativePieceKindLabel(kind));
         final String path = nativePieceKindPath(kind);
         final int before = nativeApplied();
         if (nativePlaceInFront(path) == 0) {
@@ -537,6 +555,7 @@ public class EngineActivity extends NativeActivity {
     }
 
     private void snapSelected() {
+        Console.log("محاذاة القطعة المحددة");
         final int before = nativeApplied();
         if (nativeSnapSelected() == 0) {
             refresh();
@@ -749,7 +768,7 @@ public class EngineActivity extends NativeActivity {
             }
         });
         actions.addView(save);
-        final AlertDialog[] holder = new AlertDialog[1];
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
         Button wipe = chromeButton("شارع فارغ", 13f, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 nativeClearPieces();
@@ -761,7 +780,277 @@ public class EngineActivity extends NativeActivity {
         actions.addView(wipe);
         box.addView(actions);
         box.addView(sheetNote("القطعة الحالية: " + nativeSelectionText()));
-        holder[0] = showSheet("إعدادات", box);
+
+        box.addView(sheetNote("خطوة التحريك"));
+        final Runnable reopen = new Runnable() {
+            @Override public void run() {
+                if (holder[0] != null) holder[0].dismiss();
+                settingsSheet();
+            }
+        };
+        box.addView(choiceRow("stepMeters", new String[]{"0.25", "0.5", "1"},
+                new float[]{0.25f, 0.5f, 1f}, stepMeters, reopen));
+
+        box.addView(sheetNote("زاوية الدوران"));
+        box.addView(choiceRow("turnDegrees", new String[]{"15", "45", "90"},
+                new float[]{15f, 45f, 90f}, turnDegrees, reopen));
+
+        // A full-height panel, not a dialog: the settings now carry the name, the
+        // two steppers and the current piece, and a dialog sized to its content
+        // clipped the last rows off an 800x480 screen.
+        holder[0] = showPanel("إعدادات", box);
+    }
+
+    // ---- the editor's screens -----------------------------------------------
+    //
+    // A phone has no room for a docked toolbar and four panels at once, so the
+    // shape is a drawer: one list of every command the editor has, grouped, and
+    // each row is either live or carries the sentence that says why it cannot
+    // run. The panels a desktop keeps open — the hierarchy, the inspector, the
+    // project browser, the console — are full-height sheets reached from that
+    // same list: one at a time, always the whole screen, never a blank one.
+
+    private Commands.State commandState() {
+        File[] files = streetsDir().listFiles();
+        int saved = 0;
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile() && file.getName().endsWith(".json")) ++saved;
+            }
+        }
+        return new Commands.State(nativeSelected() > 0, nativePieceCount(), saved,
+                nativeStreetName());
+    }
+
+    private void drawer() {
+        LinearLayout box = sheetBox();
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        Commands.State state = commandState();
+        String group = "";
+        for (Commands.Item item : Commands.all()) {
+            if (!item.group.equals(group)) {
+                group = item.group;
+                TextView head = new TextView(this);
+                head.setText(group);
+                head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                head.setTextColor(Color.rgb(120, 126, 134));
+                head.setPadding(0, dp(10), 0, dp(2));
+                box.addView(head);
+            }
+            box.addView(commandRow(item, Commands.reason(item.id, state), holder));
+        }
+        holder[0] = showPanel("القائمة", box);
+    }
+
+    // A live row is a button. A dead one is the same row, greyed, with the reason
+    // beside it: never a button that does nothing, never an absent one.
+    private View commandRow(final Commands.Item item, final String reason,
+                            final android.app.Dialog[] holder) {
+        // A dead row keeps its own label on its own line, with the reason under
+        // it. Side by side, a long reason squeezed the label off the row and left
+        // a line of explanation belonging to nothing.
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(10), dp(7), dp(10), dp(7));
+        row.setBackground(rounded(reason == null ? Color.rgb(238, 242, 244) : Color.rgb(246, 246, 247), 10));
+
+        TextView label = new TextView(this);
+        label.setText(item.label);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setTextColor(reason == null ? Color.rgb(28, 32, 38) : Color.rgb(150, 154, 160));
+        row.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        if (reason == null) {
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (holder[0] != null) holder[0].dismiss();
+                    runCommand(item.id);
+                }
+            });
+        } else {
+            TextView why = new TextView(this);
+            why.setText(reason);
+            why.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            why.setTextColor(Color.rgb(162, 122, 92));
+            why.setPadding(0, dp(2), 0, 0);
+            row.addView(why);
+        }
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(3), 0, dp(3));
+        row.setLayoutParams(params);
+        return row;
+    }
+
+    private void runCommand(String id) {
+        Console.log("أمر: " + id);
+        if ("new".equals(id)) { newStreet(); return; }
+        if ("open".equals(id)) { openSheet(); return; }
+        if ("save".equals(id)) { saveStreet(false); return; }
+        if ("rename".equals(id)) { nameSheet(); return; }
+        if ("store".equals(id)) { storeSheet(); return; }
+        if ("place".equals(id)) { kindsSheet(); return; }
+        if ("nudge".equals(id)) {
+            final int before = nativeApplied();
+            act(before, nativeNudge(0.0, -0.5) != 0);
+            return;
+        }
+        if ("turn".equals(id)) {
+            final int before = nativeApplied();
+            act(before, nativeTurn(45.0) != 0);
+            return;
+        }
+        if ("snap".equals(id)) { snapSelected(); return; }
+        if ("clear".equals(id)) {
+            nativeClearPieces();
+            refresh();
+            toast("أُفرغت الأرض");
+            return;
+        }
+        if ("hub".equals(id)) { openHub(); return; }
+        if ("hierarchy".equals(id)) { hierarchyPanel(); return; }
+        if ("inspector".equals(id)) { inspectorPanel(); return; }
+        if ("explorer".equals(id)) { explorerPanel(); return; }
+        if ("console".equals(id)) { consolePanel(); return; }
+        if ("settings".equals(id)) { settingsSheet(); return; }
+    }
+
+    private void kindsSheet() {
+        LinearLayout box = sheetBox();
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        int count = nativePieceKindCount();
+        for (int i = 0; i < count; ++i) {
+            final int kind = i;
+            Button button = sheetButton(nativePieceKindLabel(i));
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (holder[0] != null) holder[0].dismiss();
+                    place(kind);
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMargins(0, dp(3), 0, dp(3));
+            box.addView(button, params);
+        }
+        if (count == 0) box.addView(sheetNote("المحرك لا يعرض أي نوع قطعة."));
+        holder[0] = showPanel("ضع قطعة", box);
+    }
+
+    private void hierarchyPanel() {
+        LinearLayout box = sheetBox();
+        int count = nativePieceCount();
+        box.addView(sheetNote("الشارع: " + nativeStreetName() + " · " + count + " قطعة"));
+        for (int i = 0; i < count; ++i) {
+            String path = nativePiecePath(i);
+            String name = path == null ? "قطعة" : path.substring(path.lastIndexOf('/') + 1);
+            TextView row = new TextView(this);
+            row.setText("•  " + name);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            row.setTextColor(Color.rgb(40, 44, 50));
+            row.setPadding(dp(6), dp(5), dp(6), dp(5));
+            box.addView(row);
+        }
+        if (count == 0) box.addView(sheetNote("لا شيء على الأرض بعد."));
+        box.addView(sheetNote("الاختيار من هذه القائمة غير مدعوم بعد: المحرك يعرض القطع ولا يختارها بالرقم."));
+        showPanel("التسلسل", box);
+    }
+
+    private void inspectorPanel() {
+        LinearLayout box = sheetBox();
+        boolean has = nativeSelected() > 0;
+        box.addView(sheetNote("الشارع: " + nativeStreetName()));
+        box.addView(sheetNote("القطعة المحددة: " + nativeSelectionText()));
+        box.addView(sheetNote("على الأرض: " + nativePieceCount() + " قطعة"));
+        if (!has) {
+            box.addView(sheetNote("لا قطعة محددة، فالمحاذاة معطّلة حتى توضع واحدة."));
+        }
+        Button snap = sheetButton("محاذاة");
+        snap.setEnabled(has);
+        snap.setAlpha(has ? 1.0f : 0.4f);
+        snap.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { snapSelected(); }
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(4), 0, dp(4));
+        box.addView(snap, params);
+        showPanel("المفتش", box);
+    }
+
+    private void explorerPanel() {
+        LinearLayout box = sheetBox();
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        File[] files = streetsDir().listFiles();
+        int shown = 0;
+        if (files != null) {
+            java.util.Arrays.sort(files, new java.util.Comparator<File>() {
+                @Override public int compare(File a, File b) {
+                    return Long.compare(b.lastModified(), a.lastModified());
+                }
+            });
+            for (final File file : files) {
+                if (!file.isFile() || !file.getName().endsWith(".json")) continue;
+                ++shown;
+                String when = android.text.format.DateFormat
+                        .format("MM-dd HH:mm", file.lastModified()).toString();
+                Button row = sheetButton(readName(file) + " · " + readCount(file) + " قطعة · " + when);
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        openStreet(file);
+                    }
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                params.setMargins(0, dp(3), 0, dp(3));
+                box.addView(row, params);
+            }
+        }
+        if (shown == 0) {
+            box.addView(sheetNote("لا توجد شوارع محفوظة بعد. اضغط اسم الشارع في الأعلى، اكتب اسماً، ثم احفظ."));
+        }
+        holder[0] = showPanel("مستكشف الشوارع", box);
+    }
+
+    private void consolePanel() {
+        LinearLayout box = sheetBox();
+        final android.app.Dialog[] holder = new android.app.Dialog[1];
+        Button clear = sheetButton("امسح السجل");
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Console.clear();
+                if (holder[0] != null) holder[0].dismiss();
+                consolePanel();
+            }
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, dp(3), 0, dp(6));
+        box.addView(clear, params);
+
+        TextView text = new TextView(this);
+        java.util.List<String> lines = Console.lines();
+        StringBuilder all = new StringBuilder();
+        for (String line : lines) all.append(line).append('\n');
+        if (lines.isEmpty()) all.append("لا شيء بعد. كل أمر وكل وضع قطعة يظهر هنا.");
+        text.setText(all.toString());
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        text.setTypeface(android.graphics.Typeface.MONOSPACE);
+        text.setTextColor(Color.rgb(40, 44, 50));
+        text.setPadding(dp(6), dp(6), dp(6), dp(6));
+        // A log reads down the left edge whatever the language of a line: the
+        // stamp leads, then the line. Left to the locale, every Arabic line put
+        // its time on the far right and the column stopped being a column.
+        text.setTextDirection(View.TEXT_DIRECTION_LTR);
+        text.setGravity(Gravity.START | Gravity.TOP);
+        box.addView(text);
+        holder[0] = showPanel("الطرفية", box);
     }
 
     private void openHub() {
@@ -769,6 +1058,49 @@ public class EngineActivity extends NativeActivity {
     }
 
     // ---- sheets -------------------------------------------------------------
+
+    // A setting you can change and see change: the chosen value is the highlighted
+    // one, it is written to the preferences, and the bar reads it on the next press.
+    private LinearLayout choiceRow(final String key, String[] labels, final float[] values,
+                                   float current, final Runnable reopen) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < labels.length; ++i) {
+            final float value = values[i];
+            final String label = labels[i];
+            boolean chosen = Math.abs(current - value) < 0.001f;
+            Button button = sheetButton(label);
+            button.setTextColor(chosen ? Color.WHITE : Color.rgb(28, 32, 38));
+            button.setBackground(rounded(chosen ? Color.rgb(38, 122, 110) : Color.rgb(240, 243, 245), 12));
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    android.content.SharedPreferences prefs =
+                            getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE);
+                    android.content.SharedPreferences.Editor edit = prefs.edit();
+                    if ("stepMeters".equals(key)) {
+                        stepMeters = value;
+                        edit.putFloat(key, value);
+                    } else {
+                        turnDegrees = (int) value;
+                        edit.putInt(key, (int) value);
+                    }
+                    edit.apply();
+                    Console.log("إعداد: " + key + " = " + label);
+                    toast("صار الإعداد " + label);
+                    // Rebuilt at once, so the chosen value is the highlighted one
+                    // before the finger leaves the button: a setting that does not
+                    // show its own state is indistinguishable from a dead control.
+                    if (reopen != null) reopen.run();
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            params.setMargins(dp(3), dp(2), dp(3), dp(2));
+            row.addView(button, params);
+        }
+        return row;
+    }
 
     private LinearLayout sheetBox() {
         LinearLayout box = new LinearLayout(this);
@@ -920,6 +1252,7 @@ public class EngineActivity extends NativeActivity {
     }
 
     private void toast(String text) {
+        Console.log(text);
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
