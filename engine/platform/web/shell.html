@@ -580,6 +580,7 @@
     // Put back the pieces this browser last placed here. A project that forgets
     // everything on a reload is not a tool, it is a demo.
     setTimeout(function () {
+      if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
       if (window.__nawahRestoreProject) window.__nawahRestoreProject();
     }, 900);
     if (canvas.requestPointerLock) { /* a click on the canvas takes the mouse */ }
@@ -796,16 +797,6 @@ Module.onAbort = function(what){
 // nudge and turn the piece that landed last. The engine owns the position and
 // the snapping, the page only asks.
 (function () {
-  var PIECES = [
-    { label: 'طريق', path: 'scenes/city/road-20.glb' },
-    { label: 'رصيف', path: 'scenes/city/pavement-20.glb' },
-    { label: 'خط طريق', path: 'scenes/street/markings-centre-20.glb' },
-    { label: 'سيارة', path: 'Assets/Library/Models/Vehicles/CarKit/sedan.glb' },
-    // The grey slabs that used to stand in for a building are gone: a building
-    // comes from the catalogue, at a size that fits the street.
-    { label: 'مبنى', path: '../nawah-store/models/poly-farmhouse.glb' },
-    { label: 'عمود نور', path: 'scenes/street/lamp-american.glb' }
-  ];
   var bar = document.getElementById('placeBar');
   var list = document.getElementById('pieceList');
   var label = document.getElementById('selLabel');
@@ -1081,18 +1072,32 @@ Module.onAbort = function(what){
     label.textContent = 'محدد: ' + x.toFixed(1) + ' , ' + z.toFixed(1) + '  ' + Math.round(t) + '°' +
                         (Math.abs(s - 1) > 0.01 ? '  ×' + s.toFixed(2) : '');
   }
-  PIECES.forEach(function (piece) {
-    var b = document.createElement('button');
-    b.className = 'pbtn';
-    b.textContent = piece.label;
-    b.addEventListener('click', function () {
-      placeFromPage(piece.path, function (ok, err) {
-        if (!ok) { label.textContent = 'تعذّر: ' + (err || 'المحرك لم يستقبل الطلب'); return; }
-        refresh();
-      });
-    });
-    list.appendChild(b);
-  });
+  // The bar comes from the engine's own catalogue: the page and the phone read
+  // one list, so a piece added there appears on both and neither can drift. It
+  // is built when the scene opens, because the engine cannot answer before then.
+  var barBuilt = false;
+  function buildPieceBar() {
+    if (barBuilt || !list) return;
+    var count = call('NawahPieceKindCount', ['number'], []);
+    if (!count) return;
+    barBuilt = true;
+    for (var i = 0; i < count; i++) {
+      (function (kind) {
+        var b = document.createElement('button');
+        b.className = 'pbtn';
+        b.textContent = String(call('NawahPieceKindLabel', ['string'], [kind]));
+        b.addEventListener('click', function () {
+          var path = String(call('NawahPieceKindPath', ['string'], [kind]));
+          placeFromPage(path, function (ok, err) {
+            if (!ok) { label.textContent = 'تعذّر: ' + (err || 'المحرك لم يستقبل الطلب'); return; }
+            refresh();
+          });
+        });
+        list.appendChild(b);
+      })(i);
+    }
+  }
+  window.__nawahBuildPieceBar = buildPieceBar;
   document.querySelectorAll('[data-nudge]').forEach(function (b) {
     b.addEventListener('click', function () {
       var p = b.getAttribute('data-nudge').split(',');

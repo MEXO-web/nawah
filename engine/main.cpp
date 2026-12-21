@@ -1151,6 +1151,18 @@ int RunEngine(nawah::Platform& platform) {
                     node.placement.scale = static_cast<float>(request.d);
                     if (!request.mode.empty()) node.placement.mode = request.mode;
                     RebuildNodeMatrix(node);
+                    // A caller that asked for a fit rather than a size gets the
+                    // same fit a click gets, on the same rule.
+                    if (request.d <= 0.0 && request.path.find("nawah-store") != std::string::npos) {
+                        nawah::Vec3 low, high;
+                        if (NodeWorldBox(node, &low, &high)) {
+                            const float widest = std::max(high.x - low.x, high.z - low.z);
+                            if (widest > kCatalogueFit) {
+                                node.placement.scale = kCatalogueFit / widest;
+                                RebuildNodeMatrix(node);
+                            }
+                        }
+                    }
                     g_placeResult = 1;
                 } else {
                     g_placeError = placeError;
@@ -1360,9 +1372,16 @@ int main() {
 }
 #endif
 
-#if defined(__EMSCRIPTEN__)
-// The Hub reads the engine's state through these. They return plain numbers so
-// the page needs no bindings beyond what Emscripten already exports.
+// The engine's front door. The page calls these, and so does the phone: they
+// are plain C functions over the engine's own state, not a web surface. Only
+// the keep-alive attribute is a browser thing, so it is defined away elsewhere
+// rather than the whole block being compiled out.
+#if !defined(__EMSCRIPTEN__)
+#define EMSCRIPTEN_KEEPALIVE
+#endif
+
+// The page and the platform layer read the engine's state through these. They
+// return plain numbers and C strings so a caller needs no bindings.
 extern "C" {
 
 EMSCRIPTEN_KEEPALIVE int NawahReady() { return g_ready ? 1 : 0; }
@@ -1510,10 +1529,53 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
     request.a = x;
     request.b = z;
     request.c = turn;
-    request.d = scale > 0.0 ? scale : 1.0;
+    // Zero means fit it to the street: the catalogue is authored at whatever
+    // size its maker used - a farm house 25 m across - and a caller that only
+    // knows where the piece goes should not have to work that out first.
+    request.d = scale;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
+}
+
+// ---- the pieces a bar can offer -------------------------------------------
+// One list, in the engine, so the page and the phone cannot drift apart: a
+// piece added here appears on both. A path is relative to the app root; the
+// store house is served next to the web build, so the phone must provide that
+// file itself or point at its own.
+struct PieceKind {
+    const char* label;
+    const char* path;
+};
+static const PieceKind kPieceKinds[] = {
+    { "طريق", "scenes/city/road-20.glb" },
+    { "رصيف", "scenes/city/pavement-20.glb" },
+    { "خط طريق", "scenes/street/markings-centre-20.glb" },
+    { "سيارة", "Assets/Library/Models/Vehicles/CarKit/sedan.glb" },
+    { "مبنى", "../nawah-store/models/poly-farmhouse.glb" },
+    { "عمود نور", "scenes/street/lamp-american.glb" },
+};
+
+EMSCRIPTEN_KEEPALIVE int NawahPieceKindCount() {
+    return static_cast<int>(sizeof(kPieceKinds) / sizeof(kPieceKinds[0]));
+}
+
+EMSCRIPTEN_KEEPALIVE const char* NawahPieceKindLabel(int index) {
+    if (index < 0 || index >= NawahPieceKindCount()) return "";
+    return kPieceKinds[index].label;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* NawahPieceKindPath(int index) {
+    if (index < 0 || index >= NawahPieceKindCount()) return "";
+    return kPieceKinds[index].path;
+}
+
+// Place a piece from the bar by its number, at a spot the caller chose. It
+// queues exactly the request a click queues, so there is one way in.
+EMSCRIPTEN_KEEPALIVE int NawahPlaceKind(int kind, double x, double z, double yawDegrees,
+                                        double scale) {
+    if (kind < 0 || kind >= NawahPieceKindCount()) return 0;
+    return NawahPlaceAt(kPieceKinds[kind].path, x, z, yawDegrees, scale, "solid");
 }
 
 // Empty the pieces the page placed, leaving the scene file's own street alone.
@@ -1531,6 +1593,10 @@ EMSCRIPTEN_KEEPALIVE int NawahSnap() { return g_snapDrag ? 1 : 0; }
 // How many requests the frame loop has applied: the page waits for this to move
 // before it reads the position back, so it never reports a stale answer.
 EMSCRIPTEN_KEEPALIVE int NawahApplied() { return g_appliedSerial; }
+
+// 1 if the last request landed, 0 if it did not. A caller waits for
+// NawahApplied() to move, then asks this.
+EMSCRIPTEN_KEEPALIVE int NawahPlaceResult() { return g_placeResult; }
 
 EMSCRIPTEN_KEEPALIVE double NawahSelectedX() {
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0.0;
@@ -1556,6 +1622,9 @@ EMSCRIPTEN_KEEPALIVE void NawahSetPaused(int paused) { g_paused = paused != 0; }
 
 // Ask for one frame, read bottom-up RGBA at the given size. The page allocates
 // the buffer through NawahCaptureBuffer and reads HEAPU8 after NawahCaptureReady.
+// Capturing a frame to a buffer is the page's own need: it is the only caller
+// that asks for pixels back, and the buffer lives with the web platform.
+#if defined(__EMSCRIPTEN__)
 EMSCRIPTEN_KEEPALIVE unsigned char* NawahCaptureBuffer(int width, int height) {
     if (g_captureBuffer != nullptr) { std::free(g_captureBuffer); g_captureBuffer = nullptr; }
     g_captureWidth = width;
@@ -1570,6 +1639,7 @@ EMSCRIPTEN_KEEPALIVE void NawahCaptureRequest() {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahCaptureReady() { return g_captureReady ? 1 : 0; }
+#endif
 
 EMSCRIPTEN_KEEPALIVE const char* NawahSceneName() {
     return g_scene != nullptr ? g_scene->Name().c_str() : "";
@@ -1676,4 +1746,3 @@ EMSCRIPTEN_KEEPALIVE int NawahStats(double* out, int capacity) {
 }
 
 } // extern "C"
-#endif
