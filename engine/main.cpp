@@ -1844,6 +1844,69 @@ EMSCRIPTEN_KEEPALIVE int NawahCameraPosition() {
     return 1;
 }
 
+// The view's angles, in degrees, so a test can say what a drag did to the camera.
+EMSCRIPTEN_KEEPALIVE double* NawahCameraAngleBuffer() {
+    static double buffer[2] = {0.0, 0.0};
+    return buffer;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahCameraAngles() {
+    double* out = NawahCameraAngleBuffer();
+    if (g_scene == nullptr) return 0;
+    const nawah::Camera& camera = g_scene->GetCamera();
+    out[0] = static_cast<double>(camera.Yaw() * 57.29577951308232f);
+    out[1] = static_cast<double>(camera.Pitch() * 57.29577951308232f);
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE void NawahSetPitchLimits(double minDegrees, double maxDegrees) {
+    if (g_scene == nullptr) return;
+    g_scene->GetCamera().SetPitchLimits(static_cast<float>(minDegrees * 0.017453292519943295),
+                                        static_cast<float>(maxDegrees * 0.017453292519943295));
+}
+
+// What is under a point, without selecting it. NawahPickAt selects as a side
+// effect, which is right for a tap and wrong for a touch-down that only has to
+// decide whether this finger is on the piece or on the ground.
+EMSCRIPTEN_KEEPALIVE int NawahPickTest(double ndcX, double ndcY) {
+    const float tanHalf = std::tan(g_cameraFovY * 0.5f);
+    const nawah::Vec3 dir = nawah::Normalize(g_cameraForward
+        + g_cameraRight * static_cast<float>(ndcX * tanHalf * g_cameraAspect)
+        + g_cameraUp * static_cast<float>(ndcY * tanHalf));
+    const float origin[3] = {g_cameraPosition.x, g_cameraPosition.y, g_cameraPosition.z};
+    const float ray[3] = {dir.x, dir.y, dir.z};
+    int best = -1;
+    float bestT = 1.0e30f;
+    for (size_t i = 0; i < g_nodes.size(); ++i) {
+        nawah::Vec3 low, high;
+        if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
+        const float lo[3] = {low.x, low.y, low.z};
+        const float hi[3] = {high.x, high.y, high.z};
+        float near = 0.0f;
+        float far = 1.0e30f;
+        bool hit = true;
+        for (int axis = 0; axis < 3 && hit; ++axis) {
+            if (std::fabs(ray[axis]) < 1.0e-8f) {
+                if (origin[axis] < lo[axis] || origin[axis] > hi[axis]) hit = false;
+                continue;
+            }
+            const float inv = 1.0f / ray[axis];
+            float t0 = (lo[axis] - origin[axis]) * inv;
+            float t1 = (hi[axis] - origin[axis]) * inv;
+            if (t0 > t1) { const float swap = t0; t0 = t1; t1 = swap; }
+            if (t0 > near) near = t0;
+            if (t1 < far) far = t1;
+            if (near > far) hit = false;
+        }
+        if (!hit || far <= 0.0f) continue;
+        const float distance = near > 0.0f ? near : 0.0f;
+        if (distance < bestT) { bestT = distance; best = static_cast<int>(i); }
+    }
+    if (best < 0) return 0;
+    if (best < g_sceneNodeCount) return 0;
+    return best - g_sceneNodeCount + 1;
+}
+
 // A step of the person, not of a piece: forward along the view, right across it,
 // on the ground plane. This is what the four arrow chips do when nothing is
 // selected, and it is the only camera control the bar has.

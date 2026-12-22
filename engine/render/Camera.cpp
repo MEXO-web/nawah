@@ -25,8 +25,7 @@ void Camera::ApplyLook(float deltaXPixels, float deltaYPixels) {
     const float sensitivity = 0.0022f;   // radians per pixel: about 0.13 degrees
     yaw_ += deltaXPixels * sensitivity;
     pitch_ -= deltaYPixels * sensitivity;
-    const float limit = Radians(89.0f);
-    pitch_ = Clamp(pitch_, -limit, limit);
+    pitch_ = Clamp(pitch_, pitchMin_, pitchMax_);
 }
 
 Vec3 Camera::Forward() const {
