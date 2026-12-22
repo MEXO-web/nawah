@@ -57,7 +57,17 @@
     gap:6px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);
     background:linear-gradient(180deg,rgba(240,241,239,0),rgba(240,241,239,.92) 40%);pointer-events:none}
   #placeBar.hidden{display:none}
-  .plrow{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;pointer-events:auto}
+  /* The piece rows scroll sideways on a phone, and a row that is cut off at the
+     screen edge with no hint reads as broken: the chips were being sliced
+     mid-word with nothing to say the row continues. A fade at both ends says it
+     does, and hiding the scrollbar keeps it from looking like a desktop scroll
+     area. scroll-padding keeps the first and last chip clear of the edge. */
+  .plrow{display:flex;align-items:flex-start;gap:6px;overflow-x:auto;pointer-events:auto;
+    scroll-padding-inline:14px;padding-inline:2px;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+  .plrow::-webkit-scrollbar{display:none}
   .pbtn{flex:0 0 auto;padding:9px 12px;border-radius:10px;border:1px solid #d3d6d2;
     background:#ffffff;color:#20262c;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;
     box-shadow:0 1px 2px rgba(16,20,24,.10)}
