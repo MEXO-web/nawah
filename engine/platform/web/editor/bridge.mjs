@@ -177,6 +177,29 @@ export function createBridge(getModule) {
     },
     pieceParent(index) { return has('NawahPieceParent') ? num('NawahPieceParent', index) : -1; },
     recenter() { if (has('NawahInputRecenter')) num('NawahInputRecenter'); },
+    // ---- scene gestures ---------------------------------------------------
+    // Picking and dragging are the engine's own: NawahPickAt casts a ray from
+    // the camera through a normalised device point, NawahDragTo moves the
+    // selected piece to the ground under one. Both go through ccall, because a
+    // raw export call with a float argument is what gave "no piece named".
+    pickAt(ndcX, ndcY) { return has('NawahPickAt') ? num('NawahPickAt', ndcX, ndcY) : 0; },
+    dragTo(ndcX, ndcY) { return has('NawahDragTo') ? num('NawahDragTo', ndcX, ndcY) : 0; },
+    // Where the selection is on screen, in canvas pixels. The gesture layer
+    // keeps the grab offset from this, so a dragged piece does not jump its
+    // centre to the finger on the first move.
+    selectedScreen() {
+      if (!has('NawahSelectedScreenBuffer') || !has('NawahSelectedScreen')) return null;
+      const m = module();
+      if (!m || !m.HEAPF64) return null;
+      const ptr = num('NawahSelectedScreenBuffer');
+      if (!ptr) return null;
+      const count = num('NawahSelectedScreen', ptr, 3);
+      if (count < 3) return null;
+      const base = ptr >> 3;
+      return { x: m.HEAPF64[base], y: m.HEAPF64[base + 1], visible: m.HEAPF64[base + 2] > 0 };
+    },
+    inputLook(dx, dy) { if (has('NawahInputLook')) num('NawahInputLook', dx, dy); },
+    inputMove(forward, right, up, sprint) { if (has('NawahInputMove')) num('NawahInputMove', forward, right, up, sprint ? 1 : 0); },
 
     // ---- the project file ------------------------------------------------
     streetName() { return has('NawahStreetName') ? str('NawahStreetName') : ''; },

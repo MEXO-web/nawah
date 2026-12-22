@@ -13,6 +13,7 @@ import {
 } from './layout.mjs';
 import { createStore, KEYS, pickStorage } from './store.mjs';
 import { createBridge, waitForApply } from './bridge.mjs';
+import { attachSceneGestures } from './gestures.mjs';
 import { icon } from './icons.mjs';
 import {
   el, renderHierarchy, renderInspector, renderProject, renderConsole, renderProfiler,
@@ -1590,6 +1591,9 @@ export class EditorApp {
     this.toastHost = el('div', { class: 'toast-host' });
     this.root.append(this.splash, this.launcher, this.workspace, this.modalHost, this.toastHost);
     this.canvas = document.getElementById('canvas');
+    // The scene's touch model lives in one place: one finger on a piece moves
+    // it, one finger on the ground pans, two fingers pan and zoom.
+    this.gestures = attachSceneGestures(this);
 
     // The engine's own lines: stderr from the C++ arrives here, and so does a
     // page error. That is what makes the console panel show the engine talking

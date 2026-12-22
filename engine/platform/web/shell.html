@@ -126,7 +126,7 @@
   }
   #placeBar:not(.hidden) ~ #hud .panel, body.bar-on #hud .panel,
   body.bar-on #hud .hint{display:none}
-  #storeOverlay{position:fixed;inset:0;z-index:60;background:#05070a;display:flex;flex-direction:column}
+  #storeOverlay{position:fixed;inset:0;z-index:700;background:#05070a;display:flex;flex-direction:column}
   #storeOverlay.hidden{display:none}
   .storebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0a0e14}
   #storeClose{padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#111823;
@@ -604,11 +604,13 @@
   });
 
   canvas.addEventListener('mousedown', function(e){
+    if (window.__nawahEditorOwnsGestures) return;
     dragging = true; lastX = e.clientX; lastY = e.clientY;
     if (canvas.requestPointerLock) canvas.requestPointerLock();
   });
   window.addEventListener('mouseup', function(){ dragging = false; });
   window.addEventListener('mousemove', function(e){
+    if (window.__nawahEditorOwnsGestures) return;
     if (document.pointerLockElement === canvas) {
       pushLook(e.movementX || 0, e.movementY || 0);
       return;
@@ -620,6 +622,7 @@
 
   // Touch: one finger looks, two fingers drive.
   canvas.addEventListener('touchstart', function(e){
+    if (window.__nawahEditorOwnsGestures) return;
     if (e.touches.length === 1) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
     // Two fingers measure from where they land. Seeding this to zero made the
     // first move of a two-finger drag a full-throttle jump, because the delta
@@ -629,6 +632,7 @@
       : 0;
   }, {passive: true});
   canvas.addEventListener('touchmove', function(e){
+    if (window.__nawahEditorOwnsGestures) return;
     if (e.touches.length === 1) {
       var t = e.touches[0];
       pushLook(t.clientX - lastX, t.clientY - lastY);
