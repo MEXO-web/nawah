@@ -1315,9 +1315,11 @@ int RunEngine(nawah::Platform& platform) {
         double dt = now - previous;
         previous = now;
 
-        // A phone that was in the background can hand back a huge delta. Clamping
-        // keeps the camera from teleporting across the city on resume.
-        if (dt > 0.1) dt = 0.1;
+        // A phone that was in the background can hand back a huge delta. The clamp
+        // is 0.25 s, the same ceiling the walker's and the physics world's
+        // accumulators use, so a resume replays at most a quarter second and never
+        // teleports anything across the city.
+        if (dt > 0.25) dt = 0.25;
         if (dt < 0.0) dt = 0.0;
 
         if (cameraPath.Empty() || !nawah::CameraPathOwns(g_freeCamera)) {
