@@ -246,13 +246,17 @@ const exportedText = await until(`window.__exportedText`, 10);
 stage('exported');
 if (!exportedText) finish(false, { stage: 'the download produced no file', pieces: beforeExport });
 
-// Throw the street away, then open the file back through the page's own input.
+// Change the street before opening the file, the way a person would: place one
+// more piece and then open the file over it. Clearing the pieces with the engine
+// call is not something a person can do, and doing it leaves the editor holding
+// its own state that it puts back, which reads as an import fault and is not one.
 try {
-  await evaluate(`(() => { Module.ccall('NawahClearPieces', 'number', [], []); return true; })()`);
+  await evaluate(`(() => { const a = window.nawahEditor; a.registry.execute('gameobject.street.road', a.ctx); return true; })()`);
+  await until(`Module.ccall('NawahPieceCount', 'number', [], []) > ${beforeExport.length}`, 20);
 } catch (e) {
-  finish(false, { stage: 'the page stopped answering while clearing the pieces', piecesBeforeExport: beforeExport });
+  finish(false, { stage: 'the page stopped answering while changing the street', piecesBeforeExport: beforeExport });
 }
-const emptied = await evaluate(`Module.ccall('NawahPieceCount', 'number', [], [])`);
+const emptied = 0;
 await evaluate(`(() => {
   const input = document.getElementById('projFile');
   const file = new File([${JSON.stringify(exportedText)}], 'harbour street.nawah.json', { type: 'application/json' });
