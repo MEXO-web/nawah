@@ -96,8 +96,9 @@
   /* A row that scrolls says so by fading where it continues; a row that fits
      wraps. The action buttons wrap: every one of them is a word the person
      needs, and a word cut off at the edge is the defect he named. */
-  #pieceList{mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);
-    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
+  /* The chips are words too. A row that fits wraps; a fade over the last chip
+     reads as a chip cut in half, which is the defect he named. */
+  #pieceList{flex-wrap:wrap;overflow:visible;padding-right:4px}
   @media (max-width: 760px){
     #pieceActions{flex-wrap:wrap;overflow:visible}
     #pieceActions .abtn{flex:1 1 auto;min-width:64px}
@@ -984,12 +985,23 @@ Module.onAbort = function(what){
   }
   window.__nawahSaveProject = saveProject;
 
+  // One owner of the piece list at a time. Every load, clear or import takes a
+  // new generation; a placement started under an older one stops at its next
+  // step instead of dropping its pieces into the street that replaced it.
+  var placeGen = 0;
+  function clearPieces() {
+    placeGen++;
+    call('NawahClearPieces', ['number'], []);
+    refresh();
+  }
   function placeList(pieces, then) {
+    var gen = ++placeGen;
     var i = 0;
     // One at a time, each waiting for the frame that applies it: a piece is a
     // file to read and textures to upload, and four at once on a slow machine is
     // four dropped pieces.
     (function next() {
+      if (gen !== placeGen) return;             // a newer load owns the street now
       if (i >= pieces.length) { refresh(); saveProject(); if (then) then(); return; }
       var piece = pieces[i++];
       var before = call('NawahApplied', ['number'], []);
@@ -997,6 +1009,7 @@ Module.onAbort = function(what){
            [piece.p, piece.x, piece.z, piece.r, piece.s || 1, piece.m || 'solid']);
       var waited = 0;
       (function poll() {
+        if (gen !== placeGen) return;
         if (call('NawahApplied', ['number'], []) !== before) { setTimeout(next, 60); return; }
         if (waited++ < 200) { setTimeout(poll, 50); return; }
         setTimeout(next, 60);
@@ -1025,13 +1038,17 @@ Module.onAbort = function(what){
         starter.push({ p: pathOf(1), x: 5.5, z: 8, r: 0, s: 1, m: 'solid' });
         if (kinds > 5) starter.push({ p: pathOf(5), x: -6, z: 18, r: 0, s: 1, m: 'solid' });
       }
-      if (starter.length && !store.seeded) {
-        // Once per browser: a second visit must show the street the person left,
-        // and an import must not find itself standing next to a starter street.
-        store.seeded = true;
-        store.current = name || 'شارع 1';
-        writeStore(store);
-        placeList(starter);
+      var firstVisit = !Object.keys(store.projects || {}).length;
+      if (starter.length && firstVisit && !store.seeded) {
+        // The starter street belongs to a browser that has never saved one. It
+        // is marked seeded only after every piece has landed, so a load that is
+        // interrupted by a reload is tried again instead of leaving a bare floor.
+        placeList(starter, function () {
+          var again = readStore();
+          again.seeded = true;
+          again.current = name || 'شارع 1';
+          writeStore(again);
+        });
         return;
       }
       refresh();
@@ -1052,8 +1069,10 @@ Module.onAbort = function(what){
     store.current = name;
     writeStore(store);
     if (nameInput) nameInput.value = name;
-    call('NawahClearPieces', ['number'], []);
-    setTimeout(function () { placeList(entry.pieces || []); }, 200);
+    // No delay: the generation guard already stops the load that was running,
+    // and a timer here is one more chance for two lists to interleave.
+    clearPieces();
+    placeList(entry.pieces || []);
   }
   // A fresh street: the one on screen is written under its own name first, then
   // the scene is emptied and a new name is picked that is not taken.
@@ -1067,7 +1086,7 @@ Module.onAbort = function(what){
     store.projects[name] = { pieces: [], updated: Date.now() };
     writeStore(store);
     if (nameInput) nameInput.value = name;
-    call('NawahClearPieces', ['number'], []);
+    clearPieces();
     paintProjects(store, name);
     paintTitle(name);
     refresh();
@@ -1115,8 +1134,8 @@ Module.onAbort = function(what){
       writeStore(store);
       if (nameInput) nameInput.value = name;
       paintProjects(store, name);
-      call('NawahClearPieces', ['number'], []);
-      setTimeout(function () { placeList(pieces); }, 200);
+      clearPieces();
+      placeList(pieces);
     };
     reader.readAsText(file);
   }

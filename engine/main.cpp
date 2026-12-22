@@ -1374,7 +1374,7 @@ int RunEngine(nawah::Platform& platform) {
                     // correctly and is wrong the moment anything else moves.
                     const int inherits = g_nodes[static_cast<size_t>(index)].parent;
                     for (SceneNode& node : g_nodes) {
-                        if (node.parent == index) node.parent = inherits;
+                        if (node.parent == index) node.parent = (inherits > index) ? inherits - 1 : inherits;
                         else if (node.parent > index) node.parent -= 1;
                     }
                     g_nodes.erase(g_nodes.begin() + index);
