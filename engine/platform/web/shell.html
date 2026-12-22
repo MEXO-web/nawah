@@ -280,10 +280,10 @@
   <div class="top">
     <button class="back" id="backBtn">&#8592; HUB</button>
     <div class="name" id="hudName">المشهد</div>
-    <button class="back" id="hudNewBtn" title="New street">شارع جديد</button>
-    <button class="back" id="hudOpenBtn" title="Open a street file">فتح</button>
-    <button class="back" id="hudStoreBtn" title="Store">المتجر</button>
-    <button class="back" id="hudSettingsBtn" title="Settings">إعدادات</button>
+    <button class="back" id="hudNewBtn" title="شارع جديد">شارع جديد</button>
+    <button class="back" id="hudOpenBtn" title="فتح ملف شارع">فتح</button>
+    <button class="back" id="hudStoreBtn" title="المتجر">المتجر</button>
+    <button class="back" id="hudSettingsBtn" title="إعدادات">إعدادات</button>
     <div class="grow"></div>
     <div class="name" id="hudFps">-- FPS</div>
   </div>
@@ -353,7 +353,7 @@
     <button class="qbtn" id="recenterBtn"><div class="ic">&#8634;</div>إعادة التمركز</button>
     <button class="qbtn" id="statsBtn"><div class="ic">&#9636;</div>الأرقام</button>
     <button class="qbtn" id="reloadBtn"><div class="ic">&#8681;</div>إعادة التحميل</button>
-    <button class="qbtn" id="storeBtn" title="Store"><div class="ic">
+    <button class="qbtn" id="storeBtn" title="المتجر"><div class="ic">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
            stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
         <path d="M4 8h16l-1.2 12H5.2L4 8Z"/><path d="M8.5 8V6.2a3.5 3.5 0 0 1 7 0V8"/>
@@ -754,15 +754,15 @@ Module.onAbort = function(what){
 <div id="settingsPanel" class="hidden">
   <div class="settitle">المشروع</div>
   <div class="setrow">
-    <input id="projName" class="pname" placeholder="اسم الشارع" title="Project name">
+    <input id="projName" class="pname" placeholder="اسم الشارع" title="اسم المشروع">
   </div>
   <div class="setrow">
-    <select id="projList" class="plist" title="Projects saved in this browser"></select>
+    <select id="projList" class="plist" title="المشاريع المحفوظة في هذا المتصفح"></select>
   </div>
   <div class="setrow">
-    <button class="abtn" id="projExport" title="Download this street as a file">تنزيل</button>
-    <button class="abtn" id="projOpen" title="Open a street file">فتح ملف</button>
-    <button class="abtn" id="projNew" title="Start a new street">شارع جديد</button>
+    <button class="abtn" id="projExport" title="تنزيل هذا الشارع كملف">تنزيل</button>
+    <button class="abtn" id="projOpen" title="فتح ملف شارع">فتح ملف</button>
+    <button class="abtn" id="projNew" title="بدء شارع جديد">شارع جديد</button>
   </div>
   <input id="projFile" type="file" accept=".json,application/json" style="display:none">
 </div>
@@ -776,10 +776,10 @@ Module.onAbort = function(what){
     <button class="abtn" data-nudge="0.5,0" aria-label="حرّك القطعة يمين" title="حرّك القطعة يمين"><span class="glyph">&#9654;</span><span class="cap">يمين</span></button>
     <button class="abtn" data-turn="-45" aria-label="لف القطعة ٤٥ درجة لليسار" title="لف القطعة ٤٥ درجة لليسار"><span class="glyph">&#8630;</span><span class="cap">لف يسار</span></button>
     <button class="abtn" data-turn="45" aria-label="لف القطعة ٤٥ درجة لليمين" title="لف القطعة ٤٥ درجة لليمين"><span class="glyph">&#8631;</span><span class="cap">لف يمين</span></button>
-    <button class="abtn" id="snapBtn" title="Snap to the grid">محاذاة</button>
+    <button class="abtn" id="snapBtn" title="محاذاة إلى الشبكة">محاذاة</button>
     <span class="modes" id="modeBtns">
-      <button class="abtn" data-mode="solid" title="Blocks the walker">صلب</button>
-      <button class="abtn" data-mode="ghost" title="Walk straight through it">شفاف</button>
+      <button class="abtn" data-mode="solid" title="يمنع الماشي من المرور">صلب</button>
+      <button class="abtn" data-mode="ghost" title="يمرّ الماشي خلاله مباشرة">شفاف</button>
       <button class="abtn" data-mode="physical" title="يُعلَّم بلون خاص. السقوط والدفع لم يُبنيَا بعد">فيزيائي</button>
     </span>
     <button class="abtn" id="walkerBtn" title="يُظهر الماشي: كتلة تمشي في الشارع. اضغط مرة أخرى لإخفائها">الماشي</button>
@@ -797,7 +797,7 @@ Module.onAbort = function(what){
   </div>
   <div id="ourModels" class="ours"></div>
   <div id="storeCredit">موديلاتنا من Poly Pizza و Khronos glTF-Sample-Assets — رخصة CC BY</div>
-  <iframe id="storeFrame" title="Store" src="about:blank"></iframe>
+  <iframe id="storeFrame" title="المتجر" src="about:blank"></iframe>
 </div>
 <script>
 // Open the published store inside the app. The frame is loaded the first time

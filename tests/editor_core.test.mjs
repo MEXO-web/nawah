@@ -41,7 +41,11 @@ test('a disabled command explains itself in words', () => {
     if (state.enabled) continue;
     disabled += 1;
     assert.equal(typeof state.reason, 'string', `${command.id} is disabled without a reason`);
-    assert.ok(state.reason.length >= 18, `${command.id}'s reason is too short to be useful: "${state.reason}"`);
+    // A reason is useful when it is a phrase, not when it is a number of Latin
+    // characters: Arabic says the same thing in fewer glyphs, and a character
+    // count tuned on English fails a translation that is perfectly clear.
+    assert.ok((state.reason.match(/\S+/g) || []).length >= 3,
+      `${command.id}'s reason is too short to be useful: "${state.reason}"`);
     assert.ok(!/not available|n\/a|disabled/i.test(state.reason), `${command.id}'s reason is a shrug: "${state.reason}"`);
   }
   assert.ok(disabled > 10, `only ${disabled} commands are disabled; the unwired ones should say so`);
