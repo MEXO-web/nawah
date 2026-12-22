@@ -85,6 +85,13 @@ if(EMSCRIPTEN)
         -O2
         --shell-file=${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/web/shell.html
     )
+    # index.html is the shell with the module glued on, and it is produced by the
+    # link. Without this, editing shell.html changes nothing: the link does not
+    # know it is an input, index.html keeps its old bytes, and a publish ships the
+    # previous page while every module beside it is new.
+    set_property(TARGET nawah_web APPEND PROPERTY LINK_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/web/shell.html)
+
 
 elseif(ANDROID)
 

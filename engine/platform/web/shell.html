@@ -1,5 +1,9 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<!-- The page is Arabic. Declaring it English made browsers offer to translate
+     it, and a translator rewrote the Arabic piece names into other Arabic words
+     (مبنى became بن, عمود نور became درع نور). lang="ar" dir="rtl" is the fix:
+     no translation offer, and the layout runs right to left as it is written. -->
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -99,7 +103,7 @@
   /* The chips are words too. A row that fits wraps; a fade over the last chip
      reads as a chip cut in half, which is the defect he named. */
   #pieceList{flex-wrap:wrap;overflow:visible;padding-right:4px}
-  @media (max-width: 760px){
+  @media (max-width: 1024px){
     #pieceActions{flex-wrap:wrap;overflow:visible}
     #pieceActions .abtn{flex:1 1 auto;min-width:64px}
     /* The scene gets the screen. The action row is one scrolling row instead of
@@ -239,7 +243,7 @@
   /* Last word on the phone's bottom bar, after every other rule: the chips and
      the actions are one scrolling row each, so the bar is a thin strip and the
      scene keeps the screen. The scene is what he controls with his finger. */
-  @media (max-width: 760px){
+  @media (max-width: 1024px){
     body #pieceList{flex-wrap:nowrap !important;overflow-x:auto !important;padding-bottom:2px}
     body #pieceActions{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden;gap:4px}
     body #placeBar{padding:4px 8px calc(env(safe-area-inset-bottom) + 4px);gap:4px}
@@ -1500,7 +1504,9 @@ Module.onAbort = function(what){
     // The piece bar is the phone's piece picker. On a desk the editor's own
     // GameObject menu and Project panel place pieces, and the page's bar would
     // sit on top of the dock.
-    const phoneWidth = window.innerWidth <= 760;
+    // The whole phone range, not a band inside it: a phone in desktop mode
+    // reports about 980 px, and it is still a phone.
+    const phoneWidth = window.innerWidth <= 1024;
     if (bar && phoneWidth) bar.classList.remove('hidden');
     document.body.classList.toggle('bar-on', phoneWidth);
     // The chips are built inside openScene(), which the editor never runs: the
