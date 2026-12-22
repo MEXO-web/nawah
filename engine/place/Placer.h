@@ -22,6 +22,13 @@ struct PlacementRequest {
     // A fifth number, for the requests that carry more than four: setting a
     // piece's transform is index, x, z, turn and scale.
     double e = 0.0;
+    // Which street this placement was asked for, and which request it is. A
+    // clear between the ask and the frame that applies it makes the request
+    // stale: it belongs to a street that is gone, and applying it drops one of
+    // the new street's pieces into the old one's place. The id is how the page
+    // learns that this particular piece landed, rather than that something did.
+    int gen = 0;
+    int id = 0;
 };
 
 // Placements queue up: at a slow frame rate two clicks can arrive inside one

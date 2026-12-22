@@ -1002,19 +1002,48 @@ Module.onAbort = function(what){
     // four dropped pieces.
     (function next() {
       if (gen !== placeGen) return;             // a newer load owns the street now
-      if (i >= pieces.length) { refresh(); saveProject(); if (then) then(); return; }
+      if (i >= pieces.length) {
+        refresh();
+        saveProject();
+        // The editor keeps its own tree: it has to be told, or it shows the
+        // pieces that were there before the street landed.
+        if (window.nawahEditorApp && window.nawahEditorApp.refresh) window.nawahEditorApp.refresh();
+        if (then) then();
+        return;
+      }
       var piece = pieces[i++];
-      var before = call('NawahApplied', ['number'], []);
-      call('NawahPlaceAt', ['number', 'string', 'number', 'number', 'number', 'number', 'string'],
-           [piece.p, piece.x, piece.z, piece.r, piece.s || 1, piece.m || 'solid']);
+      // Wait for this piece, by its own id. The applied counter moves when any
+      // writer places anything - the starter street, a chip press - and a page
+      // that waits for the counter to move moves on before its own piece is in.
+      var pid = ++placeSerial;
+      call('NawahPlaceAtId', ['number', 'string', 'number', 'number', 'number', 'number', 'string', 'number'],
+           [piece.p, piece.x, piece.z, piece.r, piece.s || 1, piece.m || 'solid', pid]);
       var waited = 0;
       (function poll() {
         if (gen !== placeGen) return;
-        if (call('NawahApplied', ['number'], []) !== before) { setTimeout(next, 60); return; }
+        if (call('NawahAppliedId', ['number', 'number'], [pid])) { setTimeout(next, 40); return; }
         if (waited++ < 200) { setTimeout(poll, 50); return; }
         setTimeout(next, 60);
       })();
     })();
+  }
+
+  // A phone that opens on an empty floor with one line on it looks broken. The
+  // first street is a road, a second length of it, a pavement beside it and a
+  // lamp: something to move, and something to see it by. A new project gets the
+  // same street: "new" means a street to build on, not a bare floor.
+  function starterStreet() {
+    var starter = [];
+    var kinds = call('NawahPieceKindCount', ['number'], []);
+    if (!kinds) return starter;
+    var pathOf = function (i) { return call('NawahPieceKindPath', ['string', 'number'], [i]); };
+    if (kinds > 1) {
+      starter.push({ p: pathOf(0), x: 0, z: 8, r: 0, s: 1, m: 'solid' });
+      starter.push({ p: pathOf(0), x: 0, z: 28, r: 0, s: 1, m: 'solid' });
+      starter.push({ p: pathOf(1), x: 5.5, z: 8, r: 0, s: 1, m: 'solid' });
+      if (kinds > 5) starter.push({ p: pathOf(5), x: -6, z: 18, r: 0, s: 1, m: 'solid' });
+    }
+    return starter;
   }
 
   function restoreProject() {
@@ -1026,18 +1055,7 @@ Module.onAbort = function(what){
     paintTitle(name);
     var pieces = (entry && entry.pieces) || [];
     if (!pieces.length) {
-      // A phone that opens on an empty floor with one line on it looks broken.
-      // The first street is a road, a second length of it, a pavement beside it
-      // and a lamp: something to move, and something to see it by.
-      var starter = [];
-      var kinds = call('NawahPieceKindCount', ['number'], []);
-      var pathOf = function (i) { return call('NawahPieceKindPath', ['string', 'number'], [i]); };
-      if (kinds > 1) {
-        starter.push({ p: pathOf(0), x: 0, z: 8, r: 0, s: 1, m: 'solid' });
-        starter.push({ p: pathOf(0), x: 0, z: 28, r: 0, s: 1, m: 'solid' });
-        starter.push({ p: pathOf(1), x: 5.5, z: 8, r: 0, s: 1, m: 'solid' });
-        if (kinds > 5) starter.push({ p: pathOf(5), x: -6, z: 18, r: 0, s: 1, m: 'solid' });
-      }
+      var starter = starterStreet();
       var firstVisit = !Object.keys(store.projects || {}).length;
       if (starter.length && firstVisit && !store.seeded) {
         // The starter street belongs to a browser that has never saved one. It
@@ -1089,7 +1107,9 @@ Module.onAbort = function(what){
     clearPieces();
     paintProjects(store, name);
     paintTitle(name);
-    refresh();
+    // A new street is a street: the starter pieces go down and are saved under
+    // its name, so opening it again shows the same street.
+    placeList(starterStreet());
   }
   // A street as a file: the same JSON the browser keeps, downloaded with the
   // project's name on it. Nothing about it is tied to this browser, so the same
@@ -1153,6 +1173,13 @@ Module.onAbort = function(what){
   if (hudSettings && settingsPanel) hudSettings.addEventListener('click', function () {
     settingsPanel.classList.toggle('hidden');
   });
+  // The editor's project panel asks the page for these: one exporter, one file
+  // picker, so a street saved from either place is the same street.
+  window.__nawahExport = exportProject;
+  window.__nawahOpenFile = function () {
+    var input = document.getElementById('projFile');
+    if (input) input.click();
+  };
   var exportBtn = document.getElementById('projExport');
   if (exportBtn) exportBtn.addEventListener('click', exportProject);
   var openBtn2 = document.getElementById('projOpen');
@@ -1169,6 +1196,11 @@ Module.onAbort = function(what){
   if (newBtn) newBtn.addEventListener('click', newProject);
   if (nameInput) nameInput.addEventListener('change', function () { saveProject(); });
   var selMark = document.getElementById('selMark');
+  // The mark belongs to the page, not to the phone's piece bar: a piece is
+  // selected in the editor too, and a mark inside a hidden bar marks nothing.
+  if (selMark && selMark.parentNode && selMark.parentNode.id === 'placeBar') {
+    document.body.appendChild(selMark);
+  }
   var screen = null;
   function placeMarker(on) {
     if (!selMark) return;

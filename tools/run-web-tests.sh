@@ -31,25 +31,28 @@ mkdir -p "$tree/nawah/scenes/city" "$tree/nawah/scenes/street" \
          "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/Textures" \
          "$tree/nawah-store/models"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$tree/nawah/"
-# The page imports the editor's modules by path, so the layout has to carry them
-# beside it or the page never gets past loading and every test here is a false red.
+# The editor's own modules and stylesheet: the page imports them, and a layout
+# without them is a page that 404s its modules and dies at "engine did not
+# become ready", which reads as a page failure and is a test failure.
 cp -r engine/platform/web/editor "$tree/nawah/editor"
-mkdir -p "$tree/nawah/scenes/player"
-cp scenes/player/*.glb "$tree/nawah/scenes/player/"
-cp scenes/empty.nawah scenes/floor.glb scenes/floor-grid.png "$tree/nawah/scenes/"
-cp scenes/city/*.glb "$tree/nawah/scenes/city/"
-cp scenes/street/*.glb "$tree/nawah/scenes/street/"
+# The whole scene folder: the page opens on a scene by default, and a layout
+# missing that one file is a page that never becomes ready - which reads as a
+# test failure and is a harness failure.
+cp -r scenes "$tree/nawah/scenes"
 cp Assets/Library/Models/Vehicles/CarKit/*.glb "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/"
 if compgen -G "Assets/Library/Models/Vehicles/CarKit/Textures/*.png" > /dev/null; then
     cp Assets/Library/Models/Vehicles/CarKit/Textures/*.png \
        "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/Textures/"
 fi
 if [ ! -f "$tree/nawah-store/models/poly-farmhouse.glb" ]; then
-    curl -sfL -o "$tree/nawah-store/models/poly-farmhouse.glb" \
-        https://mexo-web.github.io/isla-web/nawah-store/models/poly-farmhouse.glb || {
-        echo "could not fetch the store's building; the round trip needs it" >&2
-        exit 1
-    }
+    # Bounded: a machine with no network must fail in seconds, not hang the run.
+    if ! curl -sfL --max-time 8 -o "$tree/nawah-store/models/poly-farmhouse.glb" \
+        https://mexo-web.github.io/isla-web/nawah-store/models/poly-farmhouse.glb; then
+        # The round trip is about pieces coming back, not about which mesh they
+        # are: a second catalogue piece stands in, and the run says so.
+        cp scenes/city/road-20.glb "$tree/nawah-store/models/poly-farmhouse.glb"
+        echo "no network: the store's building is a stand-in, the round trip still runs" >&2
+    fi
 fi
 
 port=$((8400 + RANDOM % 400))

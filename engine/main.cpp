@@ -118,6 +118,27 @@ std::string g_streetError;
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
+
+// The street a saved piece belongs to. A clear starts a new one, so a placement
+// still in the queue from before the clear is dropped instead of landing in the
+// street that replaced it.
+static int g_streetGen = 0;
+// The ids of the placements that have been applied, newest last. The page waits
+// for its own id, not for the applied counter, because another writer - the
+// starter street, a second tab's load - moves that counter too.
+static const int kAppliedIds = 64;
+static int g_appliedIds[kAppliedIds] = {0};
+static int g_appliedNext = 0;
+static void MarkApplied(int id) {
+    if (id == 0) return;
+    g_appliedIds[g_appliedNext] = id;
+    g_appliedNext = (g_appliedNext + 1) % kAppliedIds;
+}
+static bool WasApplied(int id) {
+    if (id == 0) return false;
+    for (int i = 0; i < kAppliedIds; ++i) if (g_appliedIds[i] == id) return true;
+    return false;
+}
 // Buildings alternate sides of the road: the first goes on +x, the next on -x.
 int g_buildingSide = 0;
 // The scene's camera path is a showcase: it owns the camera and walks it on its
@@ -1212,6 +1233,9 @@ int RunEngine(nawah::Platform& platform) {
         // machine, and the person watching has no way to tell it was dropped.
         auto applyRequest = [&](const PlacementRequest& request) -> bool {
             if (request.action == 5) {
+                // A piece asked for by a street that has since been cleared
+                // belongs to that street, not this one: drop it and say so.
+                if (request.gen != g_streetGen) { g_placeResult = 0; return false; }
                 // A saved piece goes back exactly where it was: no cursor, no
                 // selection, no fitting, no building line. It is a fact, not a
                 // new click.
@@ -1237,6 +1261,7 @@ int RunEngine(nawah::Platform& platform) {
                         }
                     }
                     g_placeResult = 1;
+                    MarkApplied(request.id);
                 } else {
                     g_placeError = placeError;
                     g_placeResult = 0;
@@ -1596,6 +1621,7 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path);
 
 static nawah::RequestIds g_requestIds;
 
+
 EMSCRIPTEN_KEEPALIVE int NawahPlaceInFrontId(const char* path, int id) {
     if (!g_requestIds.FirstSight(id)) return 1;   // already taken: say yes, place nothing
     return NawahPlaceInFront(path);
@@ -1728,10 +1754,33 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
     // size its maker used - a farm house 25 m across - and a caller that only
     // knows where the piece goes should not have to work that out first.
     request.d = scale;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
+
+// The same placement, carrying an id so the caller can wait for this piece and
+// not for "something happened".
+EMSCRIPTEN_KEEPALIVE int NawahPlaceAtId(const char* path, double x, double z, double turn,
+                                        double scale, const char* mode, int id) {
+    if (path == nullptr || path[0] == '\0') return 0;
+    PlacementRequest request;
+    request.action = 5;
+    request.path = path;
+    request.mode = (mode != nullptr) ? mode : "";
+    request.a = x;
+    request.b = z;
+    request.c = turn;
+    request.d = scale;
+    request.gen = g_streetGen;
+    request.id = id;
+    g_placeQueue.Push(request);
+    ++g_requestSerial;
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahAppliedId(int id) { return WasApplied(id) ? 1 : 0; }
 
 // ---- the pieces a bar can offer -------------------------------------------
 // The list itself lives in engine/place/PieceCatalogue.cpp: one list, in the
@@ -1758,6 +1807,11 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceKind(int kind, double x, double z, double yaw
 
 // Empty the pieces the page placed, leaving the scene file's own street alone.
 EMSCRIPTEN_KEEPALIVE void NawahClearPieces() {
+    // A new street: whatever was queued for the old one is stale from here on,
+    // and the ids that were applied no longer mean anything.
+    ++g_streetGen;
+    for (int i = 0; i < kAppliedIds; ++i) g_appliedIds[i] = 0;
+    g_appliedNext = 0;
     if (g_sceneNodeCount <= 0 || static_cast<size_t>(g_sceneNodeCount) >= g_nodes.size()) return;
     g_nodes.resize(static_cast<size_t>(g_sceneNodeCount));
     g_models.resize(g_nodes.size());
