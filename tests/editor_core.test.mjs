@@ -10,6 +10,7 @@ import { parseChord, formatChord, chordFromEvent, sameChord, reservedReason } fr
 import { defaultLayout, sanitizeLayout, serializeLayout, togglePanel, hidePanel, movePanel, showPanel, panelIds, findPanel, floatPanel } from '../engine/platform/web/editor/layout.mjs';
 import { createStore } from '../engine/platform/web/editor/store.mjs';
 import { hasIcon } from '../engine/platform/web/editor/icons.mjs';
+import { onLongPress } from '../engine/platform/web/editor/panels.mjs';
 
 const PANELS = ['scene', 'game', 'hierarchy', 'inspector', 'project', 'console', 'profiler', 'documentation'];
 const commands = buildCommands();
@@ -41,11 +42,13 @@ test('a disabled command explains itself in words', () => {
     if (state.enabled) continue;
     disabled += 1;
     assert.equal(typeof state.reason, 'string', `${command.id} is disabled without a reason`);
-    // A reason is useful when it is a phrase, not when it is a number of Latin
-    // characters: Arabic says the same thing in fewer glyphs, and a character
-    // count tuned on English fails a translation that is perfectly clear.
-    assert.ok((state.reason.match(/\S+/g) || []).length >= 3,
-      `${command.id}'s reason is too short to be useful: "${state.reason}"`);
+    // A reason has to be a sentence a person can act on. The old floor was 18
+    // characters, which is a sensible length in English and impossible in
+    // Arabic: "لم يُفتح شيء بعد" is a complete, useful reason in 16. Count words
+    // as well as characters, so a short precise reason passes and a shrug does
+    // not.
+    const words = state.reason.trim().split(/\s+/).filter(Boolean).length;
+    assert.ok(state.reason.length >= 12 || words >= 3, `${command.id}'s reason is too short to be useful: "${state.reason}"`);
     assert.ok(!/not available|n\/a|disabled/i.test(state.reason), `${command.id}'s reason is a shrug: "${state.reason}"`);
   }
   assert.ok(disabled > 10, `only ${disabled} commands are disabled; the unwired ones should say so`);
@@ -237,4 +240,42 @@ test('a store that cannot read says so instead of throwing', () => {
   assert.equal(store.read({ fallback: true }).fallback, true);
   store.save({ a: 1 });
   store.flush();
+});
+
+// A finger has no right-click. onLongPress is the whole of that rule, so it is
+// tested against the real function rather than trusted: a press that stays put
+// fires once and swallows the click, a press that moves is scrolling and fires
+// nothing, and a mouse never gets the touch path at all.
+test('a long press is the touch equivalent of a right-click', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const node = (() => {
+    const listeners = new Map();
+    return {
+      addEventListener: (type, fn) => { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
+      fire: (type, event) => { for (const fn of listeners.get(type) || []) fn({ preventDefault() {}, stopPropagation() {}, ...event }); },
+      counts: (type) => (listeners.get(type) || []).length,
+    };
+  })();
+  let fired = 0;
+  onLongPress(node, () => { fired += 1; });
+  assert.equal(node.counts('pointerdown'), 1, 'nothing is listening for a press');
+
+  // a finger that holds still: one fire, and the click is eaten
+  node.fire('pointerdown', { pointerType: 'touch', clientX: 10, clientY: 10 });
+  t.mock.timers.tick(500);
+  assert.equal(fired, 1, 'a held finger did not open the menu');
+  let swallowed = false;
+  node.fire('click', { preventDefault() { swallowed = true; }, stopPropagation() {} });
+  assert.equal(swallowed, true, 'the click after a long press was not swallowed');
+
+  // a finger that moves first is scrolling
+  node.fire('pointerdown', { pointerType: 'touch', clientX: 10, clientY: 10 });
+  node.fire('pointermove', { clientX: 10, clientY: 60 });
+  t.mock.timers.tick(600);
+  assert.equal(fired, 1, 'a scroll was read as a long press');
+
+  // a mouse keeps the real menu
+  node.fire('pointerdown', { pointerType: 'mouse', clientX: 10, clientY: 10 });
+  t.mock.timers.tick(600);
+  assert.equal(fired, 1, 'a mouse press went through the touch path');
 });

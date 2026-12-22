@@ -917,6 +917,9 @@ Module.onAbort = function(what){
   (function publishBarHeight() {
     var sync = function () {
       var h = (!bar || bar.classList.contains('hidden')) ? 0 : bar.getBoundingClientRect().height;
+      // The layout agent's panel spec reads --nawah-bottom-chrome; keep the
+      // older name too so neither copy has to know about the other.
+      document.documentElement.style.setProperty('--nawah-bottom-chrome', h.toFixed(0) + 'px');
       document.documentElement.style.setProperty('--nawah-placebar', h.toFixed(0) + 'px');
     };
     if (window.ResizeObserver && bar) new ResizeObserver(sync).observe(bar);
