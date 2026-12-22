@@ -2195,6 +2195,26 @@ EMSCRIPTEN_KEEPALIVE double* NawahSelectedScreenBuffer() {
     return buffer;
 }
 
+// Where a screen point meets the ground. The gesture layer drags a piece by the
+// difference between two of these, so the piece keeps the offset it was grabbed
+// with instead of jumping to the finger. Returns 0 when the ray goes level or up
+// and never reaches the ground.
+EMSCRIPTEN_KEEPALIVE double* NawahGroundPointBuffer() {
+    static double buffer[3] = {0.0, 0.0, 0.0};
+    return buffer;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahGroundAt(double ndcX, double ndcY) {
+    double* out = NawahGroundPointBuffer();
+    if (g_scene == nullptr) return 0;
+    nawah::Vec3 hit;
+    if (!RayToGround(ndcX, ndcY, &hit)) return 0;
+    out[0] = static_cast<double>(hit.x);
+    out[1] = static_cast<double>(hit.y);
+    out[2] = static_cast<double>(hit.z);
+    return 1;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahSelectedScreen() {
     double* out = NawahSelectedScreenBuffer();
     if (g_scene == nullptr) return 0;

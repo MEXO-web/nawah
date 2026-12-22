@@ -42,6 +42,9 @@ export function attachSceneGestures(app) {
   let moved = false;
   let pinch = null;            // {distance, cx, cy}
   let walkStop = 0;
+  // A drag moves the piece by the difference between two ground points, so the
+  // piece keeps its offset from the finger. Recorded once, when the drag starts.
+  let drag = null;             // {g0, x0, z0, turn, scale, index}
 
   // ---- the debug readout, only with ?debug=gestures ------------------------
   // A phone that says "still wrong" is the only tester we have, and guessing
@@ -109,9 +112,17 @@ export function attachSceneGestures(app) {
         mode = 'piece';
         const at = selectedCssPoint();
         grab = at ? { dx: at.x - event.clientX, dy: at.y - event.clientY } : { dx: 0, dy: 0 };
+        const b = bridge();
+        const g0 = b.groundAt ? b.groundAt(ndc(event.clientX, event.clientY).x,
+                                           ndc(event.clientX, event.clientY).y) : null;
+        const piece = b.piece ? b.piece(sel) : null;
+        drag = (g0 && piece)
+          ? { g0, x0: Number(piece.x), z0: Number(piece.z), turn: Number(piece.turn), scale: Number(piece.scale), index: sel }
+          : null;
       } else {
         mode = 'idle';
         grab = null;
+        drag = null;
       }
       debug('down ' + mode);
     } else if (fingers.size === 2) {
@@ -151,12 +162,18 @@ export function attachSceneGestures(app) {
       return;
     }
 
-    if (mode === 'piece' && moved) {
-      // No pick: the piece is the one that was already selected, moved to the
-      // ground under the finger, with the offset it was grabbed with.
-      const p = ndc(event.clientX + (grab ? grab.dx : 0), event.clientY + (grab ? grab.dy : 0));
-      bridge().dragTo(p.x, p.y);
-      debug('drag piece');
+    if (mode === 'piece' && moved && drag) {
+      // No pick, and no jumping to the finger: the piece moves by how far the
+      // ground point under the finger has travelled since the drag started.
+      const b = bridge();
+      const p = ndc(event.clientX, event.clientY);
+      const g1 = b.groundAt ? b.groundAt(p.x, p.y) : null;
+      if (g1) {
+        const x = drag.x0 + (g1.x - drag.g0.x);
+        const z = drag.z0 + (g1.z - drag.g0.z);
+        if (b.setTransform) b.setTransform(drag.index, x, z, drag.turn, drag.scale);
+        debug('drag ' + (g1.x - drag.g0.x).toFixed(2) + ',' + (g1.z - drag.g0.z).toFixed(2));
+      }
       if (app.refresh) app.refresh();
       event.preventDefault();
       return;
@@ -180,7 +197,7 @@ export function attachSceneGestures(app) {
         debug('tap');
         syncSelection();
       }
-      mode = null; start = null; grab = null; moved = false; pinch = null;
+      mode = null; start = null; grab = null; moved = false; pinch = null; drag = null;
       clearWalk();
       debug('up');
     } else if (fingers.size === 1) {
