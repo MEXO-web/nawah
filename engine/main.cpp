@@ -2126,6 +2126,30 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
 // Hang piece `index` from piece `parentIndex`, or from the scene root when
 // parentIndex is negative. Refused when it would make a cycle; NawahPlaceResult
 // says so and NawahPlaceError says why.
+// The mode of a placed piece, by index. The name-keyed call above only finds a
+// node whose name is exactly the path it was given, which stops being true as
+// soon as two instances of the same model are on the ground - and a piece added
+// from the shop is placed by path, never by name. A piece is addressed by its
+// index everywhere else, so it is addressed by its index here too.
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    const std::string wanted = (mode != nullptr) ? std::string(mode) : std::string();
+    if (!IsModeWord(wanted)) {
+        std::fprintf(stderr, "engine: setPieceMode: '%s' is not solid, ghost or physical\n", wanted.c_str());
+        g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
+        return 0;
+    }
+    SceneNode& node = g_nodes[static_cast<size_t>(real)];
+    node.placement.mode = wanted;
+    ApplyNodeLook(node);
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    std::fprintf(stderr, "engine: piece %d is now %s\n", index, wanted.c_str());
+    g_nodeError.clear();
+    return 1;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
     if (index < 0 || index >= NawahPieceCount()) return 0;
     int real = -1;
