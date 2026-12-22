@@ -1489,10 +1489,16 @@ Module.onAbort = function(what){
   // The hub and the HUD belong to the old page; the piece bar does not: it is
   // the piece picker, and on a phone it stays under the thumb. The engine is
   // already on screen behind the editor, so the hub goes, the bar stays.
-  for (const id of ['hub', 'hud', 'settingsPanel', 'storeOverlay']) {
+  // The hub and the HUD are the old page and go. The store overlay does NOT:
+  // it is a destination the editor opens, and an inline display:none here beat
+  // every CSS rule the store had, so opening it set classList 'hidden' off and
+  // the box still measured 0x0. It is hidden by its own class until opened.
+  for (const id of ['hub', 'hud', 'settingsPanel']) {
     const node = document.getElementById(id);
     if (node) node.style.display = 'none';
   }
+  const storeOverlay = document.getElementById('storeOverlay');
+  if (storeOverlay) { storeOverlay.style.display = ''; storeOverlay.classList.add('hidden'); }
   const host = document.createElement('div');
   host.id = 'editor-root';
   document.body.appendChild(host);
