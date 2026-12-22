@@ -272,12 +272,13 @@ await evaluate(`(() => {
 // - so reading as soon as it is high enough catches the street half-restored and
 // fails a test that would have passed a moment later. The editor's project is the
 // thing that settles, and it settles last.
-const restored = await until(`(() => {
-  const a = window.nawahEditor;
-  if (!a || !a.project || !Array.isArray(a.project.pieces)) return false;
-  if (a.project.pieces.length !== ${beforeExport.length}) return false;
-  return Module.ccall('NawahPieceCount', 'number', [], []) === ${beforeExport.length};
-})()`, 45);
+// Wait for the engine to hold exactly the pieces the file held, positions and
+// all. The import places one piece at a time and the last one lands five to nine
+// seconds in, so any earlier read catches the street half restored. The editor's
+// own project is not the thing to wait on: the page's file input writes the
+// page's street model, not the editor's project, and waiting for that never ends.
+const wanted = JSON.stringify(beforeExport);
+const restored = await until(`JSON.stringify(${readPieces}) === ${JSON.stringify(wanted)}`, 45);
 stage('imported');
 let afterImport = [];
 try {
