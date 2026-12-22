@@ -102,6 +102,15 @@
   @media (max-width: 760px){
     #pieceActions{flex-wrap:wrap;overflow:visible}
     #pieceActions .abtn{flex:1 1 auto;min-width:64px}
+    /* The scene gets the screen. The action row is one scrolling row instead of
+       three wrapped ones, and the two hint lines go: the buttons a thumb uses
+       stay, the words that explain them live in the drawer. */
+    #pieceActions{flex-wrap:nowrap;overflow-x:auto;gap:4px}
+    /* The chips are one scrolling row, not two wrapped ones: the bar is a thin
+       strip at the bottom, and every chip is still one thumb away. */
+    #pieceList{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+    .plmeta{display:none}
+    #placeBar{padding-top:2px}
     /* The phone is the product: a chip or a button a thumb cannot hit is a
        defect, so every one of them is at least 44 px tall here. */
     .pbtn{min-height:44px;padding:12px 14px}
@@ -227,6 +236,23 @@
     max-width:52%;text-align:right;font-size:9.5px;line-height:1.6;color:#3d4753;
     background:#ffffffe6;border:1px solid #d3d6d2;border-radius:10px;padding:7px 10px;
     box-shadow:0 1px 3px rgba(16,20,24,.12)}
+  /* Last word on the phone's bottom bar, after every other rule: the chips and
+     the actions are one scrolling row each, so the bar is a thin strip and the
+     scene keeps the screen. The scene is what he controls with his finger. */
+  @media (max-width: 760px){
+    body #pieceList{flex-wrap:nowrap !important;overflow-x:auto !important;padding-bottom:2px}
+    body #pieceActions{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden;gap:4px}
+    body #placeBar{padding:4px 8px calc(env(safe-area-inset-bottom) + 4px);gap:4px}
+    /* One row, each button exactly one thumb tall: the glyph and its word side
+       by side, so the strip is 44 px and not a stack of blocks. */
+    body #pieceActions .abtn{height:44px;min-height:44px;flex:0 0 auto;flex-direction:row;
+      align-items:center;gap:5px;padding:0 10px}
+    body #pieceActions .abtn .cap{font-size:11px}
+    /* The three looks sit in a span; as a block it stacks them and makes the row
+       three buttons tall. One row of buttons in one row of the strip. */
+    body #modeBtns{display:flex;gap:4px}
+    body #modeBtns .abtn{height:44px;min-height:44px;flex:0 0 auto}
+  }
 </style>
 <link rel="stylesheet" href="editor/editor.css">
 </head>
