@@ -267,9 +267,16 @@ await evaluate(`(() => {
   return true;
 })()`);
 
+// Wait on the editor's own state, not on the engine's count. The count reaches
+// the right number part way through the import - the page clears and then places
+// - so reading as soon as it is high enough catches the street half-restored and
+// fails a test that would have passed a moment later. The editor's project is the
+// thing that settles, and it settles last.
 const restored = await until(`(() => {
-  if (Module.ccall('NawahPieceCount', 'number', [], []) < ${beforeExport.length}) return false;
-  return true;
+  const a = window.nawahEditor;
+  if (!a || !a.project || !Array.isArray(a.project.pieces)) return false;
+  if (a.project.pieces.length !== ${beforeExport.length}) return false;
+  return Module.ccall('NawahPieceCount', 'number', [], []) === ${beforeExport.length};
 })()`, 45);
 stage('imported');
 let afterImport = [];
