@@ -18,6 +18,14 @@ cmake --build build-native -j"$(nproc)" --target nawah_tests nawah_editor_tests 
 
 # The editor's own decisions, without a browser: the command table, the registry,
 # the key chords and the layout. They run anywhere node does.
+# Every editor module has to parse before anything can use it. A missing comma in
+# a module object is a syntax error that only shows up when the page imports it,
+# and the page shows it as "the editor did not start", which is how a one-character
+# slip took the whole editor off the live site for a few minutes.
+for module in engine/platform/web/editor/*.mjs; do
+    node --check "$module" || { echo "syntax error in $module"; exit 1; }
+done
+
 node --test tests/editor_core.test.mjs
 
 # The page's own tests, against a local copy of the build. They need a web build
