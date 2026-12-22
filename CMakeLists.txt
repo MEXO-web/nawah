@@ -15,6 +15,24 @@ file(GLOB NAWAH_LUA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua/*
 add_library(nawah_lua STATIC ${NAWAH_LUA_SOURCES})
 target_include_directories(nawah_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua)
 
+# Jolt, vendored for the same reason Lua is: the collision world is part of the
+# engine, not a dependency to find on the machine, and the same sources build for
+# the desktop, for Android and for WebAssembly. Its GPU compute backends are left
+# out - nothing here computes on the GPU - and so are the shader sources, which
+# are not C++ and have nothing to compile.
+option(NAWAH_PHYSICS "build the collision world behind the physical mode" ON)
+
+if(NAWAH_PHYSICS)
+    file(GLOB_RECURSE NAWAH_JOLT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/jolt/Jolt/*.cpp)
+    list(FILTER NAWAH_JOLT_SOURCES EXCLUDE REGEX "/Compute/(VK|DX12|WGPU|Metal)/")
+    list(FILTER NAWAH_JOLT_SOURCES EXCLUDE REGEX "/Shaders/")
+    add_library(nawah_jolt STATIC ${NAWAH_JOLT_SOURCES})
+    target_include_directories(nawah_jolt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/jolt)
+    # Jolt's own build uses Jolt.h as a precompiled header; without it every file
+    # re-parses the same headers and a cold build costs minutes instead of seconds.
+    target_precompile_headers(nawah_jolt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/jolt/Jolt/Jolt.h)
+endif()
+
 # Sources shared by every platform. The renderer, the scene and the loop are the
 # same everywhere; only the platform file changes.
 set(NAWAH_CORE
@@ -39,6 +57,7 @@ set(NAWAH_CORE
     engine/scene/SceneFile.cpp
     engine/scene/CameraPath.cpp
     engine/script/Script.cpp
+    engine/physics/PhysicsWorld.cpp
     engine/third_party/stb_image_impl.cpp
 )
 
@@ -53,6 +72,10 @@ if(EMSCRIPTEN)
     add_executable(nawah_web ${NAWAH_CORE} engine/platform/web/WebPlatform.cpp)
     target_include_directories(nawah_web PRIVATE engine)
     target_link_libraries(nawah_web PRIVATE nawah_lua)
+    if(NAWAH_PHYSICS)
+        target_link_libraries(nawah_web PRIVATE nawah_jolt)
+        target_compile_definitions(nawah_web PRIVATE NAWAH_PHYSICS=1)
+    endif()
     set_target_properties(nawah_web PROPERTIES SUFFIX ".html" OUTPUT_NAME "index")
 
     # The page opens the kit scene: 8 MB of files, which a phone downloads in a
@@ -108,6 +131,11 @@ elseif(ANDROID)
     find_library(egl-lib EGL)
     find_library(gles-lib GLESv3)
 
+    if(NAWAH_PHYSICS)
+        target_link_libraries(main nawah_jolt)
+        target_compile_definitions(main PRIVATE NAWAH_PHYSICS=1)
+    endif()
+
     target_link_libraries(main
         nawah_lua
         ${log-lib}
@@ -145,6 +173,12 @@ else()
     target_include_directories(nawah_native PRIVATE engine engine/third_party/khronos)
     target_link_libraries(nawah_native PRIVATE nawah_lua)
     target_compile_definitions(nawah_native PRIVATE NAWAH_NATIVE)
+    if(NAWAH_PHYSICS)
+        target_link_libraries(nawah_native PRIVATE nawah_jolt)
+        target_link_libraries(nawah_leakloop PRIVATE nawah_jolt)
+        target_compile_definitions(nawah_native PRIVATE NAWAH_PHYSICS=1)
+        target_compile_definitions(nawah_leakloop PRIVATE NAWAH_PHYSICS=1)
+    endif()
 
     # The tests need no window, no GL driver and no assets: they call the
     # decisions, not the drawing.
@@ -156,6 +190,16 @@ else()
     add_executable(nawah_paths_tests tests/test_paths.cpp engine/asset/Gltf.cpp engine/asset/Json.cpp)
     target_include_directories(nawah_paths_tests PRIVATE engine)
     add_test(NAME paths COMMAND nawah_paths_tests)
+
+    # The collision world: a crate falls, lands, is pushed and stops. Plain C++
+    # against the engine's own physics header, no window and no GL.
+    if(NAWAH_PHYSICS)
+        add_executable(nawah_physics_tests tests/test_physics.cpp engine/physics/PhysicsWorld.cpp)
+        target_include_directories(nawah_physics_tests PRIVATE engine)
+        target_link_libraries(nawah_physics_tests PRIVATE nawah_jolt)
+        target_compile_definitions(nawah_physics_tests PRIVATE NAWAH_PHYSICS=1)
+        add_test(NAME physics COMMAND nawah_physics_tests)
+    endif()
 
     # The editor's own decisions: the label the engine builds for the piece it
     # placed, the catalogue the bar is built from, and a saved street read back.

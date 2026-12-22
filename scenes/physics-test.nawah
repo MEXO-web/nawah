@@ -1,0 +1,12 @@
+name Physics Test
+model scenes/floor.glb at 0 0 0 rot 0 scale 1
+model scenes/props/crate-wood.glb at 0 3 0 rot 20 scale 1 mode physical
+camera.position 0 2.0 6
+camera.target 0 1.0 0
+camera.fov 58
+light.direction 0.35 -0.55 -0.76
+light.intensity 3.2
+sky.zenith 0.05 0.14 0.38
+sky.horizon 0.45 0.55 0.66
+sky.ground 0.10 0.10 0.10
+sky.fog 0.0006
