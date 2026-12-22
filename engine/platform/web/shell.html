@@ -1429,6 +1429,12 @@ Module.onAbort = function(what){
     // so a canvas-level handler of mine would still let the camera turn while a
     // piece is being dragged.
     window.addEventListener('pointerdown', function (e) {
+      // The editor owns the scene's gestures. This handler is the hub's and it
+      // runs in the capture phase on the window, so it took the touch before the
+      // editor's own listeners saw it - and stopImmediatePropagation meant the
+      // editor never got it at all. That is why a drag in the editor moved a
+      // piece to the finger and cleared the selection on empty ground.
+      if (window.__nawahEditorOwnsGestures) return;
       if (e.target !== canvas) return;
       var p = ndc(e);
       if (call('NawahPickAt', ['number', 'number', 'number'], [p.x, p.y]) > 0) {
@@ -1443,6 +1449,7 @@ Module.onAbort = function(what){
       }
     }, true);
     window.addEventListener('pointermove', function (e) {
+      if (window.__nawahEditorOwnsGestures) return;
       if (!dragging) return;
       var p = ndc(e);
       call('NawahDragTo', ['number', 'number', 'number'], [p.x, p.y]);
@@ -1450,6 +1457,7 @@ Module.onAbort = function(what){
       e.preventDefault();
     }, true);
     window.addEventListener('pointerup', function (e) {
+      if (window.__nawahEditorOwnsGestures) return;
       if (!dragging) return;
       dragging = false;
       afterApply(refresh);
