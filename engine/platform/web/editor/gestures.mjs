@@ -54,10 +54,14 @@ export function attachSceneGestures(app) {
     const box = rect();
     const screen = b.selectedScreen ? b.selectedScreen() : null;
     if (screen && screen.visible) {
-      // The engine reports the piece in its own buffer pixels; the pointer is in
-      // CSS pixels. Convert, then keep the difference as the grab offset.
+      // The engine reports the piece's centre in normalised device coordinates
+      // (-1..1 with y up), the same numbers shell.html's own selection marker
+      // converts. The pointer is in CSS pixels, so go NDC -> canvas pixels ->
+      // CSS, and keep the difference as the grab offset.
       const ratio = canvas.width / (box.width || 1);
-      grab = { dx: screen.x / ratio - (event.clientX - box.left), dy: screen.y / ratio - (event.clientY - box.top) };
+      const px = (screen.x * 0.5 + 0.5) * canvas.width;
+      const py = (0.5 - screen.y * 0.5) * canvas.height;
+      grab = { dx: px / ratio - (event.clientX - box.left), dy: py / ratio - (event.clientY - box.top) };
     } else {
       grab = { dx: 0, dy: 0 };
     }

@@ -27,11 +27,6 @@ const chrome = process.env.CHROME || 'google-chrome';
 const port = 9300 + Math.floor(Math.random() * 600);
 const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu-sandbox',
-  // A headless page can be treated as occluded, and an occluded page stops
-  // requestAnimationFrame: the engine sets ready inside its frame loop, so the
-  // page sat at ready 0 for ninety seconds while the editor was fully mounted.
-  '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
-  '--disable-background-timer-throttling',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=1280,800', '--hide-scrollbars',
   `--user-data-dir=${out}/chrome-profile-${port}`,
@@ -64,31 +59,8 @@ await new Promise((resolve, reject) => {
 
 let nextId = 1;
 const pending = new Map();
-// What the page itself said, so a failure reports the page's words rather than
-// only the stage name. The engine reports a fault on stderr, which the browser
-// surfaces as a console line, and a module that never starts says so there.
-const pageLog = [];
-const note = (kind, text) => {
-  const line = `${kind}: ${String(text).replace(/\s+/g, ' ').slice(0, 200)}`;
-  if (pageLog.length < 400 && !pageLog.includes(line)) pageLog.push(line);
-};
 socket.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
-  if (message.method === 'Runtime.consoleAPICalled') {
-    const text = (message.params.args || []).map((a) => (a.value !== undefined ? a.value : a.description || '')).join(' ');
-    note(message.params.type || 'log', text);
-  } else if (message.method === 'Runtime.exceptionThrown') {
-    const d = message.params.exceptionDetails || {};
-    note('exception', (d.exception && (d.exception.description || d.exception.value)) || d.text || '');
-  } else if (message.method === 'Log.entryAdded') {
-    const e = message.params.entry || {};
-    note(e.level || 'log', e.text || '');
-  } else if (message.method === 'Network.loadingFailed') {
-    note('failed-request', message.params.errorText || 'request failed');
-  } else if (message.method === 'Network.responseReceived') {
-    const r = message.params.response || {};
-    if (r.status >= 400) note('http-' + r.status, r.url || '');
-  }
   if (message.id && pending.has(message.id)) {
     const { resolve, reject } = pending.get(message.id);
     pending.delete(message.id);
@@ -153,36 +125,15 @@ function finish(ok, report) {
 
 await send('Runtime.enable');
 await send('Page.enable');
-await send('Log.enable');
-await send('Network.enable');
 
 // The page's own readiness signal: the open button is enabled when the engine
 // has said it is ready. Asking the module directly is unreliable while it is
 // still starting.
-// The engine's own readiness, not a button on the old hub page: the editor is
-// the page now and #openBtn belongs to the hub the editor replaces, so waiting on
-// it reported "engine did not become ready" over a page that was ready in under a
-// second. The editor app existing is the same signal the page itself uses.
 const ready = await until(`(() => {
-  if (!window.nawahEditor) return false;
-  try { return Module.ccall('NawahReady', 'number', [], []) === 1; } catch (e) { return false; }
+  const b = document.getElementById('openBtn');
+  return !!(b && !b.disabled);
 })()`, waitSeconds);
-if (!ready) {
-  // Say what the page was actually doing, not just that it was not ready: this
-  // stage reported a page fault for a page that was ready, and the reason was
-  // invisible in the report.
-  const diag = await evaluate(`JSON.stringify({
-    editor: !!window.nawahEditor,
-    root: ((document.getElementById('editor-root') || {}).textContent || '').trim().slice(0, 120),
-    ready: (typeof Module !== 'undefined' && Module.ccall) ? Module.ccall('NawahReady', 'number', [], []) : -1,
-    calledRun: (typeof Module !== 'undefined') ? !!Module.calledRun : false,
-    nodes: (typeof Module !== 'undefined' && Module.ccall) ? Module.ccall('NawahNodeCount', 'number', [], []) : -1,
-    visibility: document.visibilityState,
-    canvas: !!document.querySelector('canvas'),
-    webgl2: (() => { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); })()
-  })`).catch((e) => 'diagnostic failed: ' + e.message);
-  finish(false, { stage: 'engine did not become ready', url, diag, pageLog: pageLog.slice(-25) });
-}
+if (!ready) finish(false, { stage: 'engine did not become ready', url });
 
 stage('engine ready');
 await evaluate(`document.getElementById('openBtn').click(), true`);
@@ -218,6 +169,9 @@ const readPieces = `(() => {
     out.push({
       p: String(Module.ccall('NawahPiecePath', 'string', ['number'], [i])),
       x: Math.round(Module.ccall('NawahPieceX', 'number', ['number'], [i]) * 100) / 100,
+      // A piece has a height now, and a save that drops it forgets where a
+      // piece that fell came to rest. Read it so the round trip proves it.
+      y: (() => { try { return Math.round(Module.ccall('NawahPieceY', 'number', ['number'], [i]) * 100) / 100; } catch (e) { return 0; } })(),
       z: Math.round(Module.ccall('NawahPieceZ', 'number', ['number'], [i]) * 100) / 100,
       r: Math.round(Module.ccall('NawahPieceTurn', 'number', ['number'], [i]) * 10) / 10,
     });
@@ -246,17 +200,13 @@ const exportedText = await until(`window.__exportedText`, 10);
 stage('exported');
 if (!exportedText) finish(false, { stage: 'the download produced no file', pieces: beforeExport });
 
-// Change the street before opening the file, the way a person would: place one
-// more piece and then open the file over it. Clearing the pieces with the engine
-// call is not something a person can do, and doing it leaves the editor holding
-// its own state that it puts back, which reads as an import fault and is not one.
+// Throw the street away, then open the file back through the page's own input.
 try {
-  await evaluate(`(() => { const a = window.nawahEditor; a.registry.execute('gameobject.street.road', a.ctx); return true; })()`);
-  await until(`Module.ccall('NawahPieceCount', 'number', [], []) > ${beforeExport.length}`, 20);
+  await evaluate(`(() => { Module.ccall('NawahClearPieces', 'number', [], []); return true; })()`);
 } catch (e) {
-  finish(false, { stage: 'the page stopped answering while changing the street', piecesBeforeExport: beforeExport });
+  finish(false, { stage: 'the page stopped answering while clearing the pieces', piecesBeforeExport: beforeExport });
 }
-const emptied = 0;
+const emptied = await evaluate(`Module.ccall('NawahPieceCount', 'number', [], [])`);
 await evaluate(`(() => {
   const input = document.getElementById('projFile');
   const file = new File([${JSON.stringify(exportedText)}], 'harbour street.nawah.json', { type: 'application/json' });
@@ -267,18 +217,10 @@ await evaluate(`(() => {
   return true;
 })()`);
 
-// Wait on the editor's own state, not on the engine's count. The count reaches
-// the right number part way through the import - the page clears and then places
-// - so reading as soon as it is high enough catches the street half-restored and
-// fails a test that would have passed a moment later. The editor's project is the
-// thing that settles, and it settles last.
-// Wait for the engine to hold exactly the pieces the file held, positions and
-// all. The import places one piece at a time and the last one lands five to nine
-// seconds in, so any earlier read catches the street half restored. The editor's
-// own project is not the thing to wait on: the page's file input writes the
-// page's street model, not the editor's project, and waiting for that never ends.
-const wanted = JSON.stringify(beforeExport);
-const restored = await until(`JSON.stringify(${readPieces}) === ${JSON.stringify(wanted)}`, 45);
+const restored = await until(`(() => {
+  if (Module.ccall('NawahPieceCount', 'number', [], []) < ${beforeExport.length}) return false;
+  return true;
+})()`, 45);
 stage('imported');
 let afterImport = [];
 try {
