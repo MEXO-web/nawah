@@ -53,6 +53,11 @@ export function attachSceneGestures(app) {
   const debugOn = /(^|[?&])debug=gestures(&|$)/.test(window.location.search);
   let debugBox = null;
   let debugLast = 'none';
+  const trace = (line) => {
+    if (!debugOn) return;
+    if (!window.__gestureTrace) window.__gestureTrace = [];
+    if (window.__gestureTrace.length < 200) window.__gestureTrace.push(line);
+  };
   const debug = (event) => {
     debugLast = event;
     if (!debugOn) return;
@@ -119,6 +124,8 @@ export function attachSceneGestures(app) {
         drag = (g0 && piece)
           ? { g0, x0: Number(piece.x), z0: Number(piece.z), turn: Number(piece.turn), scale: Number(piece.scale), index: sel }
           : null;
+        trace('start sel=' + sel + ' piece=' + JSON.stringify(piece) + ' g0=' + JSON.stringify(g0) +
+              ' drag=' + JSON.stringify(drag));
       } else {
         mode = 'idle';
         grab = null;
@@ -162,6 +169,7 @@ export function attachSceneGestures(app) {
       return;
     }
 
+    trace('move mode=' + mode + ' moved=' + moved + ' hasDrag=' + !!drag);
     if (mode === 'piece' && moved && drag) {
       // No pick, and no jumping to the finger: the piece moves by how far the
       // ground point under the finger has travelled since the drag started.
@@ -171,7 +179,9 @@ export function attachSceneGestures(app) {
       if (g1) {
         const x = drag.x0 + (g1.x - drag.g0.x);
         const z = drag.z0 + (g1.z - drag.g0.z);
-        if (b.setTransform) b.setTransform(drag.index, x, z, drag.turn, drag.scale);
+        const ret = b.setTransform ? b.setTransform(drag.index, x, z, drag.turn, drag.scale) : 'no setTransform';
+        trace('apply index=' + drag.index + ' x=' + x + ' z=' + z + ' turn=' + drag.turn + ' scale=' + drag.scale +
+              ' g1=' + JSON.stringify(g1) + ' ret=' + ret);
         debug('drag ' + (g1.x - drag.g0.x).toFixed(2) + ',' + (g1.z - drag.g0.z).toFixed(2));
       }
       if (app.refresh) app.refresh();
