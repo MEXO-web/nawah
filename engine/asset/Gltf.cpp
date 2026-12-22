@@ -76,13 +76,18 @@ struct BufferViewInfo {
     int byteStride = 0;
 };
 
+} // namespace
+
 // A sidecar path comes from the file, so it is a path the file chooses. A glTF
-// may legitimately say "../textures/brick.png", and the packed scenes here do, so
-// ".." cannot simply be refused. What it may not do is climb out of the tree the
-// model lives in: "../../../../etc/passwd" is a file read the model was never
-// given. A path may walk up inside its own top-level directory and no further,
-// which allows the sibling folder and refuses the host.
-bool ResolveInsideDirectory(const std::string& basePath, const std::string& uri, std::string* out) {
+// may legitimately say "../textures/brick.png", and the library models here say
+// "../../Assets/Library/Textures/...", so ".." cannot simply be refused. What it
+// may not do is leave the project: the rule is containment, not proximity. The
+// path may climb to the top of the project tree and descend anywhere inside it,
+// and it is refused the moment it would step above the root. Absolute paths, a
+// drive letter and a URL are refused outright, and the loader underneath is
+// itself rooted (the site on web, the asset manager on Android), so a path that
+// stays inside this tree cannot reach anything the project was not given.
+bool ResolveAssetPath(const std::string& basePath, const std::string& uri, std::string* out) {
     if (uri.empty()) return false;
     if (uri[0] == '/') return false;                        // absolute path
     if (uri.size() > 1 && uri[1] == ':') return false;      // a drive letter
@@ -96,7 +101,7 @@ bool ResolveInsideDirectory(const std::string& basePath, const std::string& uri,
         const std::string segment = whole.substr(start, slash == std::string::npos ? std::string::npos
                                                                                  : slash - start);
         if (segment == "..") {
-            if (segments.size() <= 1) return false;   // would leave the top-level directory
+            if (segments.empty()) return false;       // would climb above the project root
             segments.pop_back();
         } else if (!segment.empty() && segment != ".") {
             segments.push_back(segment);
@@ -104,6 +109,9 @@ bool ResolveInsideDirectory(const std::string& basePath, const std::string& uri,
         if (slash == std::string::npos) break;
         start = slash + 1;
     }
+    // Climbing to the root itself names no file: the root is a directory, not a
+    // texture, so a path that ends there is refused for having nothing to open.
+    if (segments.empty()) return false;
     std::string joined = (!whole.empty() && whole[0] == '/') ? std::string("/") : std::string();
     for (size_t i = 0; i < segments.size(); ++i) {
         if (i != 0) joined += '/';
@@ -112,6 +120,8 @@ bool ResolveInsideDirectory(const std::string& basePath, const std::string& uri,
     *out = joined;
     return true;
 }
+
+namespace {
 
 uint32_t ReadU32(const unsigned char* p) {
     return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
@@ -320,8 +330,8 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
                     return Fail("image " + std::to_string(i) + " lives in '" + uri + "' beside the model and no file loader was given", error);
                 }
                 std::string full;
-                if (!ResolveInsideDirectory(basePath, uri, &full)) {
-                    return Fail("image " + std::to_string(i) + " points outside the directory the model is in: '"
+                if (!ResolveAssetPath(basePath, uri, &full)) {
+                    return Fail("image " + std::to_string(i) + " points outside the project: '"
                                 + uri + "'", error);
                 }
                 std::vector<unsigned char> file;

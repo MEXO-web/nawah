@@ -60,9 +60,17 @@ cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
 # CMakeLists.txt); the packed copy goes there and the library copy comes out.
 mv "$work/scenes/packed/street-kit.nawah" "$work/scenes/street-kit.nawah"
 rm -rf "$work/Assets/Library/Textures" "$work/scenes/street/tex"
+# Keep every model that any shipped scene or the piece catalogue names. The
+# street-kit scene alone is not the whole story: the piece bar offers pieces the
+# kit scene never mentions, and a piece the site does not carry is a button that
+# does nothing and a model that silently fails to appear on the phone.
+refs=$(mktemp)
+cat "$work"/scenes/*.nawah "$work"/scenes/packed/*.nawah > "$refs" 2>/dev/null || true
+grep -o 'scenes/[A-Za-z0-9_./-]*\.glb' engine/place/PieceCatalogue.cpp >> "$refs" || true
 for model in $(ls "$work/scenes/street"); do
-    grep -q "scenes/street/$model" "$work/scenes/street-kit.nawah" || rm "$work/scenes/street/$model"
+    grep -q "scenes/street/$model" "$refs" || rm "$work/scenes/street/$model"
 done
+rm -f "$refs"
 du -sh "$work"
 
 site=$(mktemp -d)

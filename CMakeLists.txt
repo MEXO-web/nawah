@@ -141,6 +141,11 @@ else()
     target_include_directories(nawah_tests PRIVATE engine)
     add_test(NAME placement COMMAND nawah_tests)
 
+    # The texture path rule: containment, on its own, without a scene.
+    add_executable(nawah_paths_tests tests/test_paths.cpp engine/asset/Gltf.cpp engine/asset/Json.cpp)
+    target_include_directories(nawah_paths_tests PRIVATE engine)
+    add_test(NAME paths COMMAND nawah_paths_tests)
+
     # The editor's own decisions: the label the engine builds for the piece it
     # placed, the catalogue the bar is built from, and a saved street read back.
     # No window, no GL, no assets: they call the functions the app calls.

@@ -148,6 +148,11 @@ struct MeshInfo {
 // .glb). Returns false when the file cannot be read.
 using ExternalFileLoader = bool (*)(void* user, const char* path, std::vector<unsigned char>* out);
 
+// Resolves a sidecar path a .glb names (a texture, usually) against the model's
+// own directory. True when the result stays inside the project tree, false when
+// it would climb above the project root or is absolute, a drive letter or a URL.
+bool ResolveAssetPath(const std::string& basePath, const std::string& uri, std::string* out);
+
 class GltfModel {
 public:
     // Parses the file. The bytes are kept: every pointer handed out points into
