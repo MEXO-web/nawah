@@ -2247,6 +2247,79 @@ EMSCRIPTEN_KEEPALIVE int NawahGroundAt(double ndcX, double ndcY) {
     return 1;
 }
 
+// Where a screen point meets the ground, read from the camera as it is now rather
+// than from the copy the last frame left behind. Two zoom steps can arrive inside
+// one frame, and a step computed from a stale pose lands the camera back where it
+// already was: the pinch then zooms less the slower the page runs.
+bool RayToGroundLive(double ndcX, double ndcY, nawah::Vec3* origin, nawah::Vec3* hit) {
+    if (g_scene == nullptr) return false;
+    const nawah::Camera& camera = g_scene->GetCamera();
+    const nawah::Vec3 from = camera.Position();
+    const nawah::Vec3 forward = camera.Forward();
+    const nawah::Vec3 right = camera.Right();
+    const nawah::Vec3 up = nawah::Normalize(nawah::Cross(right, forward));
+    const float tanHalf = std::tan(camera.FovY() * 0.5f);
+    const nawah::Vec3 dir = nawah::Normalize(forward
+        + right * static_cast<float>(ndcX * tanHalf * g_cameraAspect)
+        + up * static_cast<float>(ndcY * tanHalf));
+    if (dir.y > -1.0e-4f) return false;
+    const float t = -from.y / dir.y;
+    if (t <= 0.0f) return false;
+    *origin = from;
+    *hit = from + dir * t;
+    return true;
+}
+
+// Zoom about a point on the screen, which is the only zoom a hand expects: the
+// ground point under that pixel is the anchor, and it has to stay on that pixel.
+// The camera moves along the ray to the anchor by (1 - 1/factor) of the way, so
+// the anchor stays on the same ray out of the camera, which is the same pixel.
+// factor > 1 moves in, factor < 1 moves out. A camera that passed the anchor or
+// went under the ground would lose the anchor and the world, so both are cut off.
+EMSCRIPTEN_KEEPALIVE int NawahZoomAt(double ndcX, double ndcY, double factor) {
+    if (g_scene == nullptr) return 0;
+    if (!(factor > 0.05) || !(factor < 20.0)) return 0;
+    nawah::Vec3 from;
+    nawah::Vec3 anchor;
+    if (!RayToGroundLive(ndcX, ndcY, &from, &anchor)) return 0;
+    const nawah::Vec3 to = anchor - from;
+    if (nawah::Length(to) < 1.0e-3f) return 0;
+    float t = 1.0f - 1.0f / static_cast<float>(factor);
+    if (t > 0.92f) t = 0.92f;               // never arrive at the anchor itself
+    if (t < -8.0f) t = -8.0f;               // a bounded step out, not a launch
+    // The editor's camera stands at eye level, so the floor is what limits a zoom
+    // in, not the factor: it stops a hand's width above the ground and no lower.
+    if (to.y < -1.0e-4f) {
+        const float aboveGround = (0.35f - from.y) / to.y;  // the t that leaves 0.35 m
+        if (aboveGround > -8.0f && t > aboveGround) t = aboveGround;
+    }
+    const nawah::Vec3 next = from + to * t;
+    if (!(next.y > 0.3f)) return 0;
+    g_scene->GetCamera().SetPosition(next);
+    g_walkPosition = next;                  // keep the walking camera in step
+    g_cameraPosition = next;
+    return 1;
+}
+
+// Move the camera so the ground point under one pixel arrives under another. That
+// is what a two-finger drag means: the world sticks to the fingers. Both ends have
+// to meet the ground or there is nothing to hold on to, and the camera may not be
+// pushed under the floor by it.
+EMSCRIPTEN_KEEPALIVE int NawahPanNdc(double ndcX, double ndcY, double dxNdc, double dyNdc) {
+    if (g_scene == nullptr) return 0;
+    nawah::Vec3 origin;
+    nawah::Vec3 from;
+    nawah::Vec3 to;
+    if (!RayToGroundLive(ndcX, ndcY, &origin, &from)) return 0;
+    if (!RayToGroundLive(ndcX + dxNdc, ndcY + dyNdc, &origin, &to)) return 0;
+    const nawah::Vec3 next = origin + (from - to);
+    if (!(next.y > 0.3f)) return 0;
+    g_scene->GetCamera().SetPosition(next);
+    g_walkPosition = next;
+    g_cameraPosition = next;
+    return 1;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahSelectedScreen() {
     double* out = NawahSelectedScreenBuffer();
     if (g_scene == nullptr) return 0;
