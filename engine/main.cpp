@@ -850,6 +850,9 @@ nawah::Scene* g_scene = nullptr;
 nawah::Model* g_model = nullptr;
 bool g_ready = false;
 bool g_paused = false;
+// Play runs the simulation and locks editing; stop puts everything back. Declared
+// up here because the edit entry points check it before they touch a node.
+bool g_playing = false;
 // One frame on request while paused: the Step button. Cleared by the frame that
 // uses it, so a step is one frame and the next one is held again.
 bool g_stepOnce = false;
@@ -1870,6 +1873,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSelected() {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
+    if (g_playing) return 0;
     g_request.action = 2; g_request.a = dx; g_request.b = dz;
     g_haveRequest = true;
     ++g_requestSerial;
@@ -1877,6 +1881,7 @@ EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
+    if (g_playing) return 0;
     g_request.action = 3; g_request.a = degrees;
     g_haveRequest = true;
     ++g_requestSerial;
@@ -1933,6 +1938,7 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
 // Move the selected piece to where the pointer is, unsnapped: a drag should
 // follow the hand, and the nudge buttons are there for exact steps.
 EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
+    if (g_playing) return 0;
     g_request.action = 4; g_request.a = ndcX; g_request.b = ndcY;
     g_haveRequest = true;
     ++g_requestSerial;
@@ -2090,6 +2096,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSelectIndex(int index) {
 // piece's own scale, so a caller that only moves something cannot reset it.
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransform(int index, double x, double z, double turn,
                                                 double scale) {
+    if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
     // The four-argument form moves a piece on the ground; it does not drop it,
@@ -2128,6 +2135,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
 // The whole transform including the height: index, x, y, z, turn, scale.
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y, double z, double turn,
                                                   double scale) {
+    if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
     g_transformQueue.push_back(TransformRequest{real, x, y, z, turn, scale});
@@ -2138,6 +2146,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y,
 // Delete piece `index`. Only the pieces the page placed can go: the scene file's
 // own street is not the editor's to delete.
 EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
+    if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     g_request.action = 8;
     g_request.a = static_cast<double>(g_sceneNodeCount + index);
@@ -2156,6 +2165,7 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
 // from the shop is placed by path, never by name. A piece is addressed by its
 // index everywhere else, so it is addressed by its index here too.
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
+    if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
     if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
@@ -2175,6 +2185,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
+    if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     int real = -1;
     if (parentIndex >= 0) {
@@ -2403,6 +2414,7 @@ EMSCRIPTEN_KEEPALIVE const char* NawahSelectedLabel() {
 
 // محاذاة: put the piece the buttons act on back on the grid.
 EMSCRIPTEN_KEEPALIVE int NawahSnapSelected() {
+    if (g_playing) return 0;
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
     g_request.action = 6;
     g_request.a = 0.0;
@@ -2482,6 +2494,81 @@ EMSCRIPTEN_KEEPALIVE void NawahSetPhysics(int on) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahPhysicsOn(void) { return g_physicsOn ? 1 : 0; }
+
+// ---- play and stop --------------------------------------------------------
+// Play starts the simulation; stop puts the street back exactly as it was when
+// play was pressed. The snapshot is every node's placement and parent, plus which
+// piece was selected and whether physics was running, because a stop that leaves
+// a piece half fallen, a mode flipped, or the wrong piece ringed is a stop that
+// lost the person's work.
+struct NodeSnapshot {
+    nawah::ModelPlacement placement;
+    int parent = -1;
+};
+std::vector<NodeSnapshot> g_playSnapshot;
+int g_playSelection = -1;
+bool g_playPhysicsWasOn = false;
+
+EMSCRIPTEN_KEEPALIVE int NawahPlaying() { return g_playing ? 1 : 0; }
+
+EMSCRIPTEN_KEEPALIVE int NawahPlayStart() {
+    if (g_playing) return 1;
+    g_playSnapshot.clear();
+    g_playSnapshot.reserve(g_nodes.size());
+    for (const SceneNode& node : g_nodes) {
+        NodeSnapshot snapshot;
+        snapshot.placement = node.placement;
+        snapshot.parent = node.parent;
+        g_playSnapshot.push_back(snapshot);
+    }
+    g_playSelection = g_selectedNode;
+    g_playPhysicsWasOn = g_physicsOn;
+    g_playing = true;
+    g_paused = false;
+    if (!g_physicsOn) NawahSetPhysics(1);
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahPlayStop() {
+    if (!g_playing) return 0;
+    g_playing = false;
+    g_paused = true;
+    std::fprintf(stderr, "nawah: stop 1 nodes=%d snapshot=%d\n", static_cast<int>(g_nodes.size()), static_cast<int>(g_playSnapshot.size()));
+    const size_t count = g_nodes.size() < g_playSnapshot.size() ? g_nodes.size() : g_playSnapshot.size();
+    for (size_t i = 0; i < count; ++i) {
+        g_nodes[i].placement = g_playSnapshot[i].placement;
+        g_nodes[i].parent = g_playSnapshot[i].parent;
+    }
+    // Parents first: a child's matrix is built from its parent's, so rebuilding in
+    // node order after the parent list is restored is enough for a chain.
+    std::fprintf(stderr, "nawah: stop 2 placements restored\n");
+    for (SceneNode& node : g_nodes) {
+        RebuildNodeMatrix(node);
+    }
+    std::fprintf(stderr, "nawah: stop 3 matrices rebuilt\n");
+    for (SceneNode& node : g_nodes) {
+        ApplyNodeLook(node);
+    }
+    std::fprintf(stderr, "nawah: stop 4 looks applied\n");
+    if (g_playSelection >= 0 && static_cast<size_t>(g_playSelection) < g_nodes.size()) {
+        g_selectedNode = g_playSelection;
+    } else {
+        g_selectedNode = -1;
+    }
+    // No explicit physics resync here: the frame loop reconciles every piece
+    // against its node once per frame (SyncPhysicsComponents, called in the loop),
+    // and doing it inside a call that arrives mid-frame is what walked the body
+    // list out of bounds.
+    // Physics is left exactly as it was found. The frame loop reconciles every
+    // piece against its node once per frame, and that reconcile is what carries
+    // the restored positions into the bodies.
+    if (g_physicsOn != g_playPhysicsWasOn) NawahSetPhysics(g_playPhysicsWasOn ? 1 : 0);
+    g_playSnapshot.clear();
+    ++g_requestSerial;
+    g_appliedSerial = g_requestSerial;
+    return 1;
+}
+
 
 // How many bodies the world holds, ground included. A number the page can print
 // instead of guessing whether the world was built.
