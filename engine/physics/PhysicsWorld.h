@@ -45,9 +45,18 @@ public:
     // The ground the whole street stands on: a large flat body at y = height.
     int AddGround(float height);
 
-    // Removes every body and keeps the world itself up. The engine calls this
-    // when the set of pieces changes and rebuilds from the nodes as they are now.
+    // Removes every body and keeps the world itself up.
     void ClearBodies();
+
+    // Removes one body. A piece that becomes a ghost, or is deleted, takes its
+    // body with it; the rest of the world is untouched, which is the whole point
+    // of not rebuilding the world when one piece changes.
+    void RemoveBody(int index);
+
+    // Moves an existing body to a new world-space box. Dragging a piece is a
+    // move, not a new piece: the body keeps its identity and the broad phase
+    // updates one entry instead of every entry.
+    bool MoveBody(int index, const Vec3& low, const Vec3& high, float yawRadians);
 
     // Advances the world. Seconds, not frames: the world runs on its own fixed
     // step inside this call, so the same seconds give the same fall.

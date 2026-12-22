@@ -234,6 +234,35 @@ void PhysicsWorld::ClearBodies() {
     w.bodies.clear();
 }
 
+void PhysicsWorld::RemoveBody(int index) {
+    Impl& w = *impl_;
+    if (!w.ready || w.system == nullptr) return;
+    if (index < 0 || index >= static_cast<int>(w.bodies.size())) return;
+    BodyInterface& bodies = w.system->GetBodyInterface();
+    const BodyID id = w.bodies[static_cast<size_t>(index)];
+    if (bodies.IsAdded(id)) {
+        bodies.RemoveBody(id);
+        bodies.DestroyBody(id);
+    }
+    // The slot stays empty so every other body keeps its index: the engine holds
+    // those indices in its own components.
+    w.bodies[static_cast<size_t>(index)] = BodyID();
+}
+
+bool PhysicsWorld::MoveBody(int index, const Vec3& low, const Vec3& high, float yawRadians) {
+    Impl& w = *impl_;
+    if (!w.ready || w.system == nullptr) return false;
+    if (index < 0 || index >= static_cast<int>(w.bodies.size())) return false;
+    BodyInterface& bodies = w.system->GetBodyInterface();
+    const BodyID id = w.bodies[static_cast<size_t>(index)];
+    if (!bodies.IsAdded(id)) return false;
+    const RVec3 centre((low.x + high.x) * 0.5f, (low.y + high.y) * 0.5f, (low.z + high.z) * 0.5f);
+    const Quat yaw = Quat::sRotation(JPH::Vec3::sAxisY(), yawRadians);
+    const bool dynamic = bodies.GetMotionType(id) == EMotionType::Dynamic;
+    bodies.SetPositionAndRotation(id, centre, yaw, dynamic ? EActivation::Activate : EActivation::DontActivate);
+    return true;
+}
+
 void PhysicsWorld::Step(float seconds) {
     Impl& w = *impl_;
     if (!w.ready || w.system == nullptr) return;

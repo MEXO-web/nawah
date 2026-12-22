@@ -28,6 +28,7 @@
 
 #if NAWAH_PHYSICS
 #include "physics/PhysicsWorld.h"
+#include "ecs/Components.h"
 #endif
 
 #if defined(__EMSCRIPTEN__)
@@ -352,55 +353,11 @@ nawah::PhysicsWorld g_physics;
 bool g_physicsReady = false;
 bool g_physicsOn = false;
 
-// One entry per node: the body that stands for it, or -1 for a ghost and for a
-// node with no box to collide with.
-std::vector<int> g_nodeBody;
-
-// Where each body started, so a piece that falls can be moved by the difference
-// between its body now and its body then, without the model's own origin having
-// to be the box's centre. The node's placement is never rewritten: a piece that
-// fell is a piece the world moved, and the file still says where it was put.
-struct PhysicsAnchor {
-    nawah::Vec3 centre = nawah::Vec3(0.0f, 0.0f, 0.0f);
-    float yaw = 0.0f;
-    nawah::Mat4 matrix;
-};
-std::vector<PhysicsAnchor> g_nodeAnchor;
-
-// Where each physical body was on the previous frame, and whether it has already
-// been reported as come to rest. A piece in the air moves every frame and gets no
-// occlusion rebuild; the frame it stops, it gets exactly one, so the baked
-// contact shading ends up where the piece actually is instead of where it was put.
-std::vector<nawah::Vec3> g_nodeLastPosition;
-std::vector<char> g_nodeSettled;
-
-// What the nodes looked like when the world was last built, so a change in the
-// street - a piece placed, removed, moved, or its mode changed - rebuilds the
-// world by itself. Falling pieces do not change this: the world moves them, the
-// nodes keep the placement they were given.
-struct NodeSignature {
-    std::string mode;
-    nawah::Vec3 position = nawah::Vec3(0.0f, 0.0f, 0.0f);
-    float turn = 0.0f;
-    float scale = 1.0f;
-};
-std::vector<NodeSignature> g_physicsSignature;
-
-bool PhysicsNodesChanged() {
-    if (g_physicsSignature.size() != g_nodes.size()) return true;
-    for (size_t i = 0; i < g_nodes.size(); ++i) {
-        const SceneNode& node = g_nodes[i];
-        const NodeSignature& was = g_physicsSignature[i];
-        if (was.mode != node.placement.mode) return true;
-        if (was.position.x != node.placement.position.x ||
-            was.position.y != node.placement.position.y ||
-            was.position.z != node.placement.position.z) return true;
-        if (was.turn != node.placement.rotationYDegrees) return true;
-        if (was.scale != node.placement.scale) return true;
-    }
-    return false;
-}
-#endif
+// The pieces are entities, and what a piece is made of lives in components: a
+// Collider says how it behaves, a Body is the world's body for it. A piece with
+// no Body is a piece the world has never seen, and the difference is a lookup
+// rather than a diff of the whole street.
+nawah::EntityStore g_entities;
 
 nawah::Vec3 BodyTint() { return nawah::Vec3(1.0f, 0.52f, 0.12f); }
 
@@ -429,11 +386,14 @@ bool NodeWorldBox(const SceneNode& node, nawah::Vec3* low, nawah::Vec3* high) {
     return true;
 }
 
-#if NAWAH_PHYSICS
-// Build the world from the nodes as they are now. A solid piece stands still and
-// blocks; a physical one falls, can be pushed and comes to rest; a ghost is not
-// there at all.
-void SyncPhysicsBodies() {
+// Reconcile the world with the components, one piece at a time.
+//
+// The old version rebuilt every body in the street whenever any piece changed,
+// which made dragging one piece cost the whole map. Here a body is created when
+// a piece has a Collider and none yet, moved when its piece moves, and removed
+// when the piece becomes a ghost or goes away. Nothing else in the world is
+// touched, and there is no shadow list to keep in step.
+void SyncPhysicsComponents() {
     if (!g_physicsOn) return;
     if (!g_physicsReady) {
         std::string error;
@@ -443,46 +403,91 @@ void SyncPhysicsBodies() {
             return;
         }
         g_physicsReady = true;
+        g_physics.AddGround(0.0f);
     }
 
-    g_physics.ClearBodies();
-    g_physics.AddGround(0.0f);
-    g_nodeBody.assign(g_nodes.size(), -1);
-    g_nodeAnchor.assign(g_nodes.size(), PhysicsAnchor());
-    g_nodeLastPosition.assign(g_nodes.size(), nawah::Vec3(0.0f, 0.0f, 0.0f));
-    g_nodeSettled.assign(g_nodes.size(), 0);
-    g_physicsSignature.assign(g_nodes.size(), NodeSignature());
+    while (g_entities.Capacity() < g_nodes.size()) g_entities.Create();
 
-    int physical = 0;
-    int solid = 0;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
+        const nawah::Entity entity = static_cast<nawah::Entity>(i);
         const SceneNode& node = g_nodes[i];
-        g_physicsSignature[i].mode = node.placement.mode;
-        g_physicsSignature[i].position = node.placement.position;
-        g_physicsSignature[i].turn = node.placement.rotationYDegrees;
-        g_physicsSignature[i].scale = node.placement.scale;
 
-        if (node.placement.mode == "ghost") continue;
+        nawah::ColliderComponent* collider = g_entities.Colliders().Get(entity);
+        if (collider == nullptr) collider = g_entities.Colliders().Add(entity);
+        const bool ghost = node.placement.mode == "ghost";
+        const bool physical = node.placement.mode == "physical";
+        collider->mode = ghost ? nawah::CollisionMode::Ghost
+                       : physical ? nawah::CollisionMode::Physical
+                                  : nawah::CollisionMode::Solid;
+
+        nawah::BodyComponent* body = g_entities.Bodies().Get(entity);
         nawah::Vec3 low, high;
-        if (!NodeWorldBox(node, &low, &high)) continue;
+        const bool wantsBody = !ghost && NodeWorldBox(node, &low, &high);
+
+        if (!wantsBody) {
+            if (body != nullptr) {
+                if (body->body >= 0) g_physics.RemoveBody(body->body);
+                g_entities.Bodies().Remove(entity);
+            }
+            continue;
+        }
+
         const float yaw = node.placement.rotationYDegrees * 3.14159265358979323846f / 180.0f;
-        if (node.placement.mode == "physical") {
-            g_nodeBody[i] = g_physics.AddDynamicBox(low, high, yaw);
-            ++physical;
-        } else {
-            g_nodeBody[i] = g_physics.AddStaticBox(low, high);
-            ++solid;
-        }
-        if (g_nodeBody[i] >= 0) {
-            g_nodeAnchor[i].centre = nawah::Vec3((low.x + high.x) * 0.5f, (low.y + high.y) * 0.5f,
+        const bool sameKind = body != nullptr && body->dynamic == physical;
+        const bool transformChanged = body != nullptr &&
+            (body->lastX != node.placement.position.x || body->lastY != node.placement.position.y ||
+             body->lastZ != node.placement.position.z || body->lastTurn != node.placement.rotationYDegrees ||
+             body->lastScale != node.placement.scale);
+
+        if (body != nullptr && body->body >= 0 && sameKind) {
+            if (transformChanged && g_physics.MoveBody(body->body, low, high, yaw)) {
+                // A piece that moved keeps its body: one body is updated instead
+                // of the whole world being rebuilt.
+                body->lastX = node.placement.position.x;
+                body->lastY = node.placement.position.y;
+                body->lastZ = node.placement.position.z;
+                body->lastTurn = node.placement.rotationYDegrees;
+                body->lastScale = node.placement.scale;
+                body->anchorCentre = nawah::Vec3((low.x + high.x) * 0.5f, (low.y + high.y) * 0.5f,
                                                  (low.z + high.z) * 0.5f);
-            g_nodeAnchor[i].yaw = yaw;
-            g_nodeAnchor[i].matrix = node.matrix;
-            g_nodeLastPosition[i] = g_nodeAnchor[i].centre;
+                body->anchorYaw = yaw;
+                body->anchorMatrix = node.matrix;
+            }
+            continue;
         }
+
+        if (body != nullptr && body->body >= 0) g_physics.RemoveBody(body->body);
+        if (body == nullptr) body = g_entities.Bodies().Add(entity);
+        *body = nawah::BodyComponent();
+        body->dynamic = physical;
+        body->body = physical ? g_physics.AddDynamicBox(low, high, yaw) : g_physics.AddStaticBox(low, high);
+        body->lastX = node.placement.position.x;
+        body->lastY = node.placement.position.y;
+        body->lastZ = node.placement.position.z;
+        body->lastTurn = node.placement.rotationYDegrees;
+        body->lastScale = node.placement.scale;
+        body->anchorCentre = nawah::Vec3((low.x + high.x) * 0.5f, (low.y + high.y) * 0.5f,
+                                         (low.z + high.z) * 0.5f);
+        body->anchorYaw = yaw;
+        body->anchorMatrix = node.matrix;
+        body->bodyX = body->anchorCentre.x;
+        body->bodyY = body->anchorCentre.y;
+        body->bodyZ = body->anchorCentre.z;
     }
-    std::fprintf(stderr, "nawah: physics world: %d physical, %d solid, %d bodies\n", physical, solid,
-                 g_physics.BodyCount());
+
+    static int lastReport = -1;
+    const int bodies = g_physics.BodyCount();
+    if (bodies != lastReport) {
+        int physicalCount = 0;
+        int solidCount = 0;
+        for (size_t i = 0; i < g_entities.Capacity(); ++i) {
+            const nawah::BodyComponent* b = g_entities.Bodies().Get(static_cast<nawah::Entity>(i));
+            if (b == nullptr || b->body < 0) continue;
+            if (b->dynamic) ++physicalCount; else ++solidCount;
+        }
+        std::fprintf(stderr, "nawah: physics world: %d physical, %d solid, %d bodies\n", physicalCount, solidCount, bodies);
+        lastReport = bodies;
+    }
 }
 
 // Where the falling pieces are this frame. The node's matrix is the one it had
@@ -497,39 +502,40 @@ void UpdatePhysicalNodes() {
     static const bool trace = std::getenv("NAWAH_PHYSICS_TRACE") != nullptr;
     static int traceFrame = 0;
     const bool traceNow = trace && (++traceFrame % 10) == 0;
-    for (size_t i = 0; i < g_nodes.size() && i < g_nodeBody.size(); ++i) {
-        const int body = g_nodeBody[i];
-        if (body < 0) continue;
+    for (size_t i = 0; i < g_nodes.size(); ++i) {
+        nawah::BodyComponent* body = g_entities.Bodies().Get(static_cast<nawah::Entity>(i));
+        if (body == nullptr || body->body < 0 || !body->dynamic) continue;
         SceneNode& node = g_nodes[i];
-        if (node.placement.mode != "physical" || node.model == nullptr) continue;
+        if (node.model == nullptr) continue;
         nawah::PhysicsBodyInfo info;
-        if (!g_physics.BodyInfo(body, &info)) continue;
-        const PhysicsAnchor& anchor = g_nodeAnchor[i];
-        const float dyaw = info.yaw - anchor.yaw;
+        if (!g_physics.BodyInfo(body->body, &info)) continue;
+        const float dyaw = info.yaw - body->anchorYaw;
         const nawah::Mat4 moved = nawah::Mat4::Translation(info.position) *
                                   nawah::Mat4::RotationY(dyaw) *
-                                  nawah::Mat4::Translation(nawah::Vec3(-anchor.centre.x, -anchor.centre.y,
-                                                                       -anchor.centre.z));
-        node.matrix = moved * anchor.matrix;
+                                  nawah::Mat4::Translation(nawah::Vec3(-body->anchorCentre.x,
+                                                                       -body->anchorCentre.y,
+                                                                       -body->anchorCentre.z));
+        node.matrix = moved * body->anchorMatrix;
         node.model->SetPlacement(node.matrix);
 
         // One occlusion rebuild, on the frame the piece stops moving.
-        if (i < g_nodeLastPosition.size()) {
-            const nawah::Vec3 step = info.position - g_nodeLastPosition[i];
-            const float speed = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z);
-            if (speed > 0.002f) {
-                g_nodeSettled[i] = 0;
-            } else if (g_nodeSettled[i] == 0) {
-                g_nodeSettled[i] = 1;
-                // Where it came to rest is where it now stands: the placement
-                // follows the world, so a saved street keeps the piece on the
-                // ground instead of putting it back in the air.
-                node.placement.position.x = node.matrix.m[12];
-                node.placement.position.y = node.matrix.m[13];
-                node.placement.position.z = node.matrix.m[14];
-                if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
-            }
-            g_nodeLastPosition[i] = info.position;
+        const nawah::Vec3 was(body->bodyX, body->bodyY, body->bodyZ);
+        const nawah::Vec3 step = info.position - was;
+        body->bodyX = info.position.x;
+        body->bodyY = info.position.y;
+        body->bodyZ = info.position.z;
+        const float speed = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z);
+        if (speed > 0.002f) {
+            body->settled = 0;
+        } else if (body->settled == 0) {
+            body->settled = 1;
+            // Where it came to rest is where it now stands: the placement follows
+            // the world, so a saved street keeps the piece on the ground instead
+            // of putting it back in the air.
+            node.placement.position.x = node.matrix.m[12];
+            node.placement.position.y = node.matrix.m[13];
+            node.placement.position.z = node.matrix.m[14];
+            if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
         }
         if (traceNow) {
             std::fprintf(stderr, "nawah: physics '%s' y %.3f x %.3f z %.3f\n", node.name.c_str(),
@@ -1339,7 +1345,7 @@ int RunEngine(nawah::Platform& platform) {
 
 #if NAWAH_PHYSICS
         if (g_physicsOn) {
-            if (PhysicsNodesChanged()) SyncPhysicsBodies();
+            SyncPhysicsComponents();
             g_physics.Step(static_cast<float>(dt));
             UpdatePhysicalNodes();
         }
@@ -2377,12 +2383,9 @@ EMSCRIPTEN_KEEPALIVE void NawahSetPhysics(int on) {
     if (wanted == g_physicsOn) return;
     g_physicsOn = wanted;
     if (g_physicsOn) {
-        SyncPhysicsBodies();
+        SyncPhysicsComponents();
     } else {
         g_physics.ClearBodies();
-        g_nodeBody.clear();
-        g_nodeAnchor.clear();
-        g_physicsSignature.clear();
         std::fprintf(stderr, "nawah: physics off\n");
     }
 }
@@ -2405,11 +2408,11 @@ EMSCRIPTEN_KEEPALIVE int NawahPhysicsSteps(void) {
 EMSCRIPTEN_KEEPALIVE double NawahPhysicsNodeY(const char* name) {
     if (!g_physicsOn || !g_physicsReady || name == nullptr) return -1.0;
     const int node = FindNode(std::string(name));
-    if (node < 0 || static_cast<size_t>(node) >= g_nodeBody.size()) return -1.0;
-    const int body = g_nodeBody[static_cast<size_t>(node)];
-    if (body < 0) return -1.0;
+    if (node < 0) return -1.0;
+    const nawah::BodyComponent* body = g_entities.Bodies().Get(static_cast<nawah::Entity>(node));
+    if (body == nullptr || body->body < 0) return -1.0;
     nawah::PhysicsBodyInfo info;
-    if (!g_physics.BodyInfo(body, &info)) return -1.0;
+    if (!g_physics.BodyInfo(body->body, &info)) return -1.0;
     return static_cast<double>(info.position.y);
 }
 #endif
