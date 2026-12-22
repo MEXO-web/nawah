@@ -377,14 +377,18 @@
     <div class="srow"><span>معدل الإطارات</span><b class="ok" id="sysFps">--</b></div>
   </div>
 
+  <!-- The copy has to match what the page actually does: he links his CV to
+       this page, and a page that lists a delivered feature under "next" makes
+       the CV look wrong. Physics stage one is live: a physical piece falls,
+       lands and rests, and its height is saved. -->
   <div class="notes">
-    <b>Works now:</b> glTF 2.0 loading, free camera, sun and sky lighting, distance haze.<br>
-    <span class="todo"><b>Next:</b> shadows, image-based lighting, physics, world streaming, an editor that edits.</span>
+    <b>Works now:</b> glTF 2.0 loading, free camera, sun and sky lighting, distance haze, collision with solid and ghost pieces, physics (a physical piece falls, lands and keeps its height), and an editor that edits.<br>
+    <span class="todo"><b>Next:</b> the walker pushing a physical piece, a vehicle controller, shadows, image-based lighting, world streaming.</span>
   </div>
 
   <div class="statusbar">
     <div class="l"><span id="statusname">VERTEX // preview</span><span class="grow"></span><span id="gl2">WebGL2</span></div>
-    <div class="l"><span id="statusPhase">Engine status: phase 2</span><span class="grow"></span><span id="statusTris">--</span></div>
+    <div class="l"><span id="statusPhase">Engine status: phase 2, in progress: collision and physics first pass live</span><span class="grow"></span><span id="statusTris">--</span></div>
   </div>
 </div>
 
@@ -794,7 +798,7 @@ Module.onAbort = function(what){
     <span class="modes" id="modeBtns">
       <button class="abtn" data-mode="solid" title="يمنع الماشي من المرور">صلب</button>
       <button class="abtn" data-mode="ghost" title="يمرّ الماشي خلاله مباشرة">شفاف</button>
-      <button class="abtn" data-mode="physical" title="يُعلَّم بلون خاص. السقوط والدفع لم يُبنيَا بعد">فيزيائي</button>
+      <button class="abtn" data-mode="physical" title="فيزيائي: القطعة تسقط وتستقر على الأرض. دفع الماشي لها لم يُبنَ بعد">فيزيائي</button>
     </span>
     <button class="abtn" id="walkerBtn" title="يُظهر الماشي: كتلة تمشي في الشارع. اضغط مرة أخرى لإخفائها">الماشي</button>
   </div>
