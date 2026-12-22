@@ -22,6 +22,9 @@ struct PlacementRequest {
     // A fifth number, for the requests that carry more than four: setting a
     // piece's transform is index, x, z, turn and scale.
     double e = 0.0;
+    // A sixth: the height. A piece has a Y of its own now - a fallen crate is
+    // saved where it landed - so a placement and a transform both carry one.
+    double f = 0.0;
     // Which street this placement was asked for, and which request it is. A
     // clear between the ask and the frame that applies it makes the request
     // stale: it belongs to a street that is gone, and applying it drops one of

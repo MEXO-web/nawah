@@ -87,6 +87,8 @@ void StreetRoundTrip() {
     nawah::StreetPiece house;
     house.path = "../nawah-store/models/poly-farmhouse.glb";
     house.x = -9.5f; house.z = 24.0f; house.turn = -90.0f; house.scale = 0.42f;
+    // A piece that fell and came to rest is saved where it landed.
+    house.y = 0.35f;
     street.pieces.push_back(road);
     street.pieces.push_back(house);
 
@@ -102,6 +104,8 @@ void StreetRoundTrip() {
               std::fabs(back.pieces[0].z - road.z) < 0.01f, "and its place");
         Check(std::fabs(back.pieces[1].turn + 90.0f) < 0.01f, "and its turn");
         Check(std::fabs(back.pieces[1].scale - house.scale) < 0.001f, "and its size");
+        Check(std::fabs(back.pieces[1].y - 0.35f) < 0.001f, "and the height it came to rest at");
+        Check(std::fabs(back.pieces[0].y) < 0.0001f, "a piece on the ground keeps a height of zero");
     }
 
     // A quote in the name must not break the file.
@@ -118,6 +122,8 @@ void StreetRoundTrip() {
     nawah::Street page;
     Check(nawah::ParseStreetJson(fromPage, &page, &error) && page.pieces.size() == 1 &&
           page.name == "شارع 1", "a street saved in the browser opens on the phone");
+    Check(page.pieces.size() == 1 && page.pieces[0].y == 0.0f,
+          "an older file with no height still opens, on the ground");
 
     // And a real file on disk, written and read by the same code the app calls.
     const std::string path = "/tmp/nawah-test-street.json";

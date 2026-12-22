@@ -41,10 +41,12 @@ std::string WriteStreetJson(const Street& street) {
         const StreetPiece& piece = street.pieces[i];
         char numbers[640];
         std::snprintf(numbers, sizeof(numbers),
-                      "\n  {\"p\": \"%s\", \"x\": %.3f, \"z\": %.3f, \"r\": %.3f, \"s\": %.4f, \"m\": \"%s\"}",
+                      "\n  {\"p\": \"%s\", \"x\": %.3f, \"y\": %.3f, \"z\": %.3f, \"r\": %.3f, "
+                      "\"s\": %.4f, \"m\": \"%s\"}",
                       Escape(piece.path).c_str(), static_cast<double>(piece.x),
-                      static_cast<double>(piece.z), static_cast<double>(piece.turn),
-                      static_cast<double>(piece.scale), Escape(piece.mode).c_str());
+                      static_cast<double>(piece.y), static_cast<double>(piece.z),
+                      static_cast<double>(piece.turn), static_cast<double>(piece.scale),
+                      Escape(piece.mode).c_str());
         if (i != 0) out += ",";
         out += numbers;
     }
@@ -75,6 +77,7 @@ bool ParseStreetJson(const std::string& text, Street* out, std::string* error) {
         piece.path = item.MemberString("p", "");
         if (piece.path.empty()) continue;
         piece.x = static_cast<float>(item.MemberNumber("x", 0.0));
+        piece.y = static_cast<float>(item.MemberNumber("y", 0.0));
         piece.z = static_cast<float>(item.MemberNumber("z", 0.0));
         piece.turn = static_cast<float>(item.MemberNumber("r", 0.0));
         piece.scale = static_cast<float>(item.MemberNumber("s", 1.0));

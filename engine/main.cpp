@@ -521,6 +521,12 @@ void UpdatePhysicalNodes() {
                 g_nodeSettled[i] = 0;
             } else if (g_nodeSettled[i] == 0) {
                 g_nodeSettled[i] = 1;
+                // Where it came to rest is where it now stands: the placement
+                // follows the world, so a saved street keeps the piece on the
+                // ground instead of putting it back in the air.
+                node.placement.position.x = node.matrix.m[12];
+                node.placement.position.y = node.matrix.m[13];
+                node.placement.position.z = node.matrix.m[14];
                 if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
             }
             g_nodeLastPosition[i] = info.position;
@@ -1424,7 +1430,8 @@ int RunEngine(nawah::Platform& platform) {
                 // selection, no fitting, no building line. It is a fact, not a
                 // new click.
                 std::string placeError;
-                if (PlaceModel(request.path, nawah::Vec3(static_cast<float>(request.a), 0.0f,
+                if (PlaceModel(request.path, nawah::Vec3(static_cast<float>(request.a),
+                                                         static_cast<float>(request.f),
                                                          static_cast<float>(request.b)),
                                static_cast<float>(request.c), &placeError)) {
                     SceneNode& node = g_nodes.back();
@@ -1565,6 +1572,7 @@ int RunEngine(nawah::Platform& platform) {
                 // request, so the node vector is never touched mid-frame.
                 SceneNode& node = g_nodes[static_cast<size_t>(request.a)];
                 node.placement.position.x = static_cast<float>(request.b);
+                node.placement.position.y = static_cast<float>(request.f);
                 node.placement.position.z = static_cast<float>(request.c);
                 node.placement.rotationYDegrees = static_cast<float>(request.d);
                 node.placement.scale = static_cast<float>(request.e > 0.0 ? request.e : node.placement.scale);
@@ -1944,6 +1952,27 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
     return 1;
 }
 
+// A placement that carries a height. A piece has its own Y now: a crate that
+// fell and came to rest is saved where it landed, and this is how it goes back
+// there. The plain NawahPlaceAt is this with a height of zero.
+EMSCRIPTEN_KEEPALIVE int NawahPlaceAtHeight(const char* path, double x, double y, double z,
+                                            double turn, double scale, const char* mode) {
+    if (path == nullptr || path[0] == '\0') return 0;
+    PlacementRequest request;
+    request.action = 5;
+    request.path = path;
+    request.mode = (mode != nullptr) ? mode : "";
+    request.a = x;
+    request.f = y;
+    request.b = z;
+    request.c = turn;
+    request.d = scale;
+    request.gen = g_streetGen;
+    g_placeQueue.Push(request);
+    ++g_requestSerial;
+    return 1;
+}
+
 // The same placement, carrying an id so the caller can wait for this piece and
 // not for "something happened".
 EMSCRIPTEN_KEEPALIVE int NawahPlaceAtId(const char* path, double x, double z, double turn,
@@ -2032,6 +2061,49 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransform(int index, double x, double z, d
     g_request.c = z;
     g_request.d = turn;
     g_request.e = scale;
+    // The four-argument form moves a piece on the ground; it does not drop it,
+    // so the height it already has is carried through untouched.
+    g_request.f = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.y);
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// A piece's height, and a way to set it without touching the rest of the
+// transform. The inspector's Y field is this pair.
+EMSCRIPTEN_KEEPALIVE double NawahPieceY(int index) {
+    if (index < 0 || index >= NawahPieceCount()) return 0.0;
+    const SceneNode& node = g_nodes[static_cast<size_t>(g_sceneNodeCount + index)];
+    return static_cast<double>(node.placement.position.y);
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    g_request.action = 7;
+    g_request.a = static_cast<double>(real);
+    g_request.b = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.x);
+    g_request.c = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.z);
+    g_request.d = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.rotationYDegrees);
+    g_request.e = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.scale);
+    g_request.f = y;
+    g_haveRequest = true;
+    ++g_requestSerial;
+    return 1;
+}
+
+// The whole transform including the height: index, x, y, z, turn, scale.
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y, double z, double turn,
+                                                  double scale) {
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    g_request.action = 7;
+    g_request.a = static_cast<double>(real);
+    g_request.b = x;
+    g_request.c = z;
+    g_request.d = turn;
+    g_request.e = scale;
+    g_request.f = y;
     g_haveRequest = true;
     ++g_requestSerial;
     return 1;
@@ -2217,6 +2289,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
         nawah::StreetPiece piece;
         piece.path = node->placement.path;
         piece.x = node->placement.position.x;
+        piece.y = node->placement.position.y;
         piece.z = node->placement.position.z;
         piece.turn = node->placement.rotationYDegrees;
         piece.scale = node->placement.scale;
@@ -2239,7 +2312,8 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     NawahClearPieces();
     g_streetName = street.name;
     for (const nawah::StreetPiece& piece : street.pieces) {
-        NawahPlaceAt(piece.path.c_str(), piece.x, piece.z, piece.turn, piece.scale, piece.mode.c_str());
+        NawahPlaceAtHeight(piece.path.c_str(), piece.x, piece.y, piece.z, piece.turn, piece.scale,
+                           piece.mode.c_str());
     }
     g_streetError.clear();
     return 1;

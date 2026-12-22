@@ -14,6 +14,10 @@ namespace nawah {
 struct StreetPiece {
     std::string path;
     float x = 0.0f;
+    // How high the piece stands. A piece that fell and came to rest is saved
+    // where it landed, so a street reopened is the street that was left. An
+    // older file has no y and reads as 0, which is where every piece used to be.
+    float y = 0.0f;
     float z = 0.0f;
     float turn = 0.0f;
     float scale = 1.0f;
