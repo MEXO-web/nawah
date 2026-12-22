@@ -813,6 +813,8 @@ Module.onAbort = function(what){
   var frame = document.getElementById('storeFrame');
   var close = document.getElementById('storeClose');
   var note = document.getElementById('storeNote');
+  // The shop page is published at nawah-shop; the models it offers are fetched
+  // from nawah-store. They are two different paths and the frame wants the page.
   var url = '/isla-web/nawah-shop/';
   if (!btn || !overlay || !frame) return;
   function say(text) { if (note) note.textContent = text || ''; }
