@@ -128,11 +128,10 @@ test('rebinding moves a shortcut and refuses a conflict unless it is told to rep
   const reg = new CommandRegistry(buildCommands());
   const refused = reg.bind('edit.redo', 'Ctrl+S', { replace: false });
   assert.equal(refused.ok, false);
-  // The label comes from the registry, not from a literal: the chrome is Arabic
-  // now, and a test pinned to an English label fails on a translation instead of
-  // on a behaviour.
-  const saveLabel = reg.list().find((c) => c.id === 'file.saveScene').label;
-  assert.ok(refused.reason.includes(saveLabel), `the reason should name the command that holds the chord: ${refused.reason}`);
+  // The refusal names the command it would displace. Read the name from the
+  // registry rather than typing it here: the label is a word a translator can
+  // change, and a test about shortcuts should not fail when one does.
+  assert.ok(refused.reason.includes(reg.get('file.saveScene').label), `the refusal names the command it displaces: ${refused.reason}`);
   assert.equal(reg.shortcutText('file.saveScene'), 'Ctrl+S', 'the original binding was lost on a refused rebind');
   const taken = reg.bind('edit.redo', 'Ctrl+S', { replace: true });
   assert.equal(taken.ok, true);
