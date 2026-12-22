@@ -38,7 +38,11 @@ cp -r engine/platform/web/editor "$tree/nawah/editor"
 # The whole scene folder: the page opens on a scene by default, and a layout
 # missing that one file is a page that never becomes ready - which reads as a
 # test failure and is a harness failure.
-cp -r scenes "$tree/nawah/scenes"
+# `cp -r scenes "$tree/nawah/scenes"` copies INTO the directory that mkdir just
+# made, so the scene files landed at nawah/scenes/scenes/ and the page 404ed its
+# own default scene: "engine did not become ready" over a page whose only fault
+# was the harness. Copy the contents, not the directory.
+cp -r scenes/. "$tree/nawah/scenes/"
 cp Assets/Library/Models/Vehicles/CarKit/*.glb "$tree/nawah/Assets/Library/Models/Vehicles/CarKit/"
 if compgen -G "Assets/Library/Models/Vehicles/CarKit/Textures/*.png" > /dev/null; then
     cp Assets/Library/Models/Vehicles/CarKit/Textures/*.png \

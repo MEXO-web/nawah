@@ -27,6 +27,11 @@ const chrome = process.env.CHROME || 'google-chrome';
 const port = 9300 + Math.floor(Math.random() * 600);
 const child = spawn(chrome, [
   '--headless=new', '--no-sandbox', '--disable-gpu-sandbox',
+  // A headless page can be treated as occluded, and an occluded page stops
+  // requestAnimationFrame: the engine sets ready inside its frame loop, so the
+  // page sat at ready 0 for ninety seconds while the editor was fully mounted.
+  '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
+  '--disable-background-timer-throttling',
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--window-size=1280,800', '--hide-scrollbars',
   `--user-data-dir=${out}/chrome-profile-${port}`,
@@ -59,8 +64,31 @@ await new Promise((resolve, reject) => {
 
 let nextId = 1;
 const pending = new Map();
+// What the page itself said, so a failure reports the page's words rather than
+// only the stage name. The engine reports a fault on stderr, which the browser
+// surfaces as a console line, and a module that never starts says so there.
+const pageLog = [];
+const note = (kind, text) => {
+  const line = `${kind}: ${String(text).replace(/\s+/g, ' ').slice(0, 200)}`;
+  if (pageLog.length < 400 && !pageLog.includes(line)) pageLog.push(line);
+};
 socket.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
+  if (message.method === 'Runtime.consoleAPICalled') {
+    const text = (message.params.args || []).map((a) => (a.value !== undefined ? a.value : a.description || '')).join(' ');
+    note(message.params.type || 'log', text);
+  } else if (message.method === 'Runtime.exceptionThrown') {
+    const d = message.params.exceptionDetails || {};
+    note('exception', (d.exception && (d.exception.description || d.exception.value)) || d.text || '');
+  } else if (message.method === 'Log.entryAdded') {
+    const e = message.params.entry || {};
+    note(e.level || 'log', e.text || '');
+  } else if (message.method === 'Network.loadingFailed') {
+    note('failed-request', message.params.errorText || 'request failed');
+  } else if (message.method === 'Network.responseReceived') {
+    const r = message.params.response || {};
+    if (r.status >= 400) note('http-' + r.status, r.url || '');
+  }
   if (message.id && pending.has(message.id)) {
     const { resolve, reject } = pending.get(message.id);
     pending.delete(message.id);
@@ -125,15 +153,36 @@ function finish(ok, report) {
 
 await send('Runtime.enable');
 await send('Page.enable');
+await send('Log.enable');
+await send('Network.enable');
 
 // The page's own readiness signal: the open button is enabled when the engine
 // has said it is ready. Asking the module directly is unreliable while it is
 // still starting.
+// The engine's own readiness, not a button on the old hub page: the editor is
+// the page now and #openBtn belongs to the hub the editor replaces, so waiting on
+// it reported "engine did not become ready" over a page that was ready in under a
+// second. The editor app existing is the same signal the page itself uses.
 const ready = await until(`(() => {
-  const b = document.getElementById('openBtn');
-  return !!(b && !b.disabled);
+  if (!window.nawahEditor) return false;
+  try { return Module.ccall('NawahReady', 'number', [], []) === 1; } catch (e) { return false; }
 })()`, waitSeconds);
-if (!ready) finish(false, { stage: 'engine did not become ready', url });
+if (!ready) {
+  // Say what the page was actually doing, not just that it was not ready: this
+  // stage reported a page fault for a page that was ready, and the reason was
+  // invisible in the report.
+  const diag = await evaluate(`JSON.stringify({
+    editor: !!window.nawahEditor,
+    root: ((document.getElementById('editor-root') || {}).textContent || '').trim().slice(0, 120),
+    ready: (typeof Module !== 'undefined' && Module.ccall) ? Module.ccall('NawahReady', 'number', [], []) : -1,
+    calledRun: (typeof Module !== 'undefined') ? !!Module.calledRun : false,
+    nodes: (typeof Module !== 'undefined' && Module.ccall) ? Module.ccall('NawahNodeCount', 'number', [], []) : -1,
+    visibility: document.visibilityState,
+    canvas: !!document.querySelector('canvas'),
+    webgl2: (() => { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); })()
+  })`).catch((e) => 'diagnostic failed: ' + e.message);
+  finish(false, { stage: 'engine did not become ready', url, diag, pageLog: pageLog.slice(-25) });
+}
 
 stage('engine ready');
 await evaluate(`document.getElementById('openBtn').click(), true`);
