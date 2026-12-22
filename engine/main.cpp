@@ -117,6 +117,12 @@ bool g_haveRequest = false;
 // frame, and a single slot would drop the first one. Nudges, turns and drags
 // keep the single slot, because for those the latest one is the right one.
 PlacementQueue g_placeQueue;
+// Transforms queue as well. The single request slot is right for a drag, where
+// only the latest position matters, but wrong for anything that moves more than
+// one piece in the same tick: turning a group about its centre writes every piece
+// in one go, and a single slot left all but the last one standing where they were.
+struct TransformRequest { int index; double x; double y; double z; double turn; double scale; };
+std::vector<TransformRequest> g_transformQueue;
 std::string g_placeError;
 // The street the person is building: its name, and why a save or an open failed.
 std::string g_streetName = "شارع 1";
@@ -1679,6 +1685,21 @@ int RunEngine(nawah::Platform& platform) {
             g_request = PlacementRequest();
             applyRequest(single);
         }
+        if (!g_transformQueue.empty()) {
+            for (const TransformRequest& move : g_transformQueue) {
+                if (move.index < 0 || static_cast<size_t>(move.index) >= g_nodes.size()) continue;
+                SceneNode& node = g_nodes[static_cast<size_t>(move.index)];
+                node.placement.position.x = static_cast<float>(move.x);
+                node.placement.position.y = static_cast<float>(move.y);
+                node.placement.position.z = static_cast<float>(move.z);
+                node.placement.rotationYDegrees = static_cast<float>(move.turn);
+                node.placement.scale = static_cast<float>(move.scale > 0.0 ? move.scale : node.placement.scale);
+                RebuildNodeMatrix(node);
+            }
+            g_transformQueue.clear();
+            g_placeResult = 1;
+            g_appliedSerial = g_requestSerial;
+        }
 
         renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
         renderer.EndFrame();
@@ -1838,7 +1859,15 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
 }
 
 // 1-based index of the piece the buttons act on, 0 when nothing is selected.
-EMSCRIPTEN_KEEPALIVE int NawahSelected() { return g_selectedNode + 1; }
+// The selection as the page counts it: a piece index, not a node index. The
+// engine keeps every node in one list, scene nodes first, so the raw index is the
+// piece's index plus the scene's node count. The page has always been handed that
+// raw index, which is why a tap on the third piece showed the fifth in the
+// inspector and a drag moved a different piece from the one the ring marked.
+EMSCRIPTEN_KEEPALIVE int NawahSelected() {
+    if (g_selectedNode < g_sceneNodeCount) return 0;
+    return g_selectedNode - g_sceneNodeCount + 1;
+}
 
 EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
     g_request.action = 2; g_request.a = dx; g_request.b = dz;
@@ -2063,15 +2092,11 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransform(int index, double x, double z, d
                                                 double scale) {
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
-    g_request.action = 7;
-    g_request.a = static_cast<double>(real);
-    g_request.b = x;
-    g_request.c = z;
-    g_request.d = turn;
-    g_request.e = scale;
     // The four-argument form moves a piece on the ground; it does not drop it,
     // so the height it already has is carried through untouched.
-    g_request.f = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.y);
+    g_transformQueue.push_back(TransformRequest{real, x,
+        static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.y), z, turn, scale});
+    ++g_requestSerial;
     g_haveRequest = true;
     ++g_requestSerial;
     return 1;
@@ -2105,14 +2130,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y,
                                                   double scale) {
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
-    g_request.action = 7;
-    g_request.a = static_cast<double>(real);
-    g_request.b = x;
-    g_request.c = z;
-    g_request.d = turn;
-    g_request.e = scale;
-    g_request.f = y;
-    g_haveRequest = true;
+    g_transformQueue.push_back(TransformRequest{real, x, y, z, turn, scale});
     ++g_requestSerial;
     return 1;
 }
