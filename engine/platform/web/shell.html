@@ -102,6 +102,14 @@
   @media (max-width: 760px){
     #pieceActions{flex-wrap:wrap;overflow:visible}
     #pieceActions .abtn{flex:1 1 auto;min-width:64px}
+    /* The phone is the product: a chip or a button a thumb cannot hit is a
+       defect, so every one of them is at least 44 px tall here. */
+    .pbtn{min-height:44px;padding:12px 14px}
+    .abtn{min-height:44px;padding:10px 12px}
+    .open{min-height:48px}
+    #hud .back{min-height:44px}
+    #storeClose{min-height:44px}
+    .qbtn{min-height:56px}
   }
   #placeBar:not(.hidden) ~ #hud .panel, body.bar-on #hud .panel,
   body.bar-on #hud .hint{display:none}
@@ -233,7 +241,7 @@
 </div>
 
 <div id="error">
-  <h2 id="errorHeading">THE ENGINE STOPPED</h2>
+  <h2 id="errorHeading">المحرك توقف</h2>
   <pre id="errorText"></pre>
   <button id="errorDismiss" class="open">أظهر المشهد على أي حال</button>
 </div>
@@ -241,7 +249,7 @@
 <div id="hud">
   <div class="top">
     <button class="back" id="backBtn">&#8592; HUB</button>
-    <div class="name" id="hudName">SCENE</div>
+    <div class="name" id="hudName">المشهد</div>
     <button class="back" id="hudNewBtn" title="New street">شارع جديد</button>
     <button class="back" id="hudOpenBtn" title="Open a street file">فتح</button>
     <button class="back" id="hudStoreBtn" title="Store">المتجر</button>
@@ -269,8 +277,8 @@
       </svg>
     </div>
     <div class="brand">
-      <div class="wordmark" id="wordmark">VERTEX</div>
-      <div class="tagline">Game Engine</div>
+      <div class="wordmark" id="wordmark">الرؤوس</div>
+      <div class="tagline">محرك الألعاب</div>
       <div class="vchip">WEBGL2 // PREVIEW</div>
     </div>
     <div class="grow"></div>
@@ -280,10 +288,10 @@
     </div>
   </div>
 
-  <div class="heading">PROJECT HUB</div>
+  <div class="heading">مركز المشروع</div>
   <div class="subline" id="hubSubline">loading the scene…</div>
 
-  <div class="sectionlabel">SCENE</div>
+  <div class="sectionlabel">المشهد</div>
   <div class="row">
     <div class="card">
       <h3 id="sceneName">جارٍ التحميل…</h3>
@@ -297,24 +305,24 @@
         <span class="pchip" id="chipTarget">Target: WebGL2</span>
         <span class="pchip" id="chipTextures">textures: --</span>
       </div>
-      <button class="open" id="openBtn" disabled>&#9654; OPEN SCENE</button>
+      <button class="open" id="openBtn" disabled>&#9654; افتح المشهد</button>
     </div>
     <div class="side">
       <div class="sidecard">
-        <div class="t">CAMERA</div>
+        <div class="t">الكاميرا</div>
         <div class="n" id="sideCamera">free fly</div>
       </div>
       <div class="sidecard">
-        <div class="t">SUN</div>
+        <div class="t">الشمس</div>
         <div class="n" id="sideLight">directional</div>
       </div>
     </div>
   </div>
 
   <div class="qa">
-    <button class="qbtn" id="recenterBtn"><div class="ic">&#8634;</div>RECENTER</button>
-    <button class="qbtn" id="statsBtn"><div class="ic">&#9636;</div>STATS</button>
-    <button class="qbtn" id="reloadBtn"><div class="ic">&#8681;</div>RELOAD</button>
+    <button class="qbtn" id="recenterBtn"><div class="ic">&#8634;</div>إعادة التمركز</button>
+    <button class="qbtn" id="statsBtn"><div class="ic">&#9636;</div>الأرقام</button>
+    <button class="qbtn" id="reloadBtn"><div class="ic">&#8681;</div>إعادة التحميل</button>
     <button class="qbtn" id="storeBtn" title="Store"><div class="ic">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
            stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
@@ -323,10 +331,10 @@
   </div>
 
   <div class="system">
-    <div class="srow"><span>Renderer</span><b id="sysRenderer">OpenGL ES 3</b></div>
-    <div class="srow"><span>Model load</span><b id="sysLoad">--</b></div>
-    <div class="srow"><span>Vertices</span><b id="sysVerts">--</b></div>
-    <div class="srow"><span>Frame rate</span><b class="ok" id="sysFps">--</b></div>
+    <div class="srow"><span>المُصيّر</span><b id="sysRenderer">OpenGL ES 3</b></div>
+    <div class="srow"><span>تحميل الموديل</span><b id="sysLoad">--</b></div>
+    <div class="srow"><span>الرؤوس</span><b id="sysVerts">--</b></div>
+    <div class="srow"><span>معدل الإطارات</span><b class="ok" id="sysFps">--</b></div>
   </div>
 
   <div class="notes">
