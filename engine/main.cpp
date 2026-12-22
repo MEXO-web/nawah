@@ -1827,6 +1827,43 @@ EMSCRIPTEN_KEEPALIVE void NawahFreeCamera() { g_freeCamera = true; }
 // and a half per frame; a caller that films a walk asks for small steps and gets
 // a distance it chose. The camera keeps its height and moves along the way it is
 // looking, so the picture stays level.
+// Where the camera actually is, so a test can read the move instead of trusting
+// the picture. Three doubles, in metres.
+EMSCRIPTEN_KEEPALIVE double* NawahCameraPointBuffer() {
+    static double buffer[3] = {0.0, 0.0, 0.0};
+    return buffer;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahCameraPosition() {
+    double* out = NawahCameraPointBuffer();
+    if (g_scene == nullptr) return 0;
+    const nawah::Vec3 position = g_scene->GetCamera().Position();
+    out[0] = static_cast<double>(position.x);
+    out[1] = static_cast<double>(position.y);
+    out[2] = static_cast<double>(position.z);
+    return 1;
+}
+
+// A step of the person, not of a piece: forward along the view, right across it,
+// on the ground plane. This is what the four arrow chips do when nothing is
+// selected, and it is the only camera control the bar has.
+EMSCRIPTEN_KEEPALIVE void NawahWalkMove(double forward, double right) {
+    if (g_scene == nullptr) return;
+    const nawah::Camera& camera = g_scene->GetCamera();
+    if (!g_walkCamera) {
+        g_walkCamera = true;
+        g_walkPosition = camera.Position();
+    }
+    const nawah::Vec3 f = camera.Forward();
+    const nawah::Vec3 r = camera.Right();
+    g_walkPosition.x += f.x * static_cast<float>(forward) + r.x * static_cast<float>(right);
+    g_walkPosition.z += f.z * static_cast<float>(forward) + r.z * static_cast<float>(right);
+    // The frame loop puts the camera where the walk says it is; doing it here too
+    // means a reader that asks in the same tick sees the move.
+    g_scene->GetCamera().SetPosition(g_walkPosition);
+    g_cameraPosition = g_walkPosition;
+}
+
 EMSCRIPTEN_KEEPALIVE void NawahWalkStep(double meters) {
     if (g_platform == nullptr || meters == 0.0) return;
     if (!g_walkCamera) {

@@ -792,10 +792,10 @@ Module.onAbort = function(what){
   <div id="selMark"></div>
   <div class="plrow" id="pieceList"></div>
   <div class="plrow" id="pieceActions">
-    <button class="abtn" data-nudge="0,-0.5" aria-label="حرّك القطعة قدام" title="حرّك القطعة قدام"><span class="glyph">&#9650;</span><span class="cap">قدّام</span></button>
-    <button class="abtn" data-nudge="0,0.5" aria-label="حرّك القطعة لورا" title="حرّك القطعة لورا"><span class="glyph">&#9660;</span><span class="cap">ورا</span></button>
-    <button class="abtn" data-nudge="-0.5,0" aria-label="حرّك القطعة شمال" title="حرّك القطعة شمال"><span class="glyph">&#9664;</span><span class="cap">شمال</span></button>
-    <button class="abtn" data-nudge="0.5,0" aria-label="حرّك القطعة يمين" title="حرّك القطعة يمين"><span class="glyph">&#9654;</span><span class="cap">يمين</span></button>
+    <button class="abtn" data-nudge="0,-0.5" aria-label="حرّك القطعة المحددة قدام، أو امشِ قدام إن لم تحدد شيئاً" title="حرّك القطعة المحددة قدام، أو امشِ قدام إن لم تحدد شيئاً"><span class="glyph">&#9650;</span><span class="cap">قدّام</span></button>
+    <button class="abtn" data-nudge="0,0.5" aria-label="حرّك القطعة المحددة لورا، أو امشِ لورا إن لم تحدد شيئاً" title="حرّك القطعة المحددة لورا، أو امشِ لورا إن لم تحدد شيئاً"><span class="glyph">&#9660;</span><span class="cap">ورا</span></button>
+    <button class="abtn" data-nudge="-0.5,0" aria-label="حرّك القطعة المحددة شمال، أو امشِ شمال إن لم تحدد شيئاً" title="حرّك القطعة المحددة شمال، أو امشِ شمال إن لم تحدد شيئاً"><span class="glyph">&#9664;</span><span class="cap">شمال</span></button>
+    <button class="abtn" data-nudge="0.5,0" aria-label="حرّك القطعة المحددة يمين، أو امشِ يمين إن لم تحدد شيئاً" title="حرّك القطعة المحددة يمين، أو امشِ يمين إن لم تحدد شيئاً"><span class="glyph">&#9654;</span><span class="cap">يمين</span></button>
     <button class="abtn" data-turn="-45" aria-label="لف القطعة ٤٥ درجة لليسار" title="لف القطعة ٤٥ درجة لليسار"><span class="glyph">&#8630;</span><span class="cap">لف يسار</span></button>
     <button class="abtn" data-turn="45" aria-label="لف القطعة ٤٥ درجة لليمين" title="لف القطعة ٤٥ درجة لليمين"><span class="glyph">&#8631;</span><span class="cap">لف يمين</span></button>
     <button class="abtn" id="snapBtn" title="محاذاة إلى الشبكة">محاذاة</button>
@@ -1417,10 +1417,24 @@ Module.onAbort = function(what){
     }
   }
   window.__nawahBuildPieceBar = buildPieceBar;
+  // The four arrows move what is held. With nothing held they move the person
+  // instead: the bar had no camera control at all, and a finger pressing an arrow
+  // with nothing selected was pressing a button that did nothing.
   document.querySelectorAll('[data-nudge]').forEach(function (b) {
     b.addEventListener('click', function () {
       var p = b.getAttribute('data-nudge').split(',');
-      call('NawahNudge', ['number', 'number', 'number'], [parseFloat(p[0]), parseFloat(p[1])]);
+      var dx = parseFloat(p[0]);
+      var dz = parseFloat(p[1]);
+      var selected = call('NawahSelected', [], []);
+      if (!selected) {
+        var step = 1.5;
+        var forward = dz < 0 ? step : (dz > 0 ? -step : 0);
+        var right = dx < 0 ? -step : (dx > 0 ? step : 0);
+        call('NawahWalkMove', ['number', 'number'], [forward, right]);
+        afterApply(refresh);
+        return;
+      }
+      call('NawahNudge', ['number', 'number', 'number'], [dx, dz]);
       afterApply(refresh);
     });
   });
