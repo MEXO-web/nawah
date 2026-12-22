@@ -374,7 +374,11 @@
     <div class="srow"><span>المُصيّر</span><b id="sysRenderer">OpenGL ES 3</b></div>
     <div class="srow"><span>تحميل الموديل</span><b id="sysLoad">--</b></div>
     <div class="srow"><span>الرؤوس</span><b id="sysVerts">--</b></div>
-    <div class="srow"><span>معدل الإطارات</span><b class="ok" id="sysFps">--</b></div>
+    <!-- No frame counter on the landing: a stranger opening this from his CV
+         should not meet a number that depends on the renderer they happen to
+         have. The real figure lives in the editor's الأرقام panel, where the
+         person who wants it can look. The element stays so nothing else breaks. -->
+    <div class="srow" hidden><span>معدل الإطارات</span><b class="ok" id="sysFps">--</b></div>
   </div>
 
   <!-- The copy has to match what the page actually does: he links his CV to
