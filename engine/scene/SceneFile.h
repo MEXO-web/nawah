@@ -36,6 +36,10 @@ struct ModelPlacement {
     // A colour override on top of the model's own material: "#rrggbb", or empty
     // for none, which draws the .glb's material as it was authored.
     std::string colour;
+    // Hidden is not inactive. A hidden piece is not drawn, but it is still
+    // there: it still collides, still falls, still blocks the walker. Active
+    // takes it out of the world; visibility only takes it off the screen.
+    bool visible = true;
     // Which collision layer the piece is on. The number is stored now; the
     // physics filter that reads it is the layer system's own work.
     int layer = 0;

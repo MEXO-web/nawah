@@ -506,7 +506,10 @@ void SyncPhysicsComponents() {
 
         nawah::BodyComponent* body = g_entities.Bodies().Get(entity);
         nawah::Vec3 low, high;
-        const bool wantsBody = !ghost && NodeWorldBox(node, &low, &high);
+        // An inactive piece is out of the world, not just off the screen: no
+        // body, so nothing collides with it and nothing falls. A hidden piece
+        // keeps its body - that is the whole difference between the two.
+        const bool wantsBody = node.placement.active && !ghost && NodeWorldBox(node, &low, &high);
 
         if (!wantsBody) {
             if (body != nullptr) {
@@ -1913,7 +1916,7 @@ int RunEngine(nawah::Platform& platform) {
             std::vector<nawah::Model*> shown;
             shown.reserve(models.size());
             for (size_t i = 0; i < models.size(); ++i) {
-                if (i < g_nodes.size() && !g_nodes[i].placement.active) continue;
+                if (i < g_nodes.size() && (!g_nodes[i].placement.active || !g_nodes[i].placement.visible)) continue;
                 shown.push_back(models[i]);
             }
             renderer.DrawModels(shown, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
@@ -2526,14 +2529,37 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
     if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     SceneNode& node = g_nodes[static_cast<size_t>(real)];
     node.placement.active = (on != 0);
-    if (!node.placement.active) g_anyInactive = true;
+    if (!node.placement.active || !node.placement.visible) g_anyInactive = true;
     else {
         g_anyInactive = false;
-        for (const SceneNode& other : g_nodes) if (!other.placement.active) { g_anyInactive = true; break; }
+        for (const SceneNode& other : g_nodes) if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
     }
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
+    g_nodeError.clear();
+    return 1;
+}
+
+// Hidden: not drawn, still there. The piece keeps colliding, falling and
+// blocking, which is the difference between hiding a lamp to see past it and
+// turning it off.
+EMSCRIPTEN_KEEPALIVE int NawahPieceVisible(int index) {
+    const SceneNode* node = PieceAt(index);
+    return (node != nullptr && node->placement.visible) ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    SceneNode& node = g_nodes[static_cast<size_t>(real)];
+    node.placement.visible = (on != 0);
+    g_anyInactive = false;
+    for (const SceneNode& other : g_nodes) {
+        if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
+    }
+    std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.visible ? "shown" : "hidden");
     g_nodeError.clear();
     return 1;
 }

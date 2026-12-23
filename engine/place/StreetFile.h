@@ -27,6 +27,7 @@ struct StreetPiece {
     // that was left. An older file has none of them and reads as active, no
     // override, layer 0 - which is what every piece was before they existed.
     bool active = true;
+    bool visible = true;
     std::string colour;
     int layer = 0;
 };

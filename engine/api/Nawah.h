@@ -71,6 +71,8 @@ const char* NawahPiecePath(int index);
 const char* NawahPieceMode(int index);
 int NawahPieceActive(int index);
 int NawahSetPieceActive(int index, int on);
+int NawahPieceVisible(int index);
+int NawahSetPieceVisible(int index, int on);
 const char* NawahPieceColour(int index);
 int NawahSetPieceColour(int index, const char* colour);
 int NawahPieceLayer(int index);
