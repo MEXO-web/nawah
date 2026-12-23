@@ -752,18 +752,29 @@
   // seconds is not slow, it is broken, and the spinner is lying. Forty-five
   // seconds in, a module that instantiated but never reported ready gets its
   // own message: it is alive enough to have loaded and still not running.
-  var bootStarted = Date.now();
+  //
+  // It only counts from a start somebody actually asked for. The clock used to
+  // start with the page, so a person sitting on the launcher - which is meant to
+  // sit there, the engine is not supposed to be running yet - was told after 45
+  // seconds that the engine was not running. That was true and it was alarming
+  // and it was not a fault, which makes it a false alarm about a page working
+  // exactly as designed.
   var watchdog = setInterval(function(){
     if (ready) { clearInterval(watchdog); return; }
+    var bootStarted = window.__nawahStartAskedAt || 0;
+    if (!bootStarted) return;
     var waited = Math.round((Date.now() - bootStarted) / 1000);
     if (!window.Module && waited >= 25) {
-      showFatal('THE ENGINE DID NOT START',
+      showFatal('THE START ATTEMPT DID NOT GET THE ENGINE',
         'After ' + waited + ' s this page has not loaded the engine module at all.\n' +
         'That is index.js and index.wasm not arriving, or this browser refusing to run them.\n' +
         'Reload the page. If it stops at the same place, this browser cannot run the build.');
     } else if (waited >= 45) {
-      showFatal('THE ENGINE IS NOT RUNNING',
-        'The module loaded, but the engine has not reported ready after ' + waited + ' s.\n' +
+      // The attempt timed out. It says so: it does not claim the page is broken,
+      // and it does not claim anything about a launcher nobody has touched.
+      showFatal('THE START ATTEMPT TIMED OUT',
+        'The engine was asked to start ' + waited + ' s ago and has not reported ready.\n' +
+        'The start attempt timed out; the page itself is still alive.\n' +
         'Last thing it said: ' + document.getElementById('bootLabel').textContent +
         ' / ' + document.getElementById('bootSub').textContent);
     }
@@ -1667,6 +1678,10 @@ function showBootOverlay() {
 
 window.nawahStartEngine = function () {
   if (window.__nawahEnginePromise) return window.__nawahEnginePromise;
+  // The moment the wait becomes real, and the only moment the watchdog may
+  // count from: an idle launcher has asked for nothing and has nothing to warn
+  // about.
+  window.__nawahStartAskedAt = Date.now();
   showBootOverlay();
   window.__nawahEnginePromise = (async function () {
     const quality = window.nawahQuality();
