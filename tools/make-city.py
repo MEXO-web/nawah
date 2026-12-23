@@ -654,7 +654,14 @@ def main():
     scene.lines.append("sky.ambient 0.55")
 
     out = args.out or os.path.join(ROOT, "scenes", "city-%d.nawah" % seed)
+    for path in (out, crowd_out if False else out):
+        folder = os.path.dirname(path)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
     crowd_out = args.crowd or os.path.join(ROOT, "scenes", "city-%d.crowd.json" % seed)
+    folder = os.path.dirname(crowd_out)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
     with open(out, "w") as handle:
         handle.write("\n".join(scene.lines) + "\n")
 
