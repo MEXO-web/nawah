@@ -24,6 +24,11 @@ mkdir -p "$work/scenes/street/tex" \
          "$work/Assets/Library/Textures/Asphalt/Asphalt022" \
          "$work/Assets/Library/Textures/Concrete/Concrete040" \
          "$work/Assets/Library/HDRIs"
+# Which source this deploy came from, so a build can be tied to a commit without
+# asking anyone. A reviewer with the published page can read this file and know
+# exactly what they are looking at.
+git -C "$repo" rev-parse --short HEAD > "$work/VERSION"
+git -C "$repo" log -1 --format='%H %ci %s' >> "$work/VERSION"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$work/"
 cp -r engine/platform/web/editor "$work/editor"
 cp scenes/street-kit.nawah "$work/scenes/"
