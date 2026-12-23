@@ -788,6 +788,22 @@ bool Model::PlayClip(const char* name, bool loop) {
     return PlayClip(FindClip(name), loop);
 }
 
+void Model::SeekClip(float seconds) {
+    if (currentClip_ < 0 || currentClip_ >= static_cast<int>(animations_.size())) return;
+    const Animation& clip = animations_[static_cast<size_t>(currentClip_)];
+    if (!(clip.duration > 0.0f)) {
+        clipTime_ = 0.0f;
+        return;
+    }
+    clipTime_ = std::fmod(seconds, clip.duration);
+    if (clipTime_ < 0.0f) clipTime_ += clip.duration;
+}
+
+float Model::ClipDuration() const {
+    if (currentClip_ < 0 || currentClip_ >= static_cast<int>(animations_.size())) return 0.0f;
+    return animations_[static_cast<size_t>(currentClip_)].duration;
+}
+
 bool Model::IsSkinned(int skin) const {
     return skin >= 0 && static_cast<size_t>(skin) < skins_.size() && !skins_[static_cast<size_t>(skin)].palette.empty();
 }

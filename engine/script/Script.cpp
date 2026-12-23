@@ -241,6 +241,17 @@ int l_people_car(lua_State* L) {
     return 1;
 }
 
+// people.phase(index, seconds): where in the walk cycle this person starts. One
+// shared walk clip steps in unison otherwise, because every body is spawned on
+// frame zero and every clip starts at zero.
+int l_people_phase(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const double seconds = luaL_checknumber(L, 2);
+    if (g_context == nullptr || g_context->personPhase == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personPhase(index, seconds));
+    return 1;
+}
+
 // people.scale(index, metres) and people.tint(index, r, g, b): the scan is one
 // person, so a street of them needs a height and a colour that are not all the same.
 int l_people_scale(lua_State* L) {
@@ -484,6 +495,7 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "count", l_people_count);
     RegisterTableFunction(L, "people", "car", l_people_car);
     RegisterTableFunction(L, "people", "stride", l_people_stride);
+    RegisterTableFunction(L, "people", "phase", l_people_phase);
     RegisterTableFunction(L, "people", "scale", l_people_scale);
     RegisterTableFunction(L, "people", "tint", l_people_tint);
     RegisterTableFunction(L, "people", "do_", l_people_behaviour);
