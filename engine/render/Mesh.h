@@ -22,6 +22,10 @@ public:
     bool Build(const VertexBuffer& vertices, const IndexSet* indices);
     void Destroy();
     void Draw() const;
+    // One call for `instances` placements of this mesh. The instance transforms
+    // come from attributes 4 to 7, which the caller has already attached.
+    void DrawInstanced(GLsizei instances) const;
+    GLuint Vao() const { return vao_; }
 
     GLsizei Count() const { return count_; }
     bool HasUv1() const { return hasUv1_; }

@@ -1,4 +1,3 @@
-#include "api/NawahCamera.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -261,39 +260,15 @@ int SetNodeModeByName(const std::string& name, const char* mode) {
 // about the piece that has to be visible before you walk into it. A physical
 // piece is tinted warm, so the one that falls and can be pushed is not mistaken
 // for the one that is bolted down.
-// "#rrggbb" as a tint, or white when the text is empty. The setter refuses
-// anything that is not this shape, so a half-written colour cannot reach here.
-static nawah::Vec3 ColourFromHex(const std::string& text) {
-    if (text.size() != 7 || text[0] != '#') return nawah::Vec3(1.0f, 1.0f, 1.0f);
-    const auto nibble = [](char c) {
-        if (c >= '0' && c <= '9') return static_cast<int>(c - '0');
-        if (c >= 'a' && c <= 'f') return static_cast<int>(c - 'a' + 10);
-        if (c >= 'A' && c <= 'F') return static_cast<int>(c - 'A' + 10);
-        return 0;
-    };
-    const auto channel = [&nibble, &text](size_t at) {
-        return static_cast<float>(nibble(text[at]) * 16 + nibble(text[at + 1])) / 255.0f;
-    };
-    return nawah::Vec3(channel(1), channel(3), channel(5));
-}
-
 void ApplyNodeLook(SceneNode& node) {
     if (node.model == nullptr) return;
-    nawah::Vec3 tint(1.0f, 1.0f, 1.0f);
-    float alpha = 1.0f;
     if (node.placement.mode == "ghost") {
-        tint = nawah::Vec3(0.62f, 0.84f, 1.0f);
-        alpha = 0.34f;
+        node.model->SetLook(nawah::Vec3(0.62f, 0.84f, 1.0f), 0.34f);
     } else if (node.placement.mode == "physical") {
-        tint = nawah::Vec3(1.0f, 0.78f, 0.42f);
-        alpha = 1.0f;
+        node.model->SetLook(nawah::Vec3(1.0f, 0.78f, 0.42f), 1.0f);
+    } else {
+        node.model->SetLook(nawah::Vec3(1.0f, 1.0f, 1.0f), 1.0f);
     }
-    // The colour the person chose wins over the mode's own tint: they picked it,
-    // and the mode's tint only says what the piece does. The mode still decides
-    // whether it is see-through. Before this, the colour was stored, saved and
-    // reported back, and never reached the model at all.
-    if (!node.placement.colour.empty()) tint = ColourFromHex(node.placement.colour);
-    node.model->SetLook(tint, alpha);
 }
 
 void RebuildNodeMatrix(SceneNode& node) {
@@ -387,6 +362,7 @@ bool PlaceModel(const std::string& modelPath, const nawah::Vec3& position,
         return false;
     }
 
+    model->SetSourcePath(modelPath);
     SceneNode node;
     node.placement.path = modelPath;
     node.placement.position = position;
@@ -530,10 +506,7 @@ void SyncPhysicsComponents() {
 
         nawah::BodyComponent* body = g_entities.Bodies().Get(entity);
         nawah::Vec3 low, high;
-        // An inactive piece is out of the world, not just off the screen: no
-        // body, so nothing collides with it and nothing falls. A hidden piece
-        // keeps its body - that is the whole difference between the two.
-        const bool wantsBody = node.placement.active && !ghost && NodeWorldBox(node, &low, &high);
+        const bool wantsBody = !ghost && NodeWorldBox(node, &low, &high);
 
         if (!wantsBody) {
             if (body != nullptr) {
@@ -1167,6 +1140,10 @@ int RunEngine(nawah::Platform& platform) {
             boundsMin = nawah::Min(boundsMin, placedMin);
             boundsMax = nawah::Max(boundsMax, placedMax);
         }
+        // Two placements of one file share every buffer and texture, so the
+        // renderer can draw them as one instanced call. The file it came from is
+        // what tells it they are the same thing.
+        model->SetSourcePath(placement.path);
         models.push_back(model.get());
         ownedModels.push_back(std::move(model));
 
@@ -1622,51 +1599,6 @@ int RunEngine(nawah::Platform& platform) {
 
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
-
-        // The camera for this frame is settled before anything is drawn, so the
-        // sky and the geometry are shot from the same place.
-        //
-        // One owner. While the walker is shown and following, the camera is at
-        // its eye; a walk position left over from an arrow chip used to be
-        // applied afterwards, which snapped the camera away from the person and
-        // stopped the follow dead.
-        if (g_walkCamera && !(g_walker.enabled && g_playerFollow) && !NawahCameraOverrideActive()) {
-            scene.GetCamera().SetPosition(g_walkPosition);
-        }
-        // A camera override is a platform asking for a particular shot. The
-        // walker keeps walking underneath it - its own state, unseen - so the
-        // pose handed back on Clear is asked for at that moment, not captured
-        // when the override began.
-        static nawah::Vec3 walkerViewForward(0.0f, 0.0f, 1.0f);
-        static nawah::Vec3 walkerLastEye(0.0f, 1.65f, -9.0f);
-        static nawah::Vec3 walkerLastLook(0.0f, 1.65f, -10.0f);
-        static bool overrideAttached = false;
-        if (!overrideAttached) {
-            overrideAttached = true;
-            nawah::CameraOverrideAttach(&scene.GetCamera());
-            nawah::CameraOverrideAttachWalkerPose([](nawah::Vec3& eye, nawah::Vec3& look) {
-                if (g_walker.enabled && g_playerFollow) {
-                    eye = nawah::Vec3(g_walker.feet.x, g_walker.feet.y + g_walker.eye, g_walker.feet.z);
-                } else {
-                    // No walker in play - a fresh editor session, a camera being
-                    // framed before anyone walks. The view to give back is the
-                    // one the editor was looking through, not the walker's feet
-                    // at the origin, which is underground.
-                    eye = walkerLastEye;
-                    look = walkerLastLook;
-                    return;
-                }
-                look = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
-            });
-        }
-        if (!NawahCameraOverrideActive()) {
-            walkerViewForward = scene.GetCamera().Forward();
-            const nawah::Vec3 eye = scene.GetCamera().Position();
-            walkerLastEye = eye;
-            walkerLastLook = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
-            nawah::CameraOverrideRemember(eye, nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z));
-        }
-        nawah::CameraOverrideApply();
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         g_cameraPosition = scene.GetCamera().Position();
         g_cameraForward = scene.GetCamera().Forward();
@@ -1674,6 +1606,15 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraUp = nawah::Normalize(nawah::Cross(g_cameraRight, g_cameraForward));
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+
+        // One owner. While the walker is shown and following, the camera is at
+        // its eye (set above, every frame); a walk position left over from an
+        // arrow chip used to be applied here afterwards, which snapped the
+        // camera away from the person and stopped the follow dead.
+        if (g_walkCamera && !(g_walker.enabled && g_playerFollow)) {
+            scene.GetCamera().SetPosition(g_walkPosition);
+            g_cameraPosition = g_walkPosition;
+        }
 
         // Every click waiting is applied in this frame, not one of them: a queue
         // drained one request per frame is a click that never lands on a slow
@@ -1694,13 +1635,6 @@ int RunEngine(nawah::Platform& platform) {
                     SceneNode& node = g_nodes.back();
                     node.placement.scale = static_cast<float>(request.d);
                     if (!request.mode.empty()) node.placement.mode = request.mode;
-                    if (request.hasState) {
-                        node.placement.active = request.stateActive;
-                        node.placement.visible = request.stateVisible;
-                        node.placement.colour = request.stateColour;
-                        node.placement.layer = request.stateLayer;
-                        if (!node.placement.active || !node.placement.visible) g_anyInactive = true;
-                    }
                     RebuildNodeMatrix(node);
                     ApplyNodeLook(node);
                     // A caller that asked for a fit rather than a size gets the
@@ -1888,48 +1822,8 @@ int RunEngine(nawah::Platform& platform) {
                     }
                 }
                 if (ok) {
-                    SceneNode& node = g_nodes[static_cast<size_t>(child)];
-                    // What the piece looks like in the world right now, read from
-                    // its matrix before the parent changes.
-                    const nawah::Vec3 worldPos(node.matrix.m[12], node.matrix.m[13], node.matrix.m[14]);
-                    const float worldScale = std::sqrt(node.matrix.m[0] * node.matrix.m[0] +
-                                                       node.matrix.m[1] * node.matrix.m[1] +
-                                                       node.matrix.m[2] * node.matrix.m[2]);
-                    const float worldYaw = std::atan2(-node.matrix.m[2], node.matrix.m[0]);
-                    // Where the new parent stands, or the world itself at the root.
-                    nawah::Vec3 parentPos(0.0f, 0.0f, 0.0f);
-                    float parentYaw = 0.0f;
-                    float parentScale = 1.0f;
-                    if (parent >= 0 && static_cast<size_t>(parent) < g_nodes.size()) {
-                        const SceneNode& up = g_nodes[static_cast<size_t>(parent)];
-                        parentPos = nawah::Vec3(up.matrix.m[12], up.matrix.m[13], up.matrix.m[14]);
-                        parentScale = std::sqrt(up.matrix.m[0] * up.matrix.m[0] +
-                                                up.matrix.m[1] * up.matrix.m[1] +
-                                                up.matrix.m[2] * up.matrix.m[2]);
-                        parentYaw = std::atan2(-up.matrix.m[2], up.matrix.m[0]);
-                    }
-                    if (parentScale < 1.0e-6f) parentScale = 1.0f;
-                    node.parent = parent;
-                    if (request.c != 0.0) {
-                        // Keep-world: solve the local numbers that put the piece
-                        // back exactly where it already stood.
-                        const nawah::Vec3 offset = worldPos - parentPos;
-                        const float c = std::cos(parentYaw);
-                        const float s = std::sin(parentYaw);
-                        // The inverse of the parent's own yaw, then its scale.
-                        node.placement.position.x = (c * offset.x - s * offset.z) / parentScale;
-                        node.placement.position.y = offset.y / parentScale;
-                        node.placement.position.z = (s * offset.x + c * offset.z) / parentScale;
-                        node.placement.scale = worldScale / parentScale;
-                        float yaw = (worldYaw - parentYaw) * 180.0f / 3.14159265358979323846f;
-                        while (yaw < 0.0f) yaw += 360.0f;
-                        while (yaw >= 360.0f) yaw -= 360.0f;
-                        node.placement.rotationYDegrees = yaw;
-                    }
-                    // The piece and everything hanging from it: a child of the
-                    // piece is drawn through its parent's matrix, so both have to
-                    // be rebuilt or the child is drawn where it used to be.
-                    for (size_t i = 0; i < g_nodes.size(); ++i) RebuildNodeMatrix(g_nodes[i]);
+                    g_nodes[static_cast<size_t>(child)].parent = parent;
+                    RebuildNodeMatrix(g_nodes[static_cast<size_t>(child)]);
                     g_placeResult = 1;
                 } else {
                     g_placeError = "that would make a node its own ancestor";
@@ -1993,23 +1887,11 @@ int RunEngine(nawah::Platform& platform) {
 
         // An inactive piece is not drawn. The list is rebuilt only when a piece
         // is inactive, so an all-active scene pays nothing for the feature.
-        //
-        // This one filter is also the answer to "does a hidden piece still cast
-        // a shadow or darken the ground?": no, because DrawModels hands this same
-        // filtered list to RenderShadowMap and BuildAmbientOcclusion. That is a
-        // structural guarantee, not a reading of a screenshot.
-        //
-        // The screenshot test was tried and is inconclusive on purpose: hiding
-        // the lamp changed 319 pixels, all inside the post's own silhouette, and
-        // left the ground where its shadow would fall flat (mean 191.44 before
-        // and after). A shadow that leaves and a shadow that was never visible
-        // there look exactly the same, so the picture cannot settle it and is
-        // not asked to.
         if (g_anyInactive) {
             std::vector<nawah::Model*> shown;
             shown.reserve(models.size());
             for (size_t i = 0; i < models.size(); ++i) {
-                if (i < g_nodes.size() && (!g_nodes[i].placement.active || !g_nodes[i].placement.visible)) continue;
+                if (i < g_nodes.size() && !g_nodes[i].placement.active) continue;
                 shown.push_back(models[i]);
             }
             renderer.DrawModels(shown, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
@@ -2194,10 +2076,6 @@ EMSCRIPTEN_KEEPALIVE int NawahPickTest(double ndcX, double ndcY) {
     int best = -1;
     float bestT = 1.0e30f;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
-        // A piece that is switched off or hidden is not on the screen, so the
-        // pointer must not land on it: you cannot aim at what is not drawn. It
-        // stays selectable from the tree, which is where you find it again.
-        if (!g_nodes[i].placement.active || !g_nodes[i].placement.visible) continue;
         nawah::Vec3 low, high;
         if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
         const float lo[3] = {low.x, low.y, low.z};
@@ -2327,10 +2205,6 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
     int best = -1;
     float bestT = 1.0e30f;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
-        // A piece that is switched off or hidden is not on the screen, so the
-        // pointer must not land on it: you cannot aim at what is not drawn. It
-        // stays selectable from the tree, which is where you find it again.
-        if (!g_nodes[i].placement.active || !g_nodes[i].placement.visible) continue;
         nawah::Vec3 low, high;
         if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
         const float lo[3] = {low.x, low.y, low.z};
@@ -2549,10 +2423,7 @@ EMSCRIPTEN_KEEPALIVE double NawahPieceY(int index) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
-    if (index < 0 || index >= NawahPieceCount()) {
-        g_nodeError = "missing";
-        return 0;
-    }
+    if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
     g_request.action = 7;
     g_request.a = static_cast<double>(real);
@@ -2598,41 +2469,15 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
 // soon as two instances of the same model are on the ground - and a piece added
 // from the shop is placed by path, never by name. A piece is addressed by its
 // index everywhere else, so it is addressed by its index here too.
-// Why the last refused call was refused, as a short code the interface turns
-// into a sentence. A 0 on its own only says "no", which the editor used to read
-// as "the piece is gone" even when the real reason was that the scene was
-// playing - a message that tells someone their work vanished when it did not.
-EMSCRIPTEN_KEEPALIVE const char* NawahNodeError(void) {
-    return g_nodeError.c_str();
-}
-
-// Every piece setter refuses for the same few reasons. One place decides, and
-// says which reason it was.
-static bool RefusedPieceEdit(int index, int* real) {
-    if (g_playing) {
-        g_nodeError = "playing";
-        return true;
-    }
-    if (index < 0 || index >= NawahPieceCount()) {
-        g_nodeError = "missing";
-        return true;
-    }
-    const int at = g_sceneNodeCount + index;
-    if (at < 0 || at >= static_cast<int>(g_nodes.size())) {
-        g_nodeError = "missing";
-        return true;
-    }
-    *real = at;
-    return false;
-}
-
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
-    int real = 0;
-    if (RefusedPieceEdit(index, &real)) return 0;
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     const std::string wanted = (mode != nullptr) ? std::string(mode) : std::string();
     if (!IsModeWord(wanted)) {
         std::fprintf(stderr, "engine: setPieceMode: '%s' is not solid, ghost or physical\n", wanted.c_str());
-        g_nodeError = "bad-mode";
+        g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
         return 0;
     }
     EnsurePhysicsForMode(wanted);
@@ -2653,44 +2498,20 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceActive(int index) {
     return (node != nullptr && node->placement.active) ? 1 : 0;
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
-    int real = 0;
-    if (RefusedPieceEdit(index, &real)) return 0;
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     SceneNode& node = g_nodes[static_cast<size_t>(real)];
     node.placement.active = (on != 0);
-    if (!node.placement.active || !node.placement.visible) g_anyInactive = true;
+    if (!node.placement.active) g_anyInactive = true;
     else {
         g_anyInactive = false;
-        for (const SceneNode& other : g_nodes) if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
+        for (const SceneNode& other : g_nodes) if (!other.placement.active) { g_anyInactive = true; break; }
     }
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
-    // The collision world follows these flags once per frame from
-    // SyncPhysicsComponents in the loop, so a toggle needs no call of its own: a
-    // switched-off piece loses its body on the next frame and gets it back when
-    // it is switched on again. (It used to look like it leaked one; the leak was
-    // a freed slot never being reused, fixed in PhysicsWorld::StoreBody.)
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
-    g_nodeError.clear();
-    return 1;
-}
-
-// Hidden: not drawn, still there. The piece keeps colliding, falling and
-// blocking, which is the difference between hiding a lamp to see past it and
-// turning it off.
-EMSCRIPTEN_KEEPALIVE int NawahPieceVisible(int index) {
-    const SceneNode* node = PieceAt(index);
-    return (node != nullptr && node->placement.visible) ? 1 : 0;
-}
-EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
-    int real = 0;
-    if (RefusedPieceEdit(index, &real)) return 0;
-    SceneNode& node = g_nodes[static_cast<size_t>(real)];
-    node.placement.visible = (on != 0);
-    g_anyInactive = false;
-    for (const SceneNode& other : g_nodes) {
-        if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
-    }
-    std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.visible ? "shown" : "hidden");
     g_nodeError.clear();
     return 1;
 }
@@ -2712,17 +2533,17 @@ EMSCRIPTEN_KEEPALIVE const char* NawahPieceColour(int index) {
     return node != nullptr ? node->placement.colour.c_str() : "";
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceColour(int index, const char* colour) {
-    int real = 0;
-    if (RefusedPieceEdit(index, &real)) return 0;
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     const std::string wanted = (colour != nullptr) ? std::string(colour) : std::string();
     if (!IsColourWord(wanted)) {
         std::fprintf(stderr, "engine: setPieceColour: '%s' is not #rrggbb\n", wanted.c_str());
-        g_nodeError = "bad-colour";
+        g_nodeError = "'" + wanted + "' is not #rrggbb";
         return 0;
     }
-    SceneNode& node = g_nodes[static_cast<size_t>(real)];
-    node.placement.colour = wanted;
-    ApplyNodeLook(node);
+    g_nodes[static_cast<size_t>(real)].placement.colour = wanted;
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     g_nodeError.clear();
     return 1;
@@ -2735,23 +2556,20 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceLayer(int index) {
     return node != nullptr ? node->placement.layer : 0;
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceLayer(int index, int layer) {
-    int real = 0;
-    if (RefusedPieceEdit(index, &real)) return 0;
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
     if (layer < 0 || layer > 31) {
-        g_nodeError = "bad-layer";
+        g_nodeError = "the layer is a number from 0 to 31";
         return 0;
     }
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     g_nodes[static_cast<size_t>(real)].placement.layer = layer;
     g_nodeError.clear();
     return 1;
 }
 
-// Hang piece `index` under piece `parentIndex`. keepWorld says which of the two
-// things a drop can mean: the piece stays where it stands and only its place in
-// the tree changes (1), or it keeps its local numbers and therefore moves with
-// the new parent (0). Staying put is the default, because a drop that teleports
-// the piece is a drop that looks broken.
-EMSCRIPTEN_KEEPALIVE int NawahSetPieceParentKeeping(int index, int parentIndex, int keepWorld) {
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
     if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     int real = -1;
@@ -2762,14 +2580,9 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceParentKeeping(int index, int parentIndex, 
     g_request.action = 10;
     g_request.a = static_cast<double>(g_sceneNodeCount + index);
     g_request.b = static_cast<double>(real);
-    g_request.c = keepWorld != 0 ? 1.0 : 0.0;
     g_haveRequest = true;
     ++g_requestSerial;
     return 1;
-}
-
-EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
-    return NawahSetPieceParentKeeping(index, parentIndex, 1);
 }
 
 // Which piece `index` hangs from, or -1 for the root. The scene file's own nodes
@@ -3064,30 +2877,6 @@ EMSCRIPTEN_KEEPALIVE void NawahSetStreetName(const char* name) {
 EMSCRIPTEN_KEEPALIVE const char* NawahStreetName() { return g_streetName.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* NawahStreetError() { return g_streetError.c_str(); }
 
-// A saved piece goes back as it was: transform, mode, and the state that says
-// whether it was switched off, hidden, coloured or on a layer.
-static void QueuePlacementWithState(const nawah::StreetPiece& piece) {
-    if (piece.path.empty()) return;
-    EnsurePhysicsForMode(piece.mode);
-    PlacementRequest request;
-    request.action = 5;
-    request.path = piece.path;
-    request.mode = piece.mode;
-    request.a = piece.x;
-    request.f = piece.y;
-    request.b = piece.z;
-    request.c = piece.turn;
-    request.d = piece.scale;
-    request.gen = g_streetGen;
-    request.hasState = true;
-    request.stateActive = piece.active;
-    request.stateVisible = piece.visible;
-    request.stateColour = piece.colour;
-    request.stateLayer = piece.layer;
-    g_placeQueue.Push(request);
-    ++g_requestSerial;
-}
-
 EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
     if (path == nullptr || path[0] == '\0') { g_streetError = "no file named"; return 0; }
     nawah::Street street;
@@ -3104,13 +2893,6 @@ EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
         piece.turn = node->placement.rotationYDegrees;
         piece.scale = node->placement.scale;
         piece.mode = node->placement.mode;
-        // The three per-piece properties the inspector edits are part of the
-        // piece: a street saved with a lamp switched off must open with the lamp
-        // switched off, not silently back on.
-        piece.active = node->placement.active;
-        piece.visible = node->placement.visible;
-        piece.colour = node->placement.colour;
-        piece.layer = node->placement.layer;
         street.pieces.push_back(piece);
     }
     std::string error;
@@ -3129,9 +2911,8 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     NawahClearPieces();
     g_streetName = street.name;
     for (const nawah::StreetPiece& piece : street.pieces) {
-        // The state travels on the request: the node does not exist yet, so a
-        // write here would land on the previous piece.
-        QueuePlacementWithState(piece);
+        NawahPlaceAtHeight(piece.path.c_str(), piece.x, piece.y, piece.z, piece.turn, piece.scale,
+                           piece.mode.c_str());
     }
     g_streetError.clear();
     return 1;

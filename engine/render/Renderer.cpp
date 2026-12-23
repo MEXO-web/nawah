@@ -1,4 +1,10 @@
 #include "Renderer.h"
+#include "InstanceBatch.h"
+
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
 #include "Quality.h"
 #include <cmath>
 #include <cstdio>
@@ -29,6 +35,15 @@ in vec3 aNormal;
 in vec2 aUv;
 in vec2 aUv1;
 
+// One placement per instance: four columns of a mat4, fed by an instance buffer
+// with a divisor of one. Left disabled for an ordinary draw, and uInstanced says
+// which of the two the shader is in, so one program covers both.
+in vec4 aInstance0;
+in vec4 aInstance1;
+in vec4 aInstance2;
+in vec4 aInstance3;
+
+uniform int uInstanced;
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
 uniform mat3 uNormalMatrix;
@@ -39,9 +54,16 @@ out vec2 vUv;
 out vec2 vUv1;
 
 void main() {
-    vec4 world = uModel * vec4(aPos, 1.0);
+    vec4 local = uModel * vec4(aPos, 1.0);
+    vec4 world = local;
+    vec3 normal = uNormalMatrix * aNormal;
+    if (uInstanced == 1) {
+        mat4 instance = mat4(aInstance0, aInstance1, aInstance2, aInstance3);
+        world = instance * local;
+        normal = mat3(instance) * normal;
+    }
     vWorldPos = world.xyz;
-    vNormal = uNormalMatrix * aNormal;
+    vNormal = normal;
     vUv = aUv;
     vUv1 = aUv1;
     gl_Position = uViewProjection * world;
@@ -489,12 +511,24 @@ void main() {
 const char* kShadowVertexShader = R"(#version 300 es
 in vec3 aPos;
 in vec2 aUv;
+// The same four instance columns the colour pass reads, so a group casts its
+// shadow in one call too.
+in vec4 aInstance0;
+in vec4 aInstance1;
+in vec4 aInstance2;
+in vec4 aInstance3;
+uniform int uInstanced;
 uniform mat4 uModel;
 uniform mat4 uLightViewProjection;
 out vec2 vUv;
 void main() {
     vUv = aUv;
-    gl_Position = uLightViewProjection * uModel * vec4(aPos, 1.0);
+    vec4 local = uModel * vec4(aPos, 1.0);
+    if (uInstanced == 1) {
+        mat4 instance = mat4(aInstance0, aInstance1, aInstance2, aInstance3);
+        local = instance * local;
+    }
+    gl_Position = uLightViewProjection * local;
 }
 )";
 
@@ -724,38 +758,86 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     shadowShader_.Use();
     shadowShader_.SetMat4("uLightViewProjection", lightViewProjection_);
 
+    // The same grouping the colour pass uses: one file placed many times casts
+    // its shadow in one call, and a group of one stays on the old path.
+    std::map<std::string, std::vector<const Model*>> batches;
+    std::map<std::string, int> batchLevels;
+    std::set<const Model*> instancedModels;
     for (const Model* model : models) {
         if (model == nullptr) continue;
-        // A see-through piece is a ghost: nothing it does should reach the
-        // ground, and a shadow is the ground being told it is there.
         if (model->Alpha() < 0.999f) continue;
+        if (model->SourcePath().empty()) continue;
+        const Mat4 world = model->Placement();
+        const Vec3 center = world.TransformPoint(model->LocalCenter());
+        const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+        const int level = LevelFor(*model, center, viewer, worldScale);
+        if (level == 2) continue;
+        const std::string key = model->SourcePath() + "#" + std::to_string(level);
+        batches[key].push_back(model);
+        batchLevels[key] = level;
+    }
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        for (const Model* model : entry.second) instancedModels.insert(model);
+    }
+
+    auto drawShadow = [&](const Model& model, const DrawCall& call, int level, GLsizei instances,
+                          const InstanceBatch* batch) {
+        Shader& shader = shadowShader_;
+            const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())
+                                     ? &model.Materials()[static_cast<size_t>(call.material)] : nullptr;
+            const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
+            const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model.Textures().size() &&
+                                    model.Textures()[static_cast<size_t>(textureIndex)] != nullptr && model.Textures()[static_cast<size_t>(textureIndex)]->Valid();
+            if (hasTexture) model.Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
+            shader.SetInt("uAlbedo", 0);
+            shader.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+            shader.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
+            shader.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
+
+            const Mesh& shadowMesh = model.MeshAt(call.mesh, level);
+            if (instances > 1 && batch != nullptr) {
+                batch->AttachTo(shadowMesh.Vao());
+                shader.SetInt("uInstanced", 1);
+                shadowMesh.DrawInstanced(instances);
+                shader.SetInt("uInstanced", 0);
+                InstanceBatch::DetachFrom(shadowMesh.Vao());
+            } else {
+                shadowMesh.Draw();
+            }
+            stats_.shadowDraws += 1;
+            stats_.shadowTriangles += static_cast<int>(shadowMesh.Count() / 3);
+    };
+
+    shadowShader_.SetInt("uInstanced", 0);
+    for (const Model* model : models) {
+        if (model == nullptr) continue;
+        if (model->Alpha() < 0.999f) continue;
+        if (instancedModels.count(model) != 0) continue;
         for (const DrawCall& call : model->DrawCalls()) {
             const Mat4 world = model->Placement() * call.world;
-
-            // The shadow map follows the camera's level choice: a tree 200 m out
-            // casts the shadow of its decimated mesh, and one past the far
-            // distance casts none.
             const Vec3 center = world.TransformPoint(model->LocalCenter());
             const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
             const int level = LevelFor(*model, center, viewer, worldScale);
             if (level == 2) continue;
-
-            const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
-                                     ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;
-            const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
-            const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model->Textures().size() &&
-                                    model->Textures()[static_cast<size_t>(textureIndex)] != nullptr && model->Textures()[static_cast<size_t>(textureIndex)]->Valid();
-            if (hasTexture) model->Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
-            shadowShader_.SetInt("uAlbedo", 0);
-            shadowShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
-            shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
-            shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
-
             shadowShader_.SetMat4("uModel", world);
-            const Mesh& shadowMesh = model->MeshAt(call.mesh, level);
-            shadowMesh.Draw();
-            stats_.shadowDraws += 1;
-            stats_.shadowTriangles += static_cast<int>(shadowMesh.Count() / 3);
+            drawShadow(*model, call, level, 1, nullptr);
+        }
+    }
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        std::vector<float> matrices;
+        matrices.reserve(entry.second.size() * 16);
+        for (const Model* model : entry.second) {
+            const Mat4& placement = model->Placement();
+            for (int element = 0; element < 16; ++element) matrices.push_back(placement.m[element]);
+        }
+        instanceBatch_.Upload(matrices.data(), static_cast<int>(entry.second.size()));
+        const Model& representative = *entry.second.front();
+        const int level = batchLevels[entry.first];
+        for (const DrawCall& call : representative.DrawCalls()) {
+            shadowShader_.SetMat4("uModel", call.world);
+            drawShadow(representative, call, level, static_cast<GLsizei>(entry.second.size()), &instanceBatch_);
         }
     }
 
@@ -1144,23 +1226,41 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     if (!useProbe) meshShader_.SetInt("uProbeCube", 8);
     glActiveTexture(GL_TEXTURE0);
 
+    // A street is a handful of files placed many times, so the frame's cost is
+    // the same mesh drawn once per placement. Group the placements that share a
+    // file and a LOD level, and draw each group once with a transform per
+    // instance. A group of one keeps the old path: an instance buffer for a
+    // single placement costs more than it saves.
+    std::map<std::string, std::vector<const Model*>> batches;
+    std::map<std::string, int> batchLevels;
+    std::set<const Model*> instancedModels;
     for (const Model* modelPtr : models) {
-    if (modelPtr == nullptr) continue;
-    const Model& model = *modelPtr;
-    for (const DrawCall& call : model.DrawCalls()) {
-        const Mat4 world = model.Placement() * call.world;
-
-        // Pick the level from this draw's own distance to the camera. The model
-        // carries the size, so each one gets its own swap distances.
+        if (modelPtr == nullptr) continue;
+        const Model& model = *modelPtr;
+        if (model.DrawCalls().empty()) continue;
+        // A ghost is see-through and a marked piece carries its own colour, so
+        // neither is the same draw as its neighbours.
+        if (model.Alpha() < 0.999f) continue;
+        if (model.SourcePath().empty()) continue;
+        const Mat4 world = model.Placement();
         const Vec3 center = world.TransformPoint(model.LocalCenter());
         const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
         const int level = LevelFor(model, center, eye, worldScale);
-        if (level == 2) {
-            stats_.culledDraws += 1;
-            continue;
-        }
-        if (level == 1) stats_.distantDraws += 1;
+        if (level == 2) continue;
+        const std::string key = model.SourcePath() + "#" + std::to_string(level);
+        batches[key].push_back(modelPtr);
+        batchLevels[key] = level;
+    }
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        for (const Model* modelPtr : entry.second) instancedModels.insert(modelPtr);
+    }
 
+    // One draw, whether it is one placement or two hundred. The only difference
+    // is where the transform comes from: a uniform, or the instance buffer.
+    auto drawOne = [&](const Model& model, const DrawCall& call, const Mat4& world, int level,
+                       GLsizei instances, const InstanceBatch* batch) {
+        Shader& shader = meshShader_;
         const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())
                                  ? &model.Materials()[static_cast<size_t>(call.material)] : nullptr;
 
@@ -1186,51 +1286,51 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
                                   model.Textures()[static_cast<size_t>(normalIndex)] != nullptr && model.Textures()[static_cast<size_t>(normalIndex)]->Valid();
         if (hasNormalMap) model.Textures()[static_cast<size_t>(normalIndex)]->Bind(2);
 
-        meshShader_.SetVec4("uBaseColor", baseColor);
-        meshShader_.SetFloat("uRoughness", roughness);
+        shader.SetVec4("uBaseColor", baseColor);
+        shader.SetFloat("uRoughness", roughness);
         // How much of the environment this surface reflects, per material. It
         // has to be set inside the draw loop: setting it once per frame leaves
         // the uniform at whatever the last material asked for.
-        meshShader_.SetFloat("uSpecularScale", material != nullptr ? material->specularScale : 1.0f);
-        meshShader_.SetFloat("uMetallic", metallic);
-        meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+        shader.SetFloat("uSpecularScale", material != nullptr ? material->specularScale : 1.0f);
+        shader.SetFloat("uMetallic", metallic);
+        shader.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
         const int metalRoughIndex = material != nullptr ? material->metallicRoughnessTexture : -1;
         const bool hasMetalRough = metalRoughIndex >= 0 && static_cast<size_t>(metalRoughIndex) < model.Textures().size() &&
                                    model.Textures()[static_cast<size_t>(metalRoughIndex)] != nullptr && model.Textures()[static_cast<size_t>(metalRoughIndex)]->Valid();
         if (hasMetalRough) model.Textures()[static_cast<size_t>(metalRoughIndex)]->Bind(3);
 
-        meshShader_.SetInt("uNormalMap", 2);
-        meshShader_.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
-        meshShader_.SetInt("uMetalRough", 3);
-        meshShader_.SetInt("uHasMetalRough", hasMetalRough ? 1 : 0);
+        shader.SetInt("uNormalMap", 2);
+        shader.SetInt("uHasNormalMap", hasNormalMap ? 1 : 0);
+        shader.SetInt("uMetalRough", 3);
+        shader.SetInt("uHasMetalRough", hasMetalRough ? 1 : 0);
 
         const int occlusionIndex = material != nullptr ? material->occlusionTexture : -1;
         const bool hasOcclusion = occlusionIndex >= 0 && static_cast<size_t>(occlusionIndex) < model.Textures().size() &&
                                   model.Textures()[static_cast<size_t>(occlusionIndex)] != nullptr && model.Textures()[static_cast<size_t>(occlusionIndex)]->Valid();
         if (hasOcclusion) model.Textures()[static_cast<size_t>(occlusionIndex)]->Bind(5);
-        meshShader_.SetInt("uOcclusion", 5);
-        meshShader_.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
-        meshShader_.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);
+        shader.SetInt("uOcclusion", 5);
+        shader.SetInt("uHasOcclusion", hasOcclusion ? 1 : 0);
+        shader.SetFloat("uOcclusionStrength", material != nullptr ? material->occlusionStrength : 1.0f);
         const bool detail = materialDetail_.enabled && material != nullptr &&
                             material->name.find(materialDetail_.nameMatch) != std::string::npos;
-        meshShader_.SetInt("uDetailOn", detail ? 1 : 0);
+        shader.SetInt("uDetailOn", detail ? 1 : 0);
         if (detail) {
             const float scaleA = model.UvPerMetre() * materialDetail_.repeatMetres;
-            meshShader_.SetFloat("uDetailScaleA", scaleA);
-            meshShader_.SetFloat("uDetailScaleB", scaleA * materialDetail_.secondScale);
-            meshShader_.SetFloat("uDetailRotation", materialDetail_.rotationRadians);
-            meshShader_.SetVec3("uDetailTint", materialDetail_.tint);
-            meshShader_.SetFloat("uDetailRoughnessFloor", materialDetail_.roughnessFloor);
-            meshShader_.SetFloat("uWearToneScale", materialDetail_.toneScaleMetres);
-            meshShader_.SetFloat("uWearToneAmount", materialDetail_.toneAmount);
-            meshShader_.SetFloat("uWearPatchAmount", materialDetail_.patchAmount);
-            meshShader_.SetFloat("uWearTrackOffset", materialDetail_.trackOffsetMetres);
-            meshShader_.SetFloat("uWearTrackWidth", materialDetail_.trackWidthMetres);
+            shader.SetFloat("uDetailScaleA", scaleA);
+            shader.SetFloat("uDetailScaleB", scaleA * materialDetail_.secondScale);
+            shader.SetFloat("uDetailRotation", materialDetail_.rotationRadians);
+            shader.SetVec3("uDetailTint", materialDetail_.tint);
+            shader.SetFloat("uDetailRoughnessFloor", materialDetail_.roughnessFloor);
+            shader.SetFloat("uWearToneScale", materialDetail_.toneScaleMetres);
+            shader.SetFloat("uWearToneAmount", materialDetail_.toneAmount);
+            shader.SetFloat("uWearPatchAmount", materialDetail_.patchAmount);
+            shader.SetFloat("uWearTrackOffset", materialDetail_.trackOffsetMetres);
+            shader.SetFloat("uWearTrackWidth", materialDetail_.trackWidthMetres);
         }
 
         // How this instance is marked, if it is marked at all.
-        meshShader_.SetVec3("uNodeTint", model.Tint());
-        meshShader_.SetFloat("uNodeAlpha", model.Alpha());
+        shader.SetVec3("uNodeTint", model.Tint());
+        shader.SetFloat("uNodeAlpha", model.Alpha());
         const bool seeThrough = model.Alpha() < 0.999f;
         if (seeThrough) {
             glEnable(GL_BLEND);
@@ -1239,22 +1339,36 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         }
 
         const int alphaMode = material != nullptr ? material->alphaMode : 0;
-        meshShader_.SetInt("uUnlit", material != nullptr && material->unlit ? 1 : 0);
-        meshShader_.SetInt("uAlphaMode", alphaMode);
-        meshShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
+        shader.SetInt("uUnlit", material != nullptr && material->unlit ? 1 : 0);
+        shader.SetInt("uAlphaMode", alphaMode);
+        shader.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
         if (alphaMode == 2) {
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             glDepthMask(GL_FALSE);
         }
-        meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
-        meshShader_.SetMat4("uModel", world);
-        meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
+        shader.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
+        shader.SetMat4("uModel", world);
+        shader.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
+
+        shader.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
+        // With instances, uModel carries the draw call's own transform and the
+        // placement arrives per instance, so the shader multiplies them itself.
+        shader.SetMat4("uModel", instances > 1 ? call.world : world);
+        shader.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(instances > 1 ? call.world : world));
 
         const Mesh& mesh = model.MeshAt(call.mesh, level);
-        meshShader_.SetInt("uUseUv1", mesh.HasUv1() ? 1 : 0);
+        shader.SetInt("uUseUv1", mesh.HasUv1() ? 1 : 0);
         if (doubleSided) glDisable(GL_CULL_FACE);
-        mesh.Draw();
+        if (instances > 1 && batch != nullptr) {
+            batch->AttachTo(mesh.Vao());
+            shader.SetInt("uInstanced", 1);
+            mesh.DrawInstanced(instances);
+            shader.SetInt("uInstanced", 0);
+            InstanceBatch::DetachFrom(mesh.Vao());
+        } else {
+            mesh.Draw();
+        }
         if (doubleSided) glEnable(GL_CULL_FACE);
         if (alphaMode == 2 || seeThrough) {
             glDisable(GL_BLEND);
@@ -1265,7 +1379,40 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         stats_.triangles += static_cast<int>(mesh.Count() / 3);
         stats_.mainDraws += 1;
         stats_.mainTriangles += static_cast<int>(mesh.Count() / 3);
+    };
+
+    for (const Model* modelPtr : models) {
+        if (modelPtr == nullptr) continue;
+        if (instancedModels.count(modelPtr) != 0) continue;
+        const Model& model = *modelPtr;
+        for (const DrawCall& call : model.DrawCalls()) {
+            const Mat4 world = model.Placement() * call.world;
+            const Vec3 center = world.TransformPoint(model.LocalCenter());
+            const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+            const int level = LevelFor(model, center, eye, worldScale);
+            if (level == 2) {
+                stats_.culledDraws += 1;
+                continue;
+            }
+            if (level == 1) stats_.distantDraws += 1;
+            drawOne(model, call, world, level, 1, nullptr);
+        }
     }
+
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        std::vector<float> matrices;
+        matrices.reserve(entry.second.size() * 16);
+        for (const Model* modelPtr : entry.second) {
+            const Mat4& placement = modelPtr->Placement();
+            for (int element = 0; element < 16; ++element) matrices.push_back(placement.m[element]);
+        }
+        instanceBatch_.Upload(matrices.data(), static_cast<int>(entry.second.size()));
+        const Model& representative = *entry.second.front();
+        const int level = batchLevels[entry.first];
+        for (const DrawCall& call : representative.DrawCalls()) {
+            drawOne(representative, call, call.world, level, static_cast<GLsizei>(entry.second.size()), &instanceBatch_);
+        }
     }
 
 }

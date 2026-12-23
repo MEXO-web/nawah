@@ -5,6 +5,7 @@
 #include "Camera.h"
 #include "Environment.h"
 #include "Water.h"
+#include "InstanceBatch.h"
 
 #include <vector>
 
@@ -164,6 +165,8 @@ private:
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
     Shader meshShader_;
+    // The transforms of every placement in the group being drawn.
+    InstanceBatch instanceBatch_;
     Shader skyShader_;
     Shader shadowShader_;
     Shader depthShader_;

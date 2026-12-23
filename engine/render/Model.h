@@ -54,6 +54,12 @@ public:
     // Where this copy of the file sits in the world. Identity until a scene
     // says otherwise, so a single-model scene behaves exactly as before.
     void SetPlacement(const Mat4& placement) { placement_ = placement; }
+
+    // The file this copy came from. Two placements of one file share every
+    // buffer, material and texture, which is what makes them one instanced draw
+    // instead of two draws of the same thing.
+    void SetSourcePath(const std::string& path) { sourcePath_ = path; }
+    const std::string& SourcePath() const { return sourcePath_; }
     const Mat4& Placement() const { return placement_; }
 
     // How this instance is marked: solid pieces are drawn as they are, a ghost
@@ -77,6 +83,7 @@ private:
     std::vector<Material> materials_;
     std::vector<Texture*> textures_;
     std::vector<DrawCall> drawCalls_;
+    std::string sourcePath_;
     std::vector<Mesh> lodMeshes_;   // level 1, one per primitive; empty Count() means none
     std::vector<VertexBuffer> lodVertexBuffers_;
     long lodTriangles_ = 0;
