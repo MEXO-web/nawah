@@ -7,7 +7,7 @@ Camera::Camera()
       yaw_(0.0f),
       pitch_(0.0f),
       fovYRadians_(Radians(55.0f)),
-      nearZ_(0.5f),
+      nearZ_(0.1f),
       farZ_(20000.0f),
       aspect_(1.0f) {}
 

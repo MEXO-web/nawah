@@ -161,6 +161,12 @@ bool g_freeCamera = false;
 // How many nodes the scene file itself placed. A project saves what came after.
 int g_sceneNodeCount = 0;
 // A walk the caller steps, in metres, rather than one the clock drives.
+// How far a camera control may reach into the ground before it is pulled in: a
+// point on the horizon is a point kilometres away, and moving about it turns a
+// nudge into a leap. And how far a pan over the sky moves per unit of NDC.
+constexpr float kGroundAnchorMetres = 60.0f;
+constexpr float kPanMetresPerNdc = 8.0f;
+
 bool g_walkCamera = false;
 nawah::Vec3 g_walkPosition(0.0f, 0.0f, 0.0f);
 // How wide a model out of the catalogue is allowed to land. A street is 20 m
@@ -1539,7 +1545,11 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-        if (g_walkCamera) {
+        // One owner. While the walker is shown and following, the camera is at
+        // its eye (set above, every frame); a walk position left over from an
+        // arrow chip used to be applied here afterwards, which snapped the
+        // camera away from the person and stopped the follow dead.
+        if (g_walkCamera && !(g_walker.enabled && g_playerFollow)) {
             scene.GetCamera().SetPosition(g_walkPosition);
             g_cameraPosition = g_walkPosition;
         }
@@ -2026,6 +2036,10 @@ EMSCRIPTEN_KEEPALIVE int NawahPickTest(double ndcX, double ndcY) {
 // selected, and it is the only camera control the bar has.
 EMSCRIPTEN_KEEPALIVE void NawahWalkMove(double forward, double right) {
     if (g_scene == nullptr) return;
+    // In play, with the body shown, the camera rides at the person's eye and the
+    // person is the one who moves. A chip that moved the camera here would be a
+    // second owner of the same camera.
+    if (g_walker.enabled && g_playerFollow) return;
     const nawah::Camera& camera = g_scene->GetCamera();
     if (!g_walkCamera) {
         g_walkCamera = true;
@@ -2528,7 +2542,25 @@ EMSCRIPTEN_KEEPALIVE int NawahZoomAt(double ndcX, double ndcY, double factor) {
     if (!(factor > 0.05) || !(factor < 20.0)) return 0;
     nawah::Vec3 from;
     nawah::Vec3 anchor;
-    if (!RayToGroundLive(ndcX, ndcY, &from, &anchor)) return 0;
+    if (!RayToGroundLive(ndcX, ndcY, &from, &anchor)) {
+        // Above the horizon there is no ground point to hold on to, and a wheel
+        // or a pinch over the sky still has to do something: dolly along the
+        // view instead of refusing to move.
+        const float step = 3.0f * (1.0f - 1.0f / static_cast<float>(factor));
+        const nawah::Vec3 next = g_scene->GetCamera().Position() + g_scene->GetCamera().Forward() * step;
+        if (!(next.y > 0.3f)) return 0;
+        g_scene->GetCamera().SetPosition(next);
+        g_walkPosition = next;
+        g_cameraPosition = next;
+        return 1;
+    }
+    // A ground point a kilometre away turns one notch of a wheel into a leap.
+    // The anchor is pulled in to a reach the eye can judge, so a zoom at the
+    // horizon is a step rather than a jump.
+    const float reach = nawah::Length(anchor - from);
+    if (reach > kGroundAnchorMetres) {
+        anchor = from + (anchor - from) * (kGroundAnchorMetres / reach);
+    }
     const nawah::Vec3 to = anchor - from;
     if (nawah::Length(to) < 1.0e-3f) return 0;
     float t = 1.0f - 1.0f / static_cast<float>(factor);
@@ -2557,9 +2589,31 @@ EMSCRIPTEN_KEEPALIVE int NawahPanNdc(double ndcX, double ndcY, double dxNdc, dou
     nawah::Vec3 origin;
     nawah::Vec3 from;
     nawah::Vec3 to;
-    if (!RayToGroundLive(ndcX, ndcY, &origin, &from)) return 0;
-    if (!RayToGroundLive(ndcX + dxNdc, ndcY + dyNdc, &origin, &to)) return 0;
-    const nawah::Vec3 next = origin + (from - to);
+    const bool onGround = RayToGroundLive(ndcX, ndcY, &origin, &from) &&
+                          RayToGroundLive(ndcX + dxNdc, ndcY + dyNdc, &origin, &to);
+    nawah::Vec3 next;
+    if (onGround) {
+        // Same reach as a zoom: a point at the horizon would turn a small drag
+        // into a hundred-metre leap across the map.
+        const float reach = nawah::Length(from - origin);
+        if (reach > kGroundAnchorMetres) from = origin + (from - origin) * (kGroundAnchorMetres / reach);
+        const float toReach = nawah::Length(to - origin);
+        if (toReach > kGroundAnchorMetres) to = origin + (to - origin) * (kGroundAnchorMetres / toReach);
+        next = origin + (from - to);
+    } else {
+        // Nothing under one end: pan across the view at a fixed rate, so a drag
+        // over the sky still moves the camera by a distance the eye can follow.
+        // Across the ground, not across the screen: this camera walks at eye
+        // height, and a pan that lifted it would leave the person floating.
+        nawah::Vec3 right(g_cameraRight.x, 0.0f, g_cameraRight.z);
+        nawah::Vec3 ahead(g_cameraForward.x, 0.0f, g_cameraForward.z);
+        const float rightLength = nawah::Length(right);
+        const float aheadLength = nawah::Length(ahead);
+        if (rightLength > 1.0e-4f) right = right * (1.0f / rightLength);
+        if (aheadLength > 1.0e-4f) ahead = ahead * (1.0f / aheadLength);
+        next = origin - right * static_cast<float>(dxNdc) * kPanMetresPerNdc
+                      + ahead * static_cast<float>(dyNdc) * kPanMetresPerNdc;
+    }
     if (!(next.y > 0.3f)) return 0;
     g_scene->GetCamera().SetPosition(next);
     g_walkPosition = next;

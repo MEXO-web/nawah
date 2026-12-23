@@ -11,6 +11,10 @@
 
 namespace nawah {
 
+// The context's own answer about multisampling, and what was asked for.
+int g_contextSamples = 0;
+int g_antialiasAsked = -1;
+
 namespace {
 double NowSeconds() { return emscripten_get_now() * 0.001; }
 
@@ -94,6 +98,11 @@ bool WebPlatform::Init() {
     // 4 on a build that had asked for none.
     GLint samples = 0;
     glGetIntegerv(GL_SAMPLES, &samples);
+    // What the context reports, kept for the page: the ask and the answer are
+    // two different facts, and the page states both rather than claiming a
+    // setting the device did not give.
+    g_contextSamples = static_cast<int>(samples);
+    g_antialiasAsked = attributes.antialias ? 1 : 0;
     std::fprintf(stderr, "web: context %d samples (antialias %s), tier %s\n", static_cast<int>(samples),
                  attributes.antialias ? "asked on" : "asked off", nawah::g_quality.tier);
     return true;
@@ -246,5 +255,8 @@ EMSCRIPTEN_KEEPALIVE void NawahInputMove(float forward, float right, float up, i
 EMSCRIPTEN_KEEPALIVE void NawahInputRecenter() {
     if (nawah::g_platform != nullptr) nawah::g_platform->PushRecenter();
 }
+
+EMSCRIPTEN_KEEPALIVE int NawahContextSamples(void) { return nawah::g_contextSamples; }
+EMSCRIPTEN_KEEPALIVE int NawahAntialiasAsked(void) { return nawah::g_antialiasAsked; }
 
 } // extern "C"
