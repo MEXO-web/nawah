@@ -913,6 +913,14 @@ bool SetPersonRoute(int index, const double* points, int count, double speed) {
         ped.route.push_back(nawah::Vec3(static_cast<float>(points[i]), 0.0f, static_cast<float>(points[i + 1])));
     }
     ped.target = 0;
+    // A route whose first point is where the person already stands counts as an
+    // arrival on the very first frame: they roll one of the corner stops and
+    // stand there with the walk clip running, which reads as walking in place.
+    if (ped.route.size() >= 2 && ped.node >= 0 && static_cast<size_t>(ped.node) < g_nodes.size()) {
+        nawah::Vec3 fromStart = ped.route[0] - g_nodes[static_cast<size_t>(ped.node)].placement.position;
+        fromStart.y = 0.0f;
+        if (nawah::Length(fromStart) < 0.5f) ped.target = 1;
+    }
     ped.speed = speed > 0.05 ? static_cast<float>(speed) : 1.35f;
     return true;
 }
@@ -1029,6 +1037,9 @@ void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
     if (ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) return;
     SceneNode& node = g_nodes[static_cast<size_t>(ped.node)];
     node.placement.position = feet;
+    if (std::getenv("NAWAH_POS_DEBUG") != nullptr) {
+        std::fprintf(stderr, "pos person %d %.3f %.3f\n", ped.node, static_cast<double>(feet.x), static_cast<double>(feet.z));
+    }
     node.placement.rotationYDegrees = yawDegrees;
     node.matrix = nawah::Mat4::Translation(feet) * nawah::Mat4::RotationY(yawDegrees * 3.14159265358979323846f / 180.0f);
     if (ped.model != nullptr) ped.model->SetPlacement(node.matrix);

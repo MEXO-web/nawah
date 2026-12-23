@@ -1,0 +1,5 @@
+name CarTest
+model scenes/packed/models/ground.glb at 0 0 0
+model scenes/player/car-a.glb at 1.4 0 100
+camera.position 5 2 94
+camera.target 1.4 1 100

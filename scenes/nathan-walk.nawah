@@ -10,9 +10,9 @@ model scenes/city/pavement-20.glb at 3.85 0 120
 model scenes/packed/models/b01-plaster.glb at 11 0 96
 model scenes/packed/models/b03-brick.glb at 11 0 112
 
-camera.position 0.9 1.25 103.4
+camera.position 0.4 2.60 103.4
 camera.target 3.6 0.95 103.4
-camera.fov 40
+camera.fov 65
 
 light.direction 0.42 -0.52 -0.74
 light.color 1.0 0.94 0.85
