@@ -1,4 +1,5 @@
 #include "WebPlatform.h"
+#include "../../render/Quality.h"
 
 #include <cstdio>
 #include <cstring>
@@ -90,10 +91,13 @@ void WebPlatform::ResizeIfNeeded() {
     if (!CssSize(&cssW, &cssH)) return;   // keep the last good size, never go to zero
 
     // A phone at ratio 3 would ask for a drawing buffer nine times the pixels.
-    // Two is the point where the picture stops looking soft on a phone screen.
+    // The ceiling comes from the device tier: two is where the picture stops
+    // looking soft on a screen that can afford it, one is what a 720p phone
+    // with a PowerVR gets, and the tier is chosen once at startup.
     double ratio = emscripten_get_device_pixel_ratio();
     if (ratio < 1.0) ratio = 1.0;
-    if (ratio > 2.0) ratio = 2.0;
+    const double cap = static_cast<double>(nawah::g_quality.ratioCap);
+    if (ratio > cap) ratio = cap;
 
     const int w = static_cast<int>(cssW * ratio);
     const int h = static_cast<int>(cssH * ratio);

@@ -14,6 +14,7 @@
 #include "platform/Platform.h"
 #include "render/Camera.h"
 #include "render/Model.h"
+#include "render/Quality.h"
 #include "render/Renderer.h"
 #include "render/Texture.h"
 #include "scene/Scene.h"
@@ -1018,7 +1019,12 @@ int RunEngine(nawah::Platform& platform) {
         }
 
         std::unique_ptr<nawah::Model> model(new nawah::Model());
-        const int textureCap = placement.maxTextureSize > 0 ? placement.maxTextureSize : description.maxTextureSize;
+        int textureCap = placement.maxTextureSize > 0 ? placement.maxTextureSize : description.maxTextureSize;
+        // The tier is a ceiling, not a target: a scene that asks for 1024 maps
+        // on a phone that cannot hold them gets the phone's number instead.
+        if (nawah::g_quality.textureMax > 0 && (textureCap <= 0 || textureCap > nawah::g_quality.textureMax)) {
+            textureCap = nawah::g_quality.textureMax;
+        }
         if (!model->Upload(gltf, textureCap, &error)) {
             std::fprintf(stderr, "engine: skipping '%s': %s\n", modelPath.c_str(), error.c_str());
             NoteMissing("model", modelPath);
@@ -2671,6 +2677,61 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaying() { return g_playing ? 1 : 0; }
 // How many frames the engine has actually drawn, so a test can say what the idle
 // page costs instead of guessing from a picture.
 EMSCRIPTEN_KEEPALIVE double NawahFramesDrawn() { return g_framesDrawn; }
+
+// What the device can hold, decided once at startup by the page and read by
+// everything that costs memory. Called before the renderer exists, so the
+// shadow map and the canvas are made the right size the first time instead of
+// being remade smaller afterwards.
+EMSCRIPTEN_KEEPALIVE void NawahSetQuality(int shadowSize, int textureMax, int ratioCapX100, const char* tier) {
+    if (shadowSize >= 256 && shadowSize <= 8192) nawah::g_quality.shadowSize = shadowSize;
+    if (textureMax >= 0 && textureMax <= 8192) nawah::g_quality.textureMax = textureMax;
+    if (ratioCapX100 >= 50 && ratioCapX100 <= 400) nawah::g_quality.ratioCap = static_cast<float>(ratioCapX100) / 100.0f;
+    if (tier != nullptr) {
+        nawah::g_quality.tier = tier;
+        nawah::g_quality.tierNumber = std::strcmp(tier, "low") == 0 ? 0 : (std::strcmp(tier, "mid") == 0 ? 1 : 2);
+    }
+    std::fprintf(stderr, "nawah: quality tier %s: shadow %d, textures %d, canvas ratio cap %.2f\n",
+                 nawah::g_quality.tier, nawah::g_quality.shadowSize, nawah::g_quality.textureMax,
+                 static_cast<double>(nawah::g_quality.ratioCap));
+}
+
+// Every byte of GPU memory this build asks for, added up, so a phone's budget
+// is a number instead of a worry. Written once when the scene is ready.
+EMSCRIPTEN_KEEPALIVE const char* NawahMemoryReport() {
+    static std::string report;
+    static bool built = false;
+    if (built) return report.c_str();
+    built = true;
+
+    const long textures = nawah::TextureCache::Bytes();
+    const long shadow = static_cast<long>(nawah::g_quality.shadowSize) * nawah::g_quality.shadowSize * 4L;
+    long ao = 0;
+    long canvas = 0;
+    int width = 0, height = 0;
+    if (g_platform != nullptr) {
+        width = g_platform->Width();
+        height = g_platform->Height();
+        canvas = static_cast<long>(width) * height * 4L * 2L;   // colour + depth
+        ao = static_cast<long>(width) * height * 4L * 2L;       // packed colour + depth float
+    }
+    // The reflection probe: six faces at 256 px, half-float RGB.
+    const long probe = 256L * 256L * 6L * 6L;
+    const long total = textures + shadow + ao + canvas + probe;
+
+    char buffer[512];
+    std::snprintf(buffer, sizeof(buffer),
+                  "textures %.1f MB, shadow %.1f MB, ao %.1f MB, canvas %dx%d %.1f MB, probe %.1f MB, total %.1f MB",
+                  static_cast<double>(textures) / 1048576.0, static_cast<double>(shadow) / 1048576.0,
+                  static_cast<double>(ao) / 1048576.0, width, height,
+                  static_cast<double>(canvas) / 1048576.0, static_cast<double>(probe) / 1048576.0,
+                  static_cast<double>(total) / 1048576.0);
+    report = buffer;
+    return report.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE long NawahTextureBytes() { return nawah::TextureCache::Bytes(); }
+EMSCRIPTEN_KEEPALIVE int NawahShadowBytes() { return nawah::g_quality.shadowSize * nawah::g_quality.shadowSize * 4; }
+EMSCRIPTEN_KEEPALIVE int NawahQualityTier() { return nawah::g_quality.tierNumber; }
 
 // A page that changes something the engine draws without touching the camera or a
 // piece asks for one frame.

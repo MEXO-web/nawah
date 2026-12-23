@@ -1532,6 +1532,76 @@ Module.onAbort = function(what){
 // page and one of them is shown.
 //
 // ?editor=1 forces the editor (used by the tests and by a tablet with a mouse);
+// The engine does not exist until a person asks for the workspace.
+//
+// This used to be a script tag that started itself: wasm downloaded, a scene
+// built, floor textures uploaded, ambient occlusion baked, a reflection probe
+// captured, a shadow map of 64 MB allocated and a first frame drawn, all behind
+// a welcome tour a person may never leave. On a 2020 entry-level phone that was
+// the freeze. So the tour and the launcher are plain DOM, and this function is
+// the only door to the engine: it is called by the tap that enters the
+// workspace, and it is idempotent.
+//
+// The tier is picked here, before anything is allocated, from what the browser
+// says about the device rather than from its name. The floor is a 3 GB Android
+// with a PowerVR; a device climbs only when the GPU, the memory and the core
+// count all agree it is not that phone.
+window.nawahQuality = function () {
+  const params = new URLSearchParams(window.location.search);
+  let memory = 0, cores = 0, gpu = '';
+  try { memory = navigator.deviceMemory || 0; } catch (error) {}
+  try { cores = navigator.hardwareConcurrency || 0; } catch (error) {}
+  try {
+    const probeCanvas = document.createElement('canvas');
+    const probeGl = probeCanvas.getContext('webgl2');
+    if (probeGl) {
+      const info = probeGl.getExtension('WEBGL_debug_renderer_info');
+      gpu = String(info ? probeGl.getParameter(info.UNMASKED_RENDERER_WEBGL) : probeGl.getParameter(probeGl.RENDERER));
+      const lose = probeGl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch (error) {}
+  const lower = gpu.toLowerCase();
+  const any = (list) => list.some((item) => lower.indexOf(item) >= 0);
+  const weak = any(['powervr', 'swiftshader', 'software', 'llvmpipe', 'intel',
+                    'mali-g3', 'mali-g5', 'adreno (tm) 3', 'adreno (tm) 4', 'adreno (tm) 5',
+                    'adreno 3', 'adreno 4', 'adreno 5']);
+  const strong = any(['apple', 'mali-g7', 'mali-g8', 'rtx', 'geforce', 'radeon rx',
+                      'adreno (tm) 6', 'adreno (tm) 7']);
+  let tier = 'low', shadow = 1024, textures = 256, ratio = 100;
+  if (!weak && memory >= 8 && cores >= 8 && strong) {
+    tier = 'high'; shadow = 4096; textures = 0; ratio = 200;
+  } else if (!weak && memory >= 6 && cores >= 6 && strong) {
+    tier = 'mid'; shadow = 2048; textures = 512; ratio = 150;
+  }
+  // A measurement has to be able to name one variable at a time.
+  if (params.get('tier')) tier = params.get('tier');
+  if (params.get('shadow')) shadow = parseInt(params.get('shadow'), 10) || shadow;
+  if (params.has('tex')) textures = parseInt(params.get('tex'), 10) || 0;
+  if (params.get('ratio')) ratio = Math.round((parseFloat(params.get('ratio')) || 1) * 100);
+  return { tier, shadow, textures, ratio, memory, cores, gpu };
+};
+
+window.nawahStartEngine = function () {
+  if (window.__nawahEnginePromise) return window.__nawahEnginePromise;
+  window.__nawahEnginePromise = (async function () {
+    const quality = window.nawahQuality();
+    console.log('nawah: device memory ' + (quality.memory || 'unknown') + ' GB, ' + (quality.cores || 'unknown') +
+                ' cores, gpu ' + quality.gpu + ', screen ' + screen.width + 'x' + screen.height +
+                ' -> tier ' + quality.tier + ', shadow ' + quality.shadow +
+                ', textures ' + (quality.textures || 'file size') + ', ratio ' + (quality.ratio / 100));
+    const factory = window.NawahModule;
+    if (typeof factory !== 'function') throw new Error('the engine module did not arrive');
+    const instance = await factory({});
+    window.Module = instance;
+    instance.ccall('NawahSetQuality', null, ['number', 'number', 'number', 'string'],
+                   [quality.shadow, quality.textures, quality.ratio, quality.tier]);
+    instance.callMain([]);
+    return instance;
+  })();
+  return window.__nawahEnginePromise;
+};
+
 // ?editor=0 forces the phone layout on a desktop, for looking at that side.
 (async function () {
   const params = new URLSearchParams(window.location.search);

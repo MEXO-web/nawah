@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Quality.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -15,6 +16,9 @@ static int EnvInt(const char* name, int fallback, int low, int high) {
 }
 
 namespace nawah {
+
+// One copy, defined here because this file is always compiled into the engine.
+QualitySettings g_quality;
 
 namespace {
 
@@ -566,7 +570,7 @@ bool Renderer::Init() {
         std::fprintf(stderr, "renderer: shadow shader build failed\n");
         return false;
     }
-    if (!InitShadowMap(EnvInt("NAWAH_SHADOW", 4096, 256, 8192))) {
+    if (!InitShadowMap(EnvInt("NAWAH_SHADOW", g_quality.shadowSize, 256, 8192))) {
         std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
     }

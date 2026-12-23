@@ -104,7 +104,14 @@ if(EMSCRIPTEN)
         # Reading the .glb and the scene file is a plain HTTP GET from the page.
         -sFETCH=1
         -sENVIRONMENT=web
-        -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToUTF8
+        -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToUTF8,callMain
+        # The engine must not exist until a person asks for the workspace: the
+        # tour and the launcher are plain DOM. MODULARIZE gives the page a
+        # factory instead of a script that starts itself, and INVOKE_RUN=0
+        # keeps main() until the page calls it.
+        -sMODULARIZE=1
+        -sEXPORT_NAME=NawahModule
+        -sINVOKE_RUN=0
         -O2
         --shell-file=${CMAKE_CURRENT_SOURCE_DIR}/engine/platform/web/shell.html
     )
