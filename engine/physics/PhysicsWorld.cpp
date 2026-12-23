@@ -154,6 +154,21 @@ bool PhysicsWorld::Init(std::string* error) {
     return true;
 }
 
+// A body slot is the engine's key: a piece's component holds the slot number,
+// so a slot may never move. Removing a body leaves its slot empty rather than
+// compacting the list, and the next body created takes that slot back. Without
+// the reuse, every toggle leaked a slot and the count only ever grew.
+int StoreBody(std::vector<BodyID>& bodies, BodyID id) {
+    for (size_t i = 0; i < bodies.size(); ++i) {
+        if (bodies[i].IsInvalid()) {
+            bodies[i] = id;
+            return static_cast<int>(i);
+        }
+    }
+    bodies.push_back(id);
+    return static_cast<int>(bodies.size()) - 1;
+}
+
 int PhysicsWorld::AddStaticBox(const Vec3& low, const Vec3& high) {
     Impl& w = *impl_;
     if (!w.ready) return -1;
@@ -177,8 +192,7 @@ int PhysicsWorld::AddStaticBox(const Vec3& low, const Vec3& high) {
     BodyInterface& bodies = w.system->GetBodyInterface();
     BodyID id = bodies.CreateAndAddBody(settings, EActivation::DontActivate);
     if (id.IsInvalid()) return -1;
-    w.bodies.push_back(id);
-    return static_cast<int>(w.bodies.size()) - 1;
+    return StoreBody(w.bodies, id);
 }
 
 int PhysicsWorld::AddDynamicBox(const Vec3& low, const Vec3& high, float yawRadians) {
@@ -211,8 +225,7 @@ int PhysicsWorld::AddDynamicBox(const Vec3& low, const Vec3& high, float yawRadi
     BodyInterface& bodies = w.system->GetBodyInterface();
     BodyID id = bodies.CreateAndAddBody(settings, EActivation::Activate);
     if (id.IsInvalid()) return -1;
-    w.bodies.push_back(id);
-    return static_cast<int>(w.bodies.size()) - 1;
+    return StoreBody(w.bodies, id);
 }
 
 int PhysicsWorld::AddGround(float height) {
@@ -278,7 +291,13 @@ void PhysicsWorld::Step(float seconds) {
 }
 
 int PhysicsWorld::BodyCount() const {
-    return static_cast<int>(impl_->bodies.size());
+    // Slots left empty by a removal are not bodies; counting the slots made a
+    // switched-off piece look like it still had one.
+    int live = 0;
+    for (const BodyID& id : impl_->bodies) {
+        if (!id.IsInvalid()) ++live;
+    }
+    return live;
 }
 
 bool PhysicsWorld::BodyInfo(int index, PhysicsBodyInfo* out) const {
