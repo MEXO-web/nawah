@@ -511,12 +511,24 @@ void main() {
 const char* kShadowVertexShader = R"(#version 300 es
 in vec3 aPos;
 in vec2 aUv;
+// The same four instance columns the colour pass reads, so a group casts its
+// shadow in one call too.
+in vec4 aInstance0;
+in vec4 aInstance1;
+in vec4 aInstance2;
+in vec4 aInstance3;
+uniform int uInstanced;
 uniform mat4 uModel;
 uniform mat4 uLightViewProjection;
 out vec2 vUv;
 void main() {
     vUv = aUv;
-    gl_Position = uLightViewProjection * uModel * vec4(aPos, 1.0);
+    vec4 local = uModel * vec4(aPos, 1.0);
+    if (uInstanced == 1) {
+        mat4 instance = mat4(aInstance0, aInstance1, aInstance2, aInstance3);
+        local = instance * local;
+    }
+    gl_Position = uLightViewProjection * local;
 }
 )";
 
@@ -746,38 +758,86 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     shadowShader_.Use();
     shadowShader_.SetMat4("uLightViewProjection", lightViewProjection_);
 
+    // The same grouping the colour pass uses: one file placed many times casts
+    // its shadow in one call, and a group of one stays on the old path.
+    std::map<std::string, std::vector<const Model*>> batches;
+    std::map<std::string, int> batchLevels;
+    std::set<const Model*> instancedModels;
     for (const Model* model : models) {
         if (model == nullptr) continue;
-        // A see-through piece is a ghost: nothing it does should reach the
-        // ground, and a shadow is the ground being told it is there.
         if (model->Alpha() < 0.999f) continue;
+        if (model->SourcePath().empty()) continue;
+        const Mat4 world = model->Placement();
+        const Vec3 center = world.TransformPoint(model->LocalCenter());
+        const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
+        const int level = LevelFor(*model, center, viewer, worldScale);
+        if (level == 2) continue;
+        const std::string key = model->SourcePath() + "#" + std::to_string(level);
+        batches[key].push_back(model);
+        batchLevels[key] = level;
+    }
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        for (const Model* model : entry.second) instancedModels.insert(model);
+    }
+
+    auto drawShadow = [&](const Model& model, const DrawCall& call, int level, GLsizei instances,
+                          const InstanceBatch* batch) {
+        Shader& shader = shadowShader_;
+            const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model.Materials().size())
+                                     ? &model.Materials()[static_cast<size_t>(call.material)] : nullptr;
+            const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
+            const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model.Textures().size() &&
+                                    model.Textures()[static_cast<size_t>(textureIndex)] != nullptr && model.Textures()[static_cast<size_t>(textureIndex)]->Valid();
+            if (hasTexture) model.Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
+            shader.SetInt("uAlbedo", 0);
+            shader.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
+            shader.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
+            shader.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
+
+            const Mesh& shadowMesh = model.MeshAt(call.mesh, level);
+            if (instances > 1 && batch != nullptr) {
+                batch->AttachTo(shadowMesh.Vao());
+                shader.SetInt("uInstanced", 1);
+                shadowMesh.DrawInstanced(instances);
+                shader.SetInt("uInstanced", 0);
+                InstanceBatch::DetachFrom(shadowMesh.Vao());
+            } else {
+                shadowMesh.Draw();
+            }
+            stats_.shadowDraws += 1;
+            stats_.shadowTriangles += static_cast<int>(shadowMesh.Count() / 3);
+    };
+
+    shadowShader_.SetInt("uInstanced", 0);
+    for (const Model* model : models) {
+        if (model == nullptr) continue;
+        if (model->Alpha() < 0.999f) continue;
+        if (instancedModels.count(model) != 0) continue;
         for (const DrawCall& call : model->DrawCalls()) {
             const Mat4 world = model->Placement() * call.world;
-
-            // The shadow map follows the camera's level choice: a tree 200 m out
-            // casts the shadow of its decimated mesh, and one past the far
-            // distance casts none.
             const Vec3 center = world.TransformPoint(model->LocalCenter());
             const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
             const int level = LevelFor(*model, center, viewer, worldScale);
             if (level == 2) continue;
-
-            const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
-                                     ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;
-            const int textureIndex = material != nullptr ? material->baseColorTexture : -1;
-            const bool hasTexture = textureIndex >= 0 && static_cast<size_t>(textureIndex) < model->Textures().size() &&
-                                    model->Textures()[static_cast<size_t>(textureIndex)] != nullptr && model->Textures()[static_cast<size_t>(textureIndex)]->Valid();
-            if (hasTexture) model->Textures()[static_cast<size_t>(textureIndex)]->Bind(0);
-            shadowShader_.SetInt("uAlbedo", 0);
-            shadowShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
-            shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
-            shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
-
             shadowShader_.SetMat4("uModel", world);
-            const Mesh& shadowMesh = model->MeshAt(call.mesh, level);
-            shadowMesh.Draw();
-            stats_.shadowDraws += 1;
-            stats_.shadowTriangles += static_cast<int>(shadowMesh.Count() / 3);
+            drawShadow(*model, call, level, 1, nullptr);
+        }
+    }
+    for (const auto& entry : batches) {
+        if (entry.second.size() < 2) continue;
+        std::vector<float> matrices;
+        matrices.reserve(entry.second.size() * 16);
+        for (const Model* model : entry.second) {
+            const Mat4& placement = model->Placement();
+            for (int element = 0; element < 16; ++element) matrices.push_back(placement.m[element]);
+        }
+        instanceBatch_.Upload(matrices.data(), static_cast<int>(entry.second.size()));
+        const Model& representative = *entry.second.front();
+        const int level = batchLevels[entry.first];
+        for (const DrawCall& call : representative.DrawCalls()) {
+            shadowShader_.SetMat4("uModel", call.world);
+            drawShadow(representative, call, level, static_cast<GLsizei>(entry.second.size()), &instanceBatch_);
         }
     }
 
