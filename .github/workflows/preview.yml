@@ -1,12 +1,18 @@
 name: people preview
 
-# A build of one branch, published as an artifact: the map team needs a page
-# that runs the people, not a source tree. Kept separate from web.yml so this
-# branch can produce a build without touching the pipeline main depends on.
+# A build of this branch, pushed back as the `preview-dist` branch.
+#
+# The artifact route needs a working log to debug and there is none here, so the
+# job writes what it did into the build itself: dist/build.log carries the tail of
+# every step, and the branch is force-pushed whether the build worked or not. A
+# failing build therefore still tells you why, in the place the files are.
 on:
   push:
     branches: [feat/people-walking]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -19,32 +25,37 @@ jobs:
         with:
           version: 3.1.61
 
-      - name: Configure
-        run: emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release
-
       - name: Build
-        run: cmake --build build-web -j4 2>&1 | tail -80
+        run: |
+          set -o pipefail
+          {
+            echo "=== emcc ==="; emcc --version || true
+            echo "=== configure ==="
+            emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -30
+            echo "=== build ==="
+            cmake --build build-web -j4 2>&1 | tail -150
+          } > /tmp/build.log 2>&1
+          tail -30 /tmp/build.log
 
-      - name: Package
+      - name: Publish the build to a branch
         if: always()
         run: |
           set -e
           mkdir -p dist
-          cp "$(find build-web -maxdepth 2 -name '*.html' | head -1)" dist/index.html || true
-          for f in $(find build-web -maxdepth 2 -name '*.js' -o -name '*.wasm'); do cp "$f" dist/; done
-          ls -la dist
-          # The page reads its scenes and models over HTTP, so the build is only
-          # usable with them beside it.
-          mkdir -p dist/scenes dist/engine/platform/web
-          cp -r scenes/player scenes/packed scenes/city scenes/empty.nawah dist/scenes/ || true
-          cp scenes/street-life.nawah scenes/street-close.nawah scenes/street-crowd.nawah scenes/crowd-sample.json dist/scenes/ || true
-          cp -r engine/platform/web/editor dist/editor
-          du -sh dist
-
-      - name: Upload preview
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: people-preview
-          path: dist
-          if-no-files-found: warn
+          cp /tmp/build.log dist/build.log || true
+          for f in index.html index.js index.wasm; do
+            cp "build-web/$f" "dist/$f" 2>/dev/null || true
+          done
+          cp "$(find build-web -maxdepth 1 -name '*.html' | head -1)" dist/index.html 2>/dev/null || true
+          ls -la dist || true
+          mkdir -p dist/scenes
+          cp -r scenes/player scenes/packed scenes/city dist/scenes/ 2>/dev/null || true
+          cp scenes/empty.nawah scenes/street-life.nawah scenes/street-close.nawah scenes/crowd-sample.json dist/scenes/ 2>/dev/null || true
+          cp -r engine/platform/web/editor dist/editor 2>/dev/null || true
+          du -sh dist || true
+          git config user.email "preview@nawah.local"
+          git config user.name "nawah preview"
+          git checkout -B preview-dist
+          git add -f dist
+          git commit -m "preview build of ${GITHUB_SHA}" || true
+          git push --force origin preview-dist
