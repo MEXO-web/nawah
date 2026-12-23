@@ -1670,6 +1670,13 @@ int RunEngine(nawah::Platform& platform) {
                     SceneNode& node = g_nodes.back();
                     node.placement.scale = static_cast<float>(request.d);
                     if (!request.mode.empty()) node.placement.mode = request.mode;
+                    if (request.hasState) {
+                        node.placement.active = request.stateActive;
+                        node.placement.visible = request.stateVisible;
+                        node.placement.colour = request.stateColour;
+                        node.placement.layer = request.stateLayer;
+                        if (!node.placement.active || !node.placement.visible) g_anyInactive = true;
+                    }
                     RebuildNodeMatrix(node);
                     ApplyNodeLook(node);
                     // A caller that asked for a fit rather than a size gets the
@@ -2935,6 +2942,30 @@ EMSCRIPTEN_KEEPALIVE void NawahSetStreetName(const char* name) {
 EMSCRIPTEN_KEEPALIVE const char* NawahStreetName() { return g_streetName.c_str(); }
 EMSCRIPTEN_KEEPALIVE const char* NawahStreetError() { return g_streetError.c_str(); }
 
+// A saved piece goes back as it was: transform, mode, and the state that says
+// whether it was switched off, hidden, coloured or on a layer.
+static void QueuePlacementWithState(const nawah::StreetPiece& piece) {
+    if (piece.path.empty()) return;
+    EnsurePhysicsForMode(piece.mode);
+    PlacementRequest request;
+    request.action = 5;
+    request.path = piece.path;
+    request.mode = piece.mode;
+    request.a = piece.x;
+    request.f = piece.y;
+    request.b = piece.z;
+    request.c = piece.turn;
+    request.d = piece.scale;
+    request.gen = g_streetGen;
+    request.hasState = true;
+    request.stateActive = piece.active;
+    request.stateVisible = piece.visible;
+    request.stateColour = piece.colour;
+    request.stateLayer = piece.layer;
+    g_placeQueue.Push(request);
+    ++g_requestSerial;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
     if (path == nullptr || path[0] == '\0') { g_streetError = "no file named"; return 0; }
     nawah::Street street;
@@ -2976,13 +3007,9 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     NawahClearPieces();
     g_streetName = street.name;
     for (const nawah::StreetPiece& piece : street.pieces) {
-        NawahPlaceAtHeight(piece.path.c_str(), piece.x, piece.y, piece.z, piece.turn, piece.scale,
-                           piece.mode.c_str());
-        // The flags have to travel WITH the placement request, not be written
-        // here: NawahPlaceAtHeight queues a request that the frame loop applies,
-        // so at this point the node does not exist yet and a write here would
-        // land on the previous piece. Carrying them on the request is the next
-        // change; until then a street reloads with every piece active.
+        // The state travels on the request: the node does not exist yet, so a
+        // write here would land on the previous piece.
+        QueuePlacementWithState(piece);
     }
     g_streetError.clear();
     return 1;

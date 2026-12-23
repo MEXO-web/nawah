@@ -32,6 +32,15 @@ struct PlacementRequest {
     // learns that this particular piece landed, rather than that something did.
     int gen = 0;
     int id = 0;
+    // A placement can carry the piece's state as well as its transform: a street
+    // read from a file puts back the pieces that were switched off, hidden,
+    // coloured or layered. The node does not exist until the frame applies the
+    // request, so the state has to travel with it.
+    bool hasState = false;
+    bool stateActive = true;
+    bool stateVisible = true;
+    std::string stateColour;
+    int stateLayer = 0;
 };
 
 // Placements queue up: at a slow frame rate two clicks can arrive inside one
