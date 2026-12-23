@@ -57,25 +57,26 @@ def build(paint):
     positions, normals, uvs = [], [], []
     groups = {0: [], 1: []}
 
-    def add(quad, group):
+    def add(normal, quad, group):
         base = len(positions) // 3
         for k, corner in enumerate(quad):
             positions.extend(corner)
+            normals.extend(normal)
             uvs.extend([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)][k])
         groups[group].extend([base, base + 1, base + 2, base, base + 2, base + 3])
 
     # The paint: body, cabin roof, bonnet.
     for normal, quad in box((0.0, 0.62, 0.0), (0.90, 0.34, 2.15)):      # body
-        add(quad, 0)
+        add(normal, quad, 0)
     for normal, quad in box((0.0, 1.16, -0.15), (0.78, 0.28, 1.05)):    # cabin
-        add(quad, 0)
+        add(normal, quad, 0)
     # The dark parts: windscreen, wheels.
     for normal, quad in box((0.0, 1.16, 0.95), (0.74, 0.22, 0.10)):     # windscreen
-        add(quad, 1)
+        add(normal, quad, 1)
     for x in (-0.86, 0.86):
         for z in (-1.42, 1.42):
             for normal, quad in wheel((x, WHEEL_RADIUS, z), WHEEL_RADIUS, 0.20):
-                add(quad, 1)
+                add(normal, quad, 1)
     return positions, normals, uvs, groups
 
 
