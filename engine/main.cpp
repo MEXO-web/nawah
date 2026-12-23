@@ -274,7 +274,14 @@ static nawah::Vec3 ColourFromHex(const std::string& text) {
     const auto channel = [&nibble, &text](size_t at) {
         return static_cast<float>(nibble(text[at]) * 16 + nibble(text[at + 1])) / 255.0f;
     };
-    return nawah::Vec3(channel(1), channel(3), channel(5));
+    // A colour typed as a hex code is written the way a screen shows it: sRGB.
+    // The shader works in linear light and encodes the result once at the end,
+    // so feeding it the sRGB number straight through lifted every chosen colour
+    // by a gamma step - a dark asphalt #3b3e42 came out mid grey and a pale wall
+    // came out white. Decoding here is what makes the colour on screen the
+    // colour that was typed.
+    const auto linear = [](float value) { return std::pow(value, 2.2f); };
+    return nawah::Vec3(linear(channel(1)), linear(channel(3)), linear(channel(5)));
 }
 
 void ApplyNodeLook(SceneNode& node) {
@@ -290,10 +297,13 @@ void ApplyNodeLook(SceneNode& node) {
     }
     // The colour the person chose wins over the mode's own tint: they picked it,
     // and the mode's tint only says what the piece does. The mode still decides
-    // whether it is see-through. Before this, the colour was stored, saved and
-    // reported back, and never reached the model at all.
-    if (!node.placement.colour.empty()) tint = ColourFromHex(node.placement.colour);
-    node.model->SetLook(tint, alpha);
+    // whether it is see-through. The chosen colour REPLACES the model's own
+    // albedo, because a field called colour that hands back a different colour
+    // is a lie - the mode's own tint keeps multiplying, since that one is a cue
+    // about behaviour rather than a colour anyone picked.
+    const bool chosen = !node.placement.colour.empty();
+    if (chosen) tint = ColourFromHex(node.placement.colour);
+    node.model->SetLook(tint, alpha, chosen);
 }
 
 void RebuildNodeMatrix(SceneNode& node) {

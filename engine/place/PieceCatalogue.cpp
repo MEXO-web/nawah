@@ -10,6 +10,12 @@ const PieceKind kKinds[] = {
     { "سيارة", "Assets/Library/Models/Vehicles/CarKit/sedan.glb" },
     { "مبنى", "../nawah-store/models/poly-farmhouse.glb" },
     { "عمود نور", "scenes/street/lamp-american.glb" },
+    // Two pieces that are not kit models. A box with no authored material turns
+    // the catalogue from a diorama kit into something a wall or a slab or a step
+    // can be built from, and a car body with no authored colour can be made any
+    // colour instead of coming back as whatever the kit decided.
+    { "صندوق", "scenes/city/box.glb" },
+    { "سيارة محايدة", "scenes/city/car-neutral.glb" },
 };
 
 } // namespace

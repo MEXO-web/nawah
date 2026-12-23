@@ -65,8 +65,13 @@ uniform vec3 uLightDirection;    // surface -> light, normalised
 uniform vec3 uLightColor;        // colour * intensity
 uniform vec3 uSkyColor;
 uniform vec3 uGroundColor;
-uniform vec3 uNodeTint;    // 1,1,1 unless the piece is marked
+uniform vec3 uNodeTint;    // the piece's own colour, or 1,1,1 when it has none
 uniform float uNodeAlpha;  // 1 unless the piece is marked
+// 1 when the colour above is the colour the person chose: it replaces the
+// model's own albedo instead of tinting it. A field called colour that gives
+// back a different colour is a lie, and a red car that stays red when you type
+// grey is exactly that.
+uniform int uNodeReplace;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform float uSkyAmbient;   // the sky's share of the light on a surface out of the sun
@@ -259,6 +264,11 @@ void main() {
     // MASK is a hard cutout: leaf cards are either there or they are not, and a
     // discarded fragment writes no depth, so foliage sorts itself. BLEND mixes
     // in the main pass with depth writes off. OPAQUE ignores alpha.
+    // The colour the person chose replaces the albedo here, after the texture,
+    // the detail pass and the wear have all had their say. Putting it earlier
+    // let the detail path overwrite it, which is why a grey car came back red.
+    if (uNodeReplace == 1) base = vec4(uNodeTint, base.a);
+
     if (uAlphaMode == 1) {
         if (base.a < uAlphaCutoff) discard;
         base.a = 1.0;
@@ -413,7 +423,9 @@ void main() {
     // was a mirror with the room behind it invisible - and changing the alpha in
     // the model changed nothing, which is exactly what two identical frames
     // said.
-    fragColor = vec4(color * uNodeTint, base.a * uNodeAlpha);
+    // A chosen colour has already replaced the albedo above; multiplying by it
+    // again here would darken every piece that was given one.
+    fragColor = vec4(color * (uNodeReplace == 1 ? vec3(1.0) : uNodeTint), base.a * uNodeAlpha);
 }
 )";
 
@@ -1231,6 +1243,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         // How this instance is marked, if it is marked at all.
         meshShader_.SetVec3("uNodeTint", model.Tint());
         meshShader_.SetFloat("uNodeAlpha", model.Alpha());
+        meshShader_.SetInt("uNodeReplace", model.ReplaceColour() ? 1 : 0);
         const bool seeThrough = model.Alpha() < 0.999f;
         if (seeThrough) {
             glEnable(GL_BLEND);
