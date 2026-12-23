@@ -1851,39 +1851,28 @@ window.nawahStartEngine = function () {
     // ground and buildings to look at, and the project that was open last comes
     // back on top of it.
     try {
-      await window.nawahStartEngine();
+      // Every way into the workspace goes through openWorkspace(): it brings the
+      // engine up and shows the scene. The page only has to decide whether this
+      // load is an entry into the workspace or the launcher. A URL that names a
+      // scene, or a project that was open last time, is an entry - and without
+      // this the page landed on the launcher again after its own reload, which
+      // is a loop a person reads as "nothing works".
+      const params = new URLSearchParams(window.location.search);
       const store = app.readProjectStore ? app.readProjectStore() : null;
       const last = store && store.order && store.order.length ? store.order[0] : '';
-      if (last) await app.openProject(last);
-      // A world with nothing in it is the blank rectangle with a working
-      // toolbar under it, and a person reads that as broken, not as empty. On a
-      // fresh open with no project to restore, the page loads the street the
-      // engine ships with instead of standing on an empty floor. Once per
-      // session: if the default scene itself is what is empty, the page says so
-      // rather than reloading for ever.
-      // The scene is still arriving when the engine says it is ready: asking
-      // once, immediately, called a street that was about to be there empty.
-      // Give it a few seconds of frames before deciding the world is blank.
-      let stats = null;
-      for (let waited = 0; waited < 40; waited += 1) {
-        stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
-        if (stats && stats.triangles >= 100) break;
-        await new Promise((resolve) => setTimeout(resolve, 250));
-      }
-      const empty = !stats || !stats.triangles || stats.triangles < 100;
-      if (!last && empty && !sessionStorage.getItem('nawah.defaultSceneTried')) {
-        sessionStorage.setItem('nawah.defaultSceneTried', '1');
-        const target = new URL(window.location.href);
-        target.searchParams.set('scene', 'scenes/street-kit.nawah');
-        window.location.replace(target.toString());
-        return;
-      }
-      if (!last && empty) {
-        const banner = document.createElement('div');
-        banner.id = 'engineError';
-        banner.textContent = 'المشهد الافتراضي فارغ: لم يُرسم شيء. افتح مشروعًا أو ضع قطعة من الشريط.';
-        banner.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
-        document.body.appendChild(banner);
+      if (params.get('scene') || last) {
+        await app.openWorkspace();
+        if (last) {
+          try { await app.openProject(last); } catch (error) { console.warn('nawah: last project did not open: ' + (error && error.message ? error.message : error)); }
+        }
+        const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
+        if (!stats || !stats.triangles) {
+          const banner = document.createElement('div');
+          banner.id = 'engineError';
+          banner.textContent = 'لم يُرسم شيء في هذا المشهد. افتح مشروعًا أو ضع قطعة من الشريط.';
+          banner.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
+          document.body.appendChild(banner);
+        }
       }
     } catch (error) {
       const reason = error && error.message ? error.message : String(error);
