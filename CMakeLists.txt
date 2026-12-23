@@ -1,15 +1,12 @@
 cmake_minimum_required(VERSION 3.18)
 project(nawah C CXX)
 
-
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
-
 
 # Lua 5.4, vendored: the scripting layer is part of the engine, not a dependency
 # to find on the machine. Plain ISO C, no LUA_USE_* defines, so the same sources
@@ -18,14 +15,12 @@ file(GLOB NAWAH_LUA_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua/*
 add_library(nawah_lua STATIC ${NAWAH_LUA_SOURCES})
 target_include_directories(nawah_lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/lua)
 
-
 # Jolt, vendored for the same reason Lua is: the collision world is part of the
 # engine, not a dependency to find on the machine, and the same sources build for
 # the desktop, for Android and for WebAssembly. Its GPU compute backends are left
 # out - nothing here computes on the GPU - and so are the shader sources, which
 # are not C++ and have nothing to compile.
 option(NAWAH_PHYSICS "build the collision world behind the physical mode" ON)
-
 
 if(NAWAH_PHYSICS)
     file(GLOB_RECURSE NAWAH_JOLT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/jolt/Jolt/*.cpp)
@@ -37,7 +32,6 @@ if(NAWAH_PHYSICS)
     # re-parses the same headers and a cold build costs minutes instead of seconds.
     target_precompile_headers(nawah_jolt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/third_party/jolt/Jolt/Jolt.h)
 endif()
-
 
 # Sources shared by every platform. The renderer, the scene and the loop are the
 # same everywhere; only the platform file changes.
@@ -68,15 +62,12 @@ set(NAWAH_CORE
     engine/third_party/stb_image_impl.cpp
 )
 
-
 # The tests run on the machine that builds, with ctest. They are plain C++ that
 # calls the engine's own functions - the placement queue, the cursor step, the
 # building rule - so a change that brings a fault back fails here.
 enable_testing()
 
-
 if(EMSCRIPTEN)
-
 
     # Web build: WebGL2 is the browser's OpenGL ES 3, so the core is untouched.
     add_executable(nawah_web ${NAWAH_CORE} engine/platform/web/WebPlatform.cpp)
@@ -88,7 +79,6 @@ if(EMSCRIPTEN)
     endif()
     set_target_properties(nawah_web PROPERTIES SUFFIX ".html" OUTPUT_NAME "index")
 
-
     # The page opens the kit scene: 8 MB of files, which a phone downloads in a
     # few seconds. The packed corner is 8 MB plus a 75 MB scan, so it stays the
     # desktop default; the page can still ask for it with ?scene=.
@@ -98,7 +88,6 @@ if(EMSCRIPTEN)
     set(NAWAH_DEFAULT_SCENE "scenes/empty.nawah" CACHE STRING "scene the web page opens")
     target_compile_definitions(nawah_web PRIVATE
         "NAWAH_DEFAULT_SCENE=\"${NAWAH_DEFAULT_SCENE}\"")
-
 
     target_link_options(nawah_web PRIVATE
         -sMIN_WEBGL_VERSION=2
@@ -146,7 +135,6 @@ if(EMSCRIPTEN)
 
 elseif(ANDROID)
 
-
     # Android build: an EGL window surface and a GL ES 3 context.
     # Gradle passes the NDK path as ANDROID_NDK; plain cmake passes CMAKE_ANDROID_NDK.
     if(NOT ANDROID_NDK)
@@ -155,18 +143,15 @@ elseif(ANDROID)
     add_library(main SHARED ${NAWAH_CORE} engine/platform/android/AndroidPlatform.cpp)
     target_include_directories(main PRIVATE engine)
 
-
     find_library(log-lib log)
     find_library(android-lib android)
     find_library(egl-lib EGL)
     find_library(gles-lib GLESv3)
 
-
     if(NAWAH_PHYSICS)
         target_link_libraries(main nawah_jolt)
         target_compile_definitions(main PRIVATE NAWAH_PHYSICS=1)
     endif()
-
 
     target_link_libraries(main
         nawah_lua
@@ -176,13 +161,11 @@ elseif(ANDROID)
         ${gles-lib}
     )
 
-
     # android_native_app_glue ships with the NDK and has to be built in.
     add_library(native_app_glue STATIC
         ${ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
     target_include_directories(main PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue)
     target_link_libraries(main native_app_glue)
-
 
     # ANativeActivity_onCreate is the entry point the system looks up by name when
     # the activity starts. Nothing in this library calls it, so the linker drops
@@ -190,14 +173,11 @@ elseif(ANDROID)
     # "undefined symbol: ANativeActivity_onCreate". -u keeps it.
     target_link_options(main PRIVATE "-Wl,--undefined=ANativeActivity_onCreate")
 
-
 else()
-
 
     # Offscreen build for a development machine: EGL with no window, frames read
     # back to disk. This is how the C++ is checked without a browser or a phone.
     add_executable(nawah_native ${NAWAH_CORE} engine/platform/native/NativePlatform.cpp)
-
 
     # The leak census: create and destroy a renderer in a loop and count live GL
     # names between cycles. It brings its own main, so it builds the engine core
@@ -217,19 +197,16 @@ else()
         target_compile_definitions(nawah_leakloop PRIVATE NAWAH_PHYSICS=1)
     endif()
 
-
     # The tests need no window, no GL driver and no assets: they call the
     # decisions, not the drawing.
     add_executable(nawah_tests tests/test_placement.cpp engine/place/Placer.cpp)
     target_include_directories(nawah_tests PRIVATE engine)
     add_test(NAME placement COMMAND nawah_tests)
 
-
     # The texture path rule: containment, on its own, without a scene.
     add_executable(nawah_paths_tests tests/test_paths.cpp engine/asset/Gltf.cpp engine/asset/Json.cpp)
     target_include_directories(nawah_paths_tests PRIVATE engine)
     add_test(NAME paths COMMAND nawah_paths_tests)
-
 
     # The collision world: a crate falls, lands, is pushed and stops. Plain C++
     # against the engine's own physics header, no window and no GL.
@@ -241,7 +218,6 @@ else()
         add_test(NAME physics COMMAND nawah_physics_tests)
     endif()
 
-
     # The editor's own decisions: the label the engine builds for the piece it
     # placed, the catalogue the bar is built from, and a saved street read back.
     # No window, no GL, no assets: they call the functions the app calls.
@@ -252,7 +228,6 @@ else()
                    engine/asset/Json.cpp)
     target_include_directories(nawah_editor_tests PRIVATE engine)
     add_test(NAME editor COMMAND nawah_editor_tests)
-
 
     # The editor's command table and console are plain Java with no Android in
     # them, so they are tested on the build machine too — but only where a JDK is
@@ -268,12 +243,10 @@ else()
                              ENVIRONMENT "JAVA_HOME=${nawah_java_home}")
     endif()
 
-
     # Both editor suites read fixtures by relative path (tests/fixtures), so they
     # run from the source tree, not from the build directory. Without this they
     # report three false failures that have nothing to do with the code.
     set_tests_properties(editor PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-
 
     # Mesa on a bare machine ships versioned libraries without the -dev symlinks.
     find_library(EGL_LIBRARY NAMES EGL libEGL.so.1)
@@ -284,5 +257,5 @@ else()
     target_link_libraries(nawah_native PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
     target_link_libraries(nawah_leakloop PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
 
-
 endif()
+
