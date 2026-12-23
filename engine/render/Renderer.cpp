@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "Quality.h"
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1103,10 +1104,20 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     }
     if (!anyGeometry) return;
 
-    if (shadowPass) RenderShadowMap(models, eye, light, boundsMin, boundsMax);
-    if (shadowPass && !inProbe_ && aoStrength_ > 0.0f) {
+    // Measurement switches, not settings: each one removes exactly one pass so
+    // its share of the frame can be read from the difference rather than
+    // guessed. NAWAH_PASS_TIMES prints the split per frame.
+    static const bool skipShadow = std::getenv("NAWAH_NO_SHADOW") != nullptr;
+    static const bool skipAo = std::getenv("NAWAH_NO_AO") != nullptr;
+    static const bool passTimes = std::getenv("NAWAH_PASS_TIMES") != nullptr;
+    const std::chrono::steady_clock::time_point tStart = std::chrono::steady_clock::now();
+
+    if (shadowPass && !skipShadow) RenderShadowMap(models, eye, light, boundsMin, boundsMax);
+    const std::chrono::steady_clock::time_point tAfterShadow = std::chrono::steady_clock::now();
+    if (shadowPass && !inProbe_ && aoStrength_ > 0.0f && !skipAo) {
         BuildAmbientOcclusion(models, viewProjection, eye, forward, light, boundsMin, boundsMax);
     }
+    const std::chrono::steady_clock::time_point tAfterAo = std::chrono::steady_clock::now();
 
     meshShader_.Use();
     meshShader_.SetMat4("uViewProjection", viewProjection);
@@ -1283,6 +1294,19 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         stats_.mainDraws += 1;
         stats_.mainTriangles += static_cast<int>(mesh.Count() / 3);
     }
+    }
+
+    if (passTimes && shadowPass && !inProbe_) {
+        // glFinish before reading the clock: the driver is free to queue the
+        // work, and a pass timed without waiting reports the cost of the calls,
+        // not of the work.
+        glFinish();
+        const std::chrono::steady_clock::time_point tEnd = std::chrono::steady_clock::now();
+        const auto ms = [](std::chrono::steady_clock::time_point a, std::chrono::steady_clock::time_point b) {
+            return std::chrono::duration<double, std::milli>(b - a).count();
+        };
+        std::fprintf(stderr, "nawah: pass times: shadow %.1f ms, occlusion %.1f ms, main %.1f ms\n",
+                     ms(tStart, tAfterShadow), ms(tAfterShadow, tAfterAo), ms(tAfterAo, tEnd));
     }
 
 }
