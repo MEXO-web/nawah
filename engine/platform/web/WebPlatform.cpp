@@ -1,4 +1,9 @@
 #include "WebPlatform.h"
+
+// The engine pauses when nothing changes, so a frame drawn at the old size stays
+// on screen after the canvas is resized under it - a picture drawn to a viewport
+// taller than the buffer, which reads as sky. A resize is a reason to draw.
+extern "C" void NawahRequestFrame(void);
 #include "../../render/Quality.h"
 
 #include <cstdio>
@@ -147,6 +152,7 @@ void WebPlatform::ResizeIfNeeded() {
         gotW > 0 && gotH > 0 && (gotW != width_ || gotH != height_)) {
         width_ = gotW;
         height_ = gotH;
+        NawahRequestFrame();
     }
     // Say it once per change: a drawing buffer at the wrong size is the difference
     // between a phone frame and a slideshow, and it is invisible in the picture.
