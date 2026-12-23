@@ -137,6 +137,10 @@ public:
     // and nothing else. A host that moves a node says so here; a host that moves
     // the camera is caught by the key. Everything else is a reuse.
     void BumpGeometryGeneration() { ++geometryGeneration_; }
+    // A person walking changes the shadow and nothing else: the geometry the
+    // ambient occlusion was baked against has not moved, so the expensive one is
+    // left alone and only the shadow map is rebuilt.
+    void InvalidateShadow() { shadowValid_ = false; }
     int AmbientOcclusionRebuilds() const { return aoRebuilds_; }
     int AmbientOcclusionReuses() const { return aoReuses_; }
 

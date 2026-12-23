@@ -1041,6 +1041,9 @@ void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
         std::fprintf(stderr, "pos person %d %.3f %.3f\n", ped.node, static_cast<double>(feet.x), static_cast<double>(feet.z));
     }
     node.placement.rotationYDegrees = yawDegrees;
+    // The shadow map is cached, so a person who moves has to invalidate it or
+    // their shadow stays where the first frame left it.
+    if (g_renderer != nullptr) g_renderer->InvalidateShadow();
     // The scale has to be in this matrix too: a scanned rig is authored in
     // centimetres, and a person who walks out of their own scale turns into a
     // building-sized silhouette the moment they take a step.
@@ -1152,9 +1155,14 @@ void UpdatePeople(float dt) {
                 const float alignment = 1.0f - std::min(1.0f, std::fabs(error) / 90.0f);
                 const float speed = ped.speed * (0.2f + 0.8f * alignment);
                 const float travel = speed * dt < distance ? speed * dt : distance;
-                PlacePerson(ped, here + direction * travel, ped.yaw);
+                nawah::Vec3 next = here + direction * travel;
+                // The ground a person walks onto is not always the height they
+                // started at: a kerb, a step, a pavement a few centimetres up.
+                const float top = FloorUnder(next, 0.55f);
+                if (top > -1.0e29f) next.y = top;
+                PlacePerson(ped, next, ped.yaw);
                 ped.walking = alignment > 0.35f;
-                here = here + direction * travel;
+                here = next;
             }
         }
 
