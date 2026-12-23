@@ -1,5 +1,8 @@
 #include "Ktx2.h"
 
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -32,6 +35,12 @@
 #ifndef GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR
 #define GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR 0x93D0
 #endif
+#ifndef GL_COMPRESSED_RGBA8_ETC2_EAC
+#define GL_COMPRESSED_RGBA8_ETC2_EAC 0x9278
+#endif
+#ifndef GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC
+#define GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC 0x9279
+#endif
 
 namespace nawah {
 
@@ -42,10 +51,8 @@ namespace {
 const unsigned char kKtx2Magic[12] = {0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32,
                                       0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A};
 
-// ASTC 4x4 is what an Android phone has and it keeps a facade sharp at 512 px;
-// BC7 is the desktop equivalent; ETC2 covers phones that report ETC2 but not
-// ASTC; BC1 is the floor, 4 bits a pixel and no alpha. The order matters: the
-// first one the context reports wins.
+// What the context says it can take. Filled once per process, because the answer
+// cannot change while the context lives.
 struct BlockChoice {
     bool astc = false;
     bool bc7 = false;
@@ -70,16 +77,34 @@ bool HasExtension(const std::string& list, const char* name) {
     return list.find(name) != std::string::npos;
 }
 
+// A context reports the same block format under a WebGL name and a GL name: the
+// ones that matter here are WEBGL_compressed_texture_* on the WebGL2 side and
+// GL_*_EXT/KHR/ARB on desktop GL. Only the WebGL spelling was tested for, so a
+// native GL context matched almost nothing and fell through to the format that
+// happened to share a name with it.
+bool HasAnyExtension(const std::string& list, const char* const* names, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
+        if (HasExtension(list, names[i])) return true;
+    }
+    return false;
+}
+
 const BlockChoice& DeviceBlocks() {
     static BlockChoice choice;
     static bool queried = false;
     if (queried) return choice;
     queried = true;
     const std::string extensions = ExtensionString();
-    choice.astc = HasExtension(extensions, "WEBGL_compressed_texture_astc");
-    choice.bc7 = HasExtension(extensions, "EXT_texture_compression_bptc");
-    choice.etc2 = HasExtension(extensions, "WEBGL_compressed_texture_etc");
-    choice.bc1 = HasExtension(extensions, "WEBGL_compressed_texture_s3tc");
+    static const char* const kAstc[] = {"WEBGL_compressed_texture_astc", "KHR_texture_compression_astc_ldr",
+                                        "OES_texture_compression_astc"};
+    static const char* const kBc7[] = {"EXT_texture_compression_bptc", "ARB_texture_compression_bptc"};
+    static const char* const kEtc2[] = {"WEBGL_compressed_texture_etc", "ARB_ES3_compatibility",
+                                        "OES_compressed_ETC2_RGBA8_texture"};
+    static const char* const kBc1[] = {"WEBGL_compressed_texture_s3tc", "EXT_texture_compression_s3tc"};
+    choice.astc = HasAnyExtension(extensions, kAstc, sizeof(kAstc) / sizeof(kAstc[0]));
+    choice.bc7 = HasAnyExtension(extensions, kBc7, sizeof(kBc7) / sizeof(kBc7[0]));
+    choice.etc2 = HasAnyExtension(extensions, kEtc2, sizeof(kEtc2) / sizeof(kEtc2[0]));
+    choice.bc1 = HasAnyExtension(extensions, kBc1, sizeof(kBc1) / sizeof(kBc1[0]));
     return choice;
 }
 
@@ -92,38 +117,55 @@ struct Target {
     bool valid = false;
 };
 
-Target ChooseTarget(bool srgb) {
-    const BlockChoice& choice = DeviceBlocks();
+Target MakeTarget(const char* family, bool srgb) {
     Target target;
-    if (choice.astc) {
+    if (std::strcmp(family, "astc") == 0) {
         target.format = basist::transcoder_texture_format::cTFASTC_4x4_RGBA;
         target.glFormat = srgb ? GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : GL_COMPRESSED_RGBA_ASTC_4x4_KHR;
         target.bytesPerBlock = 16;
         target.valid = true;
-        return target;
-    }
-    if (choice.bc7) {
+    } else if (std::strcmp(family, "bc7") == 0) {
+        // BC7 has no opaque variant: the format always carries four channels.
         target.format = basist::transcoder_texture_format::cTFBC7_RGBA;
         target.glFormat = srgb ? GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM : GL_COMPRESSED_RGBA_BPTC_UNORM;
         target.bytesPerBlock = 16;
         target.valid = true;
-        return target;
-    }
-    if (choice.etc2) {
+    } else if (std::strcmp(family, "etc2") == 0) {
+        // The transcoder offers ETC2 as RGBA only; ETC1 RGB blocks are a subset
+        // and uploading them as ETC2 is not worth the risk of a driver that
+        // reads them differently.
         target.format = basist::transcoder_texture_format::cTFETC2_RGBA;
-        target.glFormat = srgb ? 0x9279 /* SRGB8_ALPHA8_ETC2_EAC */ : 0x9278 /* RGBA8_ETC2_EAC */;
+        target.glFormat = srgb ? GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC : GL_COMPRESSED_RGBA8_ETC2_EAC;
         target.bytesPerBlock = 16;
         target.valid = true;
-        return target;
-    }
-    if (choice.bc1) {
+    } else if (std::strcmp(family, "bc1") == 0) {
         target.format = basist::transcoder_texture_format::cTFBC1_RGB;
         target.glFormat = srgb ? GL_COMPRESSED_SRGB_S3TC_DXT1_EXT : GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
         target.bytesPerBlock = 8;
         target.valid = true;
-        return target;
     }
     return target;
+}
+
+// The first format the context reports wins. ASTC 4x4 is what an Android phone
+// has and it keeps a facade sharp at 512 px; BC7 is the desktop equivalent; ETC2
+// covers phones that report ETC2 but not ASTC; BC1 is the floor, four bits a
+// pixel.
+Target ChooseTarget(bool srgb) {
+    const BlockChoice& choice = DeviceBlocks();
+    // A pinned format, for checking one device's path on another: the extension
+    // list a phone reports is not the one a desktop context reports.
+    if (const char* forced = std::getenv("NAWAH_KTX2_FORMAT")) {
+        if (forced[0] != '\0') {
+            const Target target = MakeTarget(forced, srgb);
+            if (target.valid) return target;
+        }
+    }
+    if (choice.astc) return MakeTarget("astc", srgb);
+    if (choice.bc7) return MakeTarget("bc7", srgb);
+    if (choice.etc2) return MakeTarget("etc2", srgb);
+    if (choice.bc1) return MakeTarget("bc1", srgb);
+    return Target();
 }
 
 long ResidentBytes(int width, int height, int levels, int bytesPerBlock) {
@@ -149,11 +191,6 @@ bool IsKtx2(const unsigned char* bytes, size_t size) {
 
 Ktx2Upload UploadKtx2(const unsigned char* bytes, size_t size, bool srgb, int maxSize, std::string* error) {
     Ktx2Upload out;
-    const Target target = ChooseTarget(srgb);
-    if (!target.valid) {
-        if (error) *error = "no compressed texture format this context accepts";
-        return out;
-    }
 
     // ktx2_transcoder, not basisu_transcoder: this is the container reader, and
     // it is the one that knows about levels, layers and faces. The tables the
@@ -172,6 +209,12 @@ Ktx2Upload UploadKtx2(const unsigned char* bytes, size_t size, bool srgb, int ma
     }
     if (!transcoder.start_transcoding()) {
         if (error) *error = "the KTX2 payload did not start transcoding";
+        return out;
+    }
+
+    const Target target = ChooseTarget(srgb);
+    if (!target.valid) {
+        if (error) *error = "no compressed texture format this context accepts";
         return out;
     }
     const uint32_t levelCount = transcoder.get_levels();
@@ -217,8 +260,18 @@ Ktx2Upload UploadKtx2(const unsigned char* bytes, size_t size, bool srgb, int ma
             return out;
         }
         const GLsizei uploadLevel = static_cast<GLsizei>(level - firstLevel);
-        glCompressedTexImage2D(GL_TEXTURE_2D, uploadLevel, target.glFormat, static_cast<GLsizei>(width),
-                               static_cast<GLsizei>(height), 0, static_cast<GLsizei>(bufferSize), decoded.data());
+        // The size the chain requires, not the size the container reports: a
+        // block format pads the last levels up to the block size, so a 512
+        // chain's 2x2 and 1x1 levels both come back as 4x4. A level that does
+        // not halve the way the chain expects leaves the texture incomplete, and
+        // a driver that finds it incomplete samples the whole texture as black -
+        // which is what a street of brick walls turned into.
+        const uint32_t levelWidth =
+            uploadLevel == 0 ? width : std::max(1u, static_cast<uint32_t>(baseWidth) >> uploadLevel);
+        const uint32_t levelHeight =
+            uploadLevel == 0 ? height : std::max(1u, static_cast<uint32_t>(baseHeight) >> uploadLevel);
+        glCompressedTexImage2D(GL_TEXTURE_2D, uploadLevel, target.glFormat, static_cast<GLsizei>(levelWidth),
+                               static_cast<GLsizei>(levelHeight), 0, static_cast<GLsizei>(bufferSize), decoded.data());
         if (uploadedLevels == 0) { baseWidth = static_cast<int>(width); baseHeight = static_cast<int>(height); }
         ++uploadedLevels;
     }
