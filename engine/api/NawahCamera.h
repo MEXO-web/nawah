@@ -1,12 +1,31 @@
 #pragma once
 
+// Emscripten is only one of the platforms this file is built for: NAWAH_CORE
+// compiles for the desktop and for Android as well. The Emscripten header and
+// its export macro are therefore pulled in only when Emscripten is the
+// compiler, and defined away everywhere else, so g++ sees the same file.
+#if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
+#else
+#ifndef EMSCRIPTEN_KEEPALIVE
+#define EMSCRIPTEN_KEEPALIVE
+#endif
+#endif
 
 #include "../math/Math.h"
 
 namespace nawah {
 
 class Camera;
+
+// Behaviour, stated in one place:
+//
+//   - While an override is set, the walker keeps simulating normally but does
+//     not write to the camera that is being displayed. The override owns the
+//     view; the walker's own state keeps advancing underneath, unseen.
+//   - Clearing the override returns the camera to the walker's pose as it is
+//     at the moment of clearing - not to a pose captured earlier - inside the
+//     clearing call itself, so control is back before the next frame.
 
 // The camera this override drives. The renderer calls this once, with the
 // camera it renders through - the walker's camera in play mode.
@@ -71,3 +90,4 @@ void NawahCameraLook(double* out3);
 #ifdef __cplusplus
 }
 #endif
+
