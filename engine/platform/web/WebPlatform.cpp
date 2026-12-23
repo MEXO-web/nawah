@@ -143,6 +143,10 @@ void WebPlatform::ResizeIfNeeded() {
     width_ = w;
     height_ = h;
     emscripten_set_canvas_element_size("#canvas", width_, height_);
+    // Any change of size is a reason to draw: the engine pauses when nothing
+    // changes, and a paused engine keeps the last frame, which was drawn to the
+    // size before this one.
+    NawahRequestFrame();
     // What the element ends up at, after the set: the page's own layout can win
     // (the editor's dock shrinks the canvas when it appears), and drawing to a
     // viewport taller than the buffer puts the street above the screen and
