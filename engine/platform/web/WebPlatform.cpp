@@ -138,6 +138,16 @@ void WebPlatform::ResizeIfNeeded() {
     width_ = w;
     height_ = h;
     emscripten_set_canvas_element_size("#canvas", width_, height_);
+    // What the element ends up at, after the set: the page's own layout can win
+    // (the editor's dock shrinks the canvas when it appears), and drawing to a
+    // viewport taller than the buffer puts the street above the screen and
+    // leaves sky. Read it back and believe it.
+    int gotW = 0, gotH = 0;
+    if (emscripten_get_canvas_element_size("#canvas", &gotW, &gotH) == EMSCRIPTEN_RESULT_SUCCESS &&
+        gotW > 0 && gotH > 0 && (gotW != width_ || gotH != height_)) {
+        width_ = gotW;
+        height_ = gotH;
+    }
     // Say it once per change: a drawing buffer at the wrong size is the difference
     // between a phone frame and a slideshow, and it is invisible in the picture.
     std::fprintf(stderr, "web: canvas %dx%d from %.0fx%.0f css at ratio %.2f (device says %.2f)\n",
