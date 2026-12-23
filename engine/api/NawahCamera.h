@@ -27,6 +27,23 @@ class Camera;
 //     at the moment of clearing - not to a pose captured earlier - inside the
 //     clearing call itself, so control is back before the next frame.
 
+// Who owns the camera, and when:
+//
+//   - The renderer owns the camera object. It creates it, keeps it for the
+//     life of the frame loop, and hands it over once with
+//     CameraOverrideAttach(). Nothing in this file allocates, frees or owns it.
+//   - With no override set, the character camera owns the view. In play mode
+//     the walker updates the character camera every frame, and that camera is
+//     the one the renderer draws through.
+//   - While an override is set - from NawahSetCameraPosition or
+//     NawahSetCameraTarget until NawahClearCameraOverride - the override owns
+//     the view: Apply() writes the override pose onto the camera, and the
+//     renderer must not copy the walker's pose over it. The walker keeps its
+//     own state and keeps simulating underneath.
+//   - Clearing hands ownership back on that same call: Restore() asks the
+//     walker for its pose at that instant, writes it to the camera, and the
+//     character camera owns the view again from the next frame on.
+
 // The camera this override drives. The renderer calls this once, with the
 // camera it renders through - the walker's camera in play mode.
 void CameraOverrideAttach(Camera* camera);
