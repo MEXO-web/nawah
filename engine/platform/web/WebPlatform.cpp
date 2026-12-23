@@ -65,7 +65,11 @@ bool WebPlatform::Init() {
     attributes.minorVersion = 0;
     attributes.depth = EM_TRUE;
     attributes.stencil = EM_FALSE;
-    attributes.antialias = EM_TRUE;
+    // Multisampling is the first thing to go on a phone that cannot afford it:
+    // four samples means four times the colour and depth work for every pixel,
+    // and on a 720p screen at this pixel density the difference is hard to see.
+    // The device tier decides; a desktop keeps it.
+    attributes.antialias = (nawah::g_quality.tierNumber <= 0) ? EM_FALSE : EM_TRUE;
     attributes.alpha = EM_FALSE;
     // True, not false. With it false the browser is free to clear the drawing
     // buffer as soon as the frame is composited, and then canvas.toDataURL()
