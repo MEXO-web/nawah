@@ -147,12 +147,22 @@ void NativePlatform::SwapBuffers() {
     // and the load behind a mean.
     {
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-        if (!benchStarted_) { benchStart_ = now; benchStarted_ = true; benchFrames_ = 0; benchTotalMs_ = 0.0; }
-        const double ms = std::chrono::duration<double, std::milli>(now - benchLast_).count();
-        benchLast_ = now;
-        ++benchFrames_;
-        benchTotalMs_ += ms;
-        std::fprintf(stderr, "bench: frame %d took %.1f ms\n", frame_, ms);
+        if (!benchStarted_) {
+            // The first frame has no previous frame to be measured against: its
+            // start was the scene load, and counting that as a frame time made a
+            // benchmark report a six-figure first frame.
+            benchStarted_ = true;
+            benchFrames_ = 0;
+            benchTotalMs_ = 0.0;
+            benchLast_ = now;
+            std::fprintf(stderr, "bench: frame %d (first frame, not timed)\n", frame_);
+        } else {
+            const double ms = std::chrono::duration<double, std::milli>(now - benchLast_).count();
+            benchLast_ = now;
+            ++benchFrames_;
+            benchTotalMs_ += ms;
+            std::fprintf(stderr, "bench: frame %d took %.1f ms\n", frame_, ms);
+        }
     }
     // A step larger than one renders a still every N frames of the move, which is
     // how a path is checked before committing to a whole sequence.
