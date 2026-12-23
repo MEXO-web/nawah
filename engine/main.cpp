@@ -165,6 +165,8 @@ int g_sceneNodeCount = 0;
 // point on the horizon is a point kilometres away, and moving about it turns a
 // nudge into a leap. And how far a pan over the sky moves per unit of NDC.
 constexpr float kGroundAnchorMetres = 60.0f;
+constexpr float kPanAnchorMetres = 20.0f;    // how far a pan may reach for its anchor
+constexpr float kPanMaxStepMetres = 3.0f;    // and the most one mouse move may carry it
 constexpr float kPanMetresPerNdc = 8.0f;
 
 bool g_walkCamera = false;
@@ -2586,20 +2588,39 @@ EMSCRIPTEN_KEEPALIVE int NawahZoomAt(double ndcX, double ndcY, double factor) {
 // pushed under the floor by it.
 EMSCRIPTEN_KEEPALIVE int NawahPanNdc(double ndcX, double ndcY, double dxNdc, double dyNdc) {
     if (g_scene == nullptr) return 0;
-    nawah::Vec3 origin;
+    // The eye is read here, not from the ray: when a ray misses the ground it
+    // leaves its origin untouched, and a pan over the sky then moved the camera
+    // from the world origin instead of from where it stands.
+    const nawah::Vec3 origin = g_scene->GetCamera().Position();
     nawah::Vec3 from;
     nawah::Vec3 to;
-    const bool onGround = RayToGroundLive(ndcX, ndcY, &origin, &from) &&
-                          RayToGroundLive(ndcX + dxNdc, ndcY + dyNdc, &origin, &to);
+    nawah::Vec3 rayOrigin;
+    const bool onGround = RayToGroundLive(ndcX, ndcY, &rayOrigin, &from) &&
+                          RayToGroundLive(ndcX + dxNdc, ndcY + dyNdc, &rayOrigin, &to);
     nawah::Vec3 next;
     if (onGround) {
-        // Same reach as a zoom: a point at the horizon would turn a small drag
-        // into a hundred-metre leap across the map.
-        const float reach = nawah::Length(from - origin);
-        if (reach > kGroundAnchorMetres) from = origin + (from - origin) * (kGroundAnchorMetres / reach);
-        const float toReach = nawah::Length(to - origin);
-        if (toReach > kGroundAnchorMetres) to = origin + (to - origin) * (kGroundAnchorMetres / toReach);
+        // A point at the horizon is kilometres away, and moving about it turns a
+        // nudge into a leap, so the anchor is pulled in to a reach the eye can
+        // judge. The pull is horizontal and keeps each point on the ground it was
+        // found on: scaling the whole vector instead lifts the near point and
+        // drops the far one, and the camera then climbs out of the street.
+        auto pullIn = [&](nawah::Vec3 point) {
+            nawah::Vec3 flat(point.x - origin.x, 0.0f, point.z - origin.z);
+            const float reach = nawah::Length(flat);
+            if (reach <= kPanAnchorMetres) return point;
+            const float scale = kPanAnchorMetres / reach;
+            point.x = origin.x + flat.x * scale;
+            point.z = origin.z + flat.z * scale;
+            return point;
+        };
+        from = pullIn(from);
+        to = pullIn(to);
         next = origin + (from - to);
+        // One mouse move carries the camera a bounded step, so no single event
+        // can throw the view across the map however far the ground is.
+        const nawah::Vec3 step = next - origin;
+        const float length = nawah::Length(step);
+        if (length > kPanMaxStepMetres) next = origin + step * (kPanMaxStepMetres / length);
     } else {
         // Nothing under one end: pan across the view at a fixed rate, so a drag
         // over the sky still moves the camera by a distance the eye can follow.
