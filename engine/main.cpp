@@ -1,3 +1,4 @@
+#include "api/NawahCamera.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

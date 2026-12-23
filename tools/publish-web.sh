@@ -39,6 +39,11 @@ cp scenes/floor.glb scenes/floor-grid.png "$work/scenes/"
 mkdir -p "$work/scenes/player"
 cp scenes/player/*.glb "$work/scenes/player/"
 cp scenes/empty.nawah "$work/scenes/"
+# The scenes the people and traffic work ships: a scene that names a file the
+# site does not carry opens on a 404 and looks like an engine fault.
+cp scenes/street-life.nawah scenes/street-varied.nawah "$work/scenes/"
+cp scenes/street-life.lua scenes/street-varied.lua "$work/scenes/"
+cp scenes/probe-car.nawah scenes/probe-person.nawah "$work/scenes/"
 cp scenes/street/*.glb "$work/scenes/street/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
