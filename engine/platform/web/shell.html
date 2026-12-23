@@ -871,7 +871,30 @@ Module.onAbort = function(what){
   // scene; if the engine will not take it, the bar says so and the store stays
   // open instead of dropping back to a street that did not change.
   function putInScene(path) {
-    if (!window.__nawahPlace) { say('المحرك لم يجهز بعد'); return; }
+    if (!window.__nawahPlace) {
+      // The launcher is plain DOM now, so a model can be tapped before anyone has
+      // entered the workspace. That is not a failure: start the engine and place.
+      if (typeof window.nawahStartEngine === 'function' && !window.__nawahStartingForPlace) {
+        window.__nawahStartingForPlace = true;
+        say('جارٍ تشغيل المحرك…');
+        window.nawahStartEngine().then(function () {
+          window.__nawahStartingForPlace = false;
+          var tries = 0;
+          var again = function () {
+            if (window.__nawahPlace) { putInScene(path); return; }
+            if (tries++ < 120) setTimeout(again, 100);
+            else say('تعذّر: المحرك لم يبدأ');
+          };
+          again();
+        }).catch(function () {
+          window.__nawahStartingForPlace = false;
+          say('تعذّر: المحرك لم يبدأ');
+        });
+        return;
+      }
+      say('المحرك لم يجهز بعد');
+      return;
+    }
     say('جارٍ الإضافة…');
     window.__nawahPlace(path, function (ok, err) {
       if (ok) {
