@@ -10,11 +10,13 @@ nawah::Vec3 g_eye(0.0f, 1.65f, 0.0f);
 nawah::Vec3 g_target(0.0f, 1.65f, -1.0f);
 bool g_active = false;
 
-// Where the character camera was for this frame, kept so clearing the override
-// can put the camera back at once instead of waiting for the next frame.
-nawah::Vec3 g_walkerEye(0.0f, 1.65f, 0.0f);
-nawah::Vec3 g_walkerLook(0.0f, 1.65f, -1.0f);
-bool g_haveWalker = false;
+// Asks the walker for its camera pose at the moment of the call.
+nawah::WalkerPoseFn g_walkerPose = nullptr;
+
+// Only used when no provider is attached.
+nawah::Vec3 g_fallbackEye(0.0f, 1.65f, 0.0f);
+nawah::Vec3 g_fallbackLook(0.0f, 1.65f, -1.0f);
+bool g_haveFallback = false;
 
 // The live camera, set once by the renderer. Nothing here owns it.
 nawah::Camera* g_camera = nullptr;
@@ -25,10 +27,12 @@ namespace nawah {
 
 void CameraOverrideAttach(Camera* camera) { g_camera = camera; }
 
+void CameraOverrideAttachWalkerPose(WalkerPoseFn fn) { g_walkerPose = fn; }
+
 void CameraOverrideRemember(const Vec3& eye, const Vec3& look) {
-  g_walkerEye = eye;
-  g_walkerLook = look;
-  g_haveWalker = true;
+  g_fallbackEye = eye;
+  g_fallbackLook = look;
+  g_haveFallback = true;
 }
 
 bool CameraOverrideApply() {
@@ -39,9 +43,22 @@ bool CameraOverrideApply() {
 }
 
 void CameraOverrideRestore() {
-  if (g_camera == nullptr || !g_haveWalker) return;
-  g_camera->SetPosition(g_walkerEye);
-  g_camera->LookAt(g_walkerLook);
+  if (g_camera == nullptr) return;
+
+  // Ask for the walker's pose now, not for one captured earlier: the walker
+  // keeps moving while the override holds the view.
+  if (g_walkerPose != nullptr) {
+    Vec3 eye(0.0f, 0.0f, 0.0f);
+    Vec3 look(0.0f, 0.0f, 0.0f);
+    g_walkerPose(eye, look);
+    g_camera->SetPosition(eye);
+    g_camera->LookAt(look);
+    return;
+  }
+
+  if (!g_haveFallback) return;
+  g_camera->SetPosition(g_fallbackEye);
+  g_camera->LookAt(g_fallbackLook);
 }
 
 void CameraOverrideRead(Vec3& eye, Vec3& look) {
@@ -71,8 +88,7 @@ EMSCRIPTEN_KEEPALIVE void NawahSetCameraTarget(double x, double y, double z) {
 
 EMSCRIPTEN_KEEPALIVE void NawahClearCameraOverride(void) {
   g_active = false;
-  // Snap back on this call: the caller asked for control back now, not on the
-  // frame after this one.
+  // Restore on this call, from the walker's pose as it is right now.
   nawah::CameraOverrideRestore();
 }
 
