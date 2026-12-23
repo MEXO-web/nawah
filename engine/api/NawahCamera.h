@@ -12,9 +12,14 @@ class Camera;
 // camera it renders through - the walker's camera in play mode.
 void CameraOverrideAttach(Camera* camera);
 
-// Records where the character camera is for this frame. Call it after the
-// character camera has been updated and before CameraOverrideApply. This is the
-// pose the camera snaps back to when the override is cleared.
+// How to ask the walker where its camera is right now. The renderer supplies
+// this once. It is called at the moment the override is cleared, so the camera
+// returns to the pose the walker would have at that instant - not to a pose
+// captured earlier.
+using WalkerPoseFn = void (*)(Vec3& eye, Vec3& look);
+void CameraOverrideAttachWalkerPose(WalkerPoseFn fn);
+
+// Fallback pose, used only when no provider has been attached.
 void CameraOverrideRemember(const Vec3& eye, const Vec3& look);
 
 // Applies the override to the attached camera and returns true when one is set.
@@ -22,11 +27,14 @@ void CameraOverrideRemember(const Vec3& eye, const Vec3& look);
 // Call it once per frame, AFTER the character camera has been updated for the
 // frame and BEFORE the sky and the geometry are drawn. During play the override
 // takes the camera over from the character camera, and the change is visible on
-// the frame it is applied to. With no override set the camera is left exactly
-// as it was.
+// the frame it is applied to.
+//
+// While this returns true the renderer must not copy the walker's pose onto the
+// camera: the override owns the view, and the walker keeps its own state
+// underneath, updating normally, unseen.
 bool CameraOverrideApply();
 
-// Puts the attached camera back on the remembered character pose, at once.
+// Puts the attached camera back on the walker's pose, asked for at this moment.
 // Called when the override is cleared, so control returns on that call rather
 // than on the next frame.
 void CameraOverrideRestore();
@@ -48,8 +56,9 @@ void NawahSetCameraPosition(double x, double y, double z);
 // Look-at target in world units.
 void NawahSetCameraTarget(double x, double y, double z);
 
-// Hand the camera back to the walker. The camera snaps to the character pose on
-// this call; it does not wait for the next frame.
+// Hand the camera back to the walker. The camera snaps to the walker's pose as
+// it is at this instant; it does not wait for the next frame and does not use a
+// pose captured earlier.
 void NawahClearCameraOverride(void);
 
 // 1 while an override is set, 0 otherwise.
