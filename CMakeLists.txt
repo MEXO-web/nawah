@@ -37,6 +37,7 @@ endif()
 # same everywhere; only the platform file changes.
 set(NAWAH_CORE
     engine/main.cpp
+    engine/api/NawahCamera.cpp
     engine/place/Placer.cpp
     engine/place/PieceCatalogue.cpp
     engine/place/SelectionLabel.cpp
