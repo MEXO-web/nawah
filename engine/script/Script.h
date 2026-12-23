@@ -57,6 +57,9 @@ public:
         bool (*personRoute)(int index, const double* points, int count, double speed) = nullptr;
         bool (*personPause)(int index, double seconds) = nullptr;
         int (*personCount)() = nullptr;
+        // A car: the same route walker with no skeleton, so it is drawn moving
+        // and its wheels do not turn. Traffic, not animation.
+        int (*vehicleSpawn)(const char* path, double x, double z) = nullptr;
         int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 

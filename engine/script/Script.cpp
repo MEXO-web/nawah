@@ -230,6 +230,17 @@ int l_people_pause(lua_State* L) {
     return 1;
 }
 
+// people.car(path, x, z) -> index. A vehicle drives a route and is drawn
+// moving; it has no skeleton and no clips.
+int l_people_car(lua_State* L) {
+    const char* path = luaL_checkstring(L, 1);
+    const double x = luaL_optnumber(L, 2, 0.0);
+    const double z = luaL_optnumber(L, 3, 0.0);
+    if (g_context == nullptr || g_context->vehicleSpawn == nullptr) { lua_pushinteger(L, -1); return 1; }
+    lua_pushinteger(L, g_context->vehicleSpawn(path, x, z));
+    return 1;
+}
+
 int l_people_count(lua_State* L) {
     lua_pushinteger(L, (g_context != nullptr && g_context->personCount != nullptr) ? g_context->personCount() : 0);
     return 1;
@@ -422,6 +433,7 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "route", l_people_route);
     RegisterTableFunction(L, "people", "pause", l_people_pause);
     RegisterTableFunction(L, "people", "count", l_people_count);
+    RegisterTableFunction(L, "people", "car", l_people_car);
 
     lua_newtable(L); lua_setglobal(L, "collide");
     RegisterTableFunction(L, "collide", "box", l_collide_box);
