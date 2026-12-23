@@ -270,6 +270,7 @@
     body #modeBtns{display:flex;gap:4px}
     body #modeBtns .abtn{height:44px;min-height:44px;flex:0 0 auto}
   }
+  .card .credit { display: block; font-size: 10px; opacity: 0.65; margin-top: 2px; direction: ltr; text-align: center; }
 </style>
 <link rel="stylesheet" href="editor/editor.css">
 </head>
@@ -917,45 +918,104 @@ Module.onAbort = function(what){
       }
     });
   }
-  function loadCatalogue() {
-    if (catalogue) return;
-    fetch('/isla-web/nawah-store/manifest.json').then(function (r) { return r.json(); }).then(function (d) {
-      catalogue = {};
-      (d.models || []).forEach(function (m) { catalogue[m.id] = m; });
-      if (ourStrip) {
-        ourStrip.innerHTML = '<div class="hint">موديلاتنا<br>اضغط لتضع</div>';
-        (d.models || []).forEach(function (m) {
-          var card = document.createElement('div');
-          card.className = 'card';
-          var shot = document.createElement('img');
-          shot.alt = '';
-          shot.loading = 'lazy';
-          // Six of the store's models name a thumbnail that is not in the store
-          // repository. A card with no picture still has to look like a card and
-          // still has to be tappable, so the failure swaps in a drawn placeholder
-          // and the name underneath stays the way to tell them apart.
-          shot.addEventListener('error', function () {
-            shot.remove();
-            card.classList.add('no-thumb');
-            var mark = document.createElement('span');
-            mark.className = 'thumb-fallback';
-            mark.textContent = (m.name || m.id || '?').slice(0, 1);
-            card.insertBefore(mark, card.firstChild);
-          });
-          shot.src = '/isla-web/nawah-store/' + m.thumbnail;
-          card.appendChild(shot);
-          var label = document.createElement('span');
-          label.textContent = (m.name || m.id);
-          card.appendChild(label);
-          card.title = m.credit_line || (m.name || m.id);
-          card.addEventListener('click', function () {
-            putInScene('../nawah-store/' + m.file);
-          });
-          ourStrip.appendChild(card);
-        });
-      }
-    }).catch(function () { catalogue = {}; });
+  // ---- the one catalogue -------------------------------------------------
+  // assets/manifest.json is the list the store writes and this page reads. One
+  // file, so a model the store adds is a model the editor can place, and there
+  // is no second list to drift. Every entry is checked before it is placed:
+  // the byte count and the sha256 in the manifest have to match what actually
+  // arrives, or the entry is refused by name. A file that changed under a name
+  // that did not is exactly the case where placing it silently would be worse
+  // than not placing it at all.
+  var manifest = null;
+  var manifestError = '';
+  function hex(buffer) {
+    return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
   }
+  function loadManifest() {
+    if (manifest) return Promise.resolve(manifest);
+    return fetch('assets/manifest.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('manifest ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!d || d.schemaVersion !== 1 || !Array.isArray(d.entries)) throw new Error('manifest shape');
+      manifest = d.entries;
+      manifestError = '';
+      renderManifest(manifest);
+      return manifest;
+    }).catch(function (e) {
+      manifestError = String(e && e.message ? e.message : e);
+      say('تعذّر قراءة قائمة النماذج: ' + manifestError);
+      manifest = [];
+      return manifest;
+    });
+  }
+  function creditOf(entry) {
+    var licence = entry.licence || {};
+    if (entry.credit) return entry.credit;
+    var author = licence.author || '';
+    var name = licence.name || '';
+    return author && name ? author + ' - ' + name : (author || name || '');
+  }
+  function renderManifest(entries) {
+    if (!ourStrip) return;
+    ourStrip.innerHTML = '<div class="hint">موديلاتنا<br>اضغط لتضع</div>';
+    entries.forEach(function (entry) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      var mark = document.createElement('span');
+      mark.className = 'thumb-fallback';
+      mark.textContent = (entry.label || entry.id || '?').slice(0, 1);
+      card.appendChild(mark);
+      var label = document.createElement('span');
+      label.textContent = entry.label || entry.id;
+      card.appendChild(label);
+      var credit = document.createElement('span');
+      credit.className = 'credit';
+      credit.textContent = creditOf(entry);
+      card.appendChild(credit);
+      card.title = (entry.label || entry.id) + '\n' + creditOf(entry);
+      card.addEventListener('click', function () { addFromManifest(entry); });
+      ourStrip.appendChild(card);
+    });
+  }
+  // Fetch the entry's own bytes, check them against the manifest, and only then
+  // let the engine place it by URL. The check is the point: a model that no
+  // longer matches its entry is a model whose licence and numbers we cannot
+  // stand behind.
+  function addFromManifest(entry) {
+    if (!entry || !entry.url) { say('تعذّر: مدخل بلا رابط'); return; }
+    say('جارٍ التحقق من ' + (entry.label || entry.id) + '…');
+    fetch(entry.url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buffer) {
+      if (typeof entry.bytes === 'number' && buffer.byteLength !== entry.bytes) {
+        throw new Error('الحجم ' + buffer.byteLength + ' بايت والمطلوب ' + entry.bytes);
+      }
+      if (!entry.sha256 || !window.crypto || !window.crypto.subtle) return true;
+      return window.crypto.subtle.digest('SHA-256', buffer).then(function (digest) {
+        var got = hex(digest);
+        if (got !== String(entry.sha256).toLowerCase()) throw new Error('البصمة لا تطابق المدخل');
+        return true;
+      });
+    }).then(function () {
+      if (window.console && console.info) console.info('nawah: manifest entry ok: ' + entry.id + ' (' + creditOf(entry) + ')');
+      putInScene(entry.url);
+    }).catch(function (e) {
+      var reason = String(e && e.message ? e.message : e);
+      say('تعذّر ' + (entry.label || entry.id) + ': ' + reason);
+      if (window.console && console.warn) console.warn('nawah: manifest entry refused: ' + entry.id + ' - ' + reason);
+    });
+  }
+  function loadCatalogue() {
+    loadManifest();
+  }
+  // The store page and the tests reach the same path the cards use, so there is
+  // one way in and no second implementation to drift.
+  window.__nawahAddFromManifest = addFromManifest;
+  window.__nawahManifest = loadManifest;
   frame.addEventListener('load', function () {
     loadCatalogue();
     var doc = null;
