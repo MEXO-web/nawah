@@ -1610,7 +1610,14 @@ int RunEngine(nawah::Platform& platform) {
             // A running simulation is never "unchanged": the loop draws every
             // frame while play is on, because the next frame is the point.
             if (same && !g_playing) {
+#if defined(__EMSCRIPTEN__)
+                // Yield to the browser, or the page stops answering while the
+                // frame is skipped. A native build has no page to yield to, and
+                // this call was the one thing that stopped the native target
+                // compiling at all - which is why it is guarded here and not
+                // only in the two places above.
                 emscripten_sleep(16);
+#endif
                 continue;
             }
             g_lastFrameKey = key;
