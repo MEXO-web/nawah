@@ -128,6 +128,9 @@ std::string g_placeError;
 // The street the person is building: its name, and why a save or an open failed.
 std::string g_streetName = "شارع 1";
 std::string g_streetError;
+// Defined below, beside the frame loop; declared here because the frame and play
+// start both call it.
+void KeepQueuedEdits();
 int g_placeResult = 0;
 int g_requestSerial = 0;      // bumped when a request is applied
 int g_appliedSerial = 0;
@@ -283,6 +286,45 @@ void RebuildNodeMatrix(SceneNode& node) {
     node.model->SetPlacement(node.matrix);
     // Occlusion is baked against the geometry's position, so a move invalidates it.
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+}
+
+// A queued edit is a promise the page made to the person, and it has to be kept
+// before anything that depends on it. It used to be kept only inside the frame
+// that drew it, and the page draws only when something asks it to, so an edit
+// made while the page was idle could land after play had already started: the
+// simulation then began from a scene the person did not set. Both the frame and
+// play start call this now.
+void KeepQueuedEdits() {
+    if (!g_transformQueue.empty()) {
+        for (const TransformRequest& move : g_transformQueue) {
+            if (move.index < 0 || static_cast<size_t>(move.index) >= g_nodes.size()) continue;
+            SceneNode& node = g_nodes[static_cast<size_t>(move.index)];
+            node.placement.position.x = static_cast<float>(move.x);
+            node.placement.position.y = static_cast<float>(move.y);
+            node.placement.position.z = static_cast<float>(move.z);
+            node.placement.rotationYDegrees = static_cast<float>(move.turn);
+            node.placement.scale = static_cast<float>(move.scale > 0.0 ? move.scale : node.placement.scale);
+            RebuildNodeMatrix(node);
+        }
+        g_transformQueue.clear();
+        g_placeResult = 1;
+        g_appliedSerial = g_requestSerial;
+    }
+    // The inspector's own write, which travels in the single request slot.
+    if (g_haveRequest && g_request.action == 7 && g_request.a >= 0.0 &&
+        static_cast<size_t>(g_request.a) < g_nodes.size()) {
+        SceneNode& node = g_nodes[static_cast<size_t>(g_request.a)];
+        node.placement.position.x = static_cast<float>(g_request.b);
+        node.placement.position.y = static_cast<float>(g_request.f);
+        node.placement.position.z = static_cast<float>(g_request.c);
+        node.placement.rotationYDegrees = static_cast<float>(g_request.d);
+        node.placement.scale = static_cast<float>(g_request.e > 0.0 ? g_request.e : node.placement.scale);
+        RebuildNodeMatrix(node);
+        g_haveRequest = false;
+        g_request = PlacementRequest();
+        g_placeResult = 1;
+        g_appliedSerial = g_requestSerial;
+    }
 }
 
 bool LoadExternalFile(void* user, const char* path, std::vector<unsigned char>* out);
@@ -1386,6 +1428,14 @@ int RunEngine(nawah::Platform& platform) {
         if (g_paused && !g_stepOnce) {
             // Paused: keep yielding to the browser so the page stays responsive,
             // but do not touch the GPU. The last frame stays on screen.
+            //
+            // A queued edit is still a promise the page made to the person, and
+            // the editor keeps the engine paused whenever it is idle, so this is
+            // where an inspector write actually lands. Skipping it here is what
+            // let an edit sit in the queue until something else woke the engine -
+            // play, for instance, which then started from a scene the person had
+            // already changed.
+            KeepQueuedEdits();
             emscripten_sleep(16);
             previous = NowSeconds(platform);
             continue;
@@ -1419,6 +1469,8 @@ int RunEngine(nawah::Platform& platform) {
         scene.GetCamera().SetAspect(height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f);
 
         if (script.Active()) script.Update(dt);
+
+        KeepQueuedEdits();
 
 #if NAWAH_PHYSICS
         if (g_physicsOn) {
@@ -2859,6 +2911,7 @@ EMSCRIPTEN_KEEPALIVE const char* NawahMemoryReport() {
     return report.c_str();
 }
 
+
 EMSCRIPTEN_KEEPALIVE long NawahTextureBytes() { return nawah::TextureCache::Bytes(); }
 EMSCRIPTEN_KEEPALIVE int NawahShadowBytes() { return nawah::g_quality.shadowSize * nawah::g_quality.shadowSize * 4; }
 EMSCRIPTEN_KEEPALIVE int NawahQualityTier() { return nawah::g_quality.tierNumber; }
@@ -2871,8 +2924,12 @@ EMSCRIPTEN_KEEPALIVE void NawahRequestFrame() { ++g_frameRequests; }
 // paying for a full scene behind a locked screen.
 EMSCRIPTEN_KEEPALIVE void NawahSetHidden(int hidden) { g_hidden = hidden != 0; }
 
+
 EMSCRIPTEN_KEEPALIVE int NawahPlayStart() {
     if (g_playing) return 1;
+    // Whatever the page has queued is part of the scene the person set: keep it
+    // before the snapshot, before the stand-up below, and before the first step.
+    KeepQueuedEdits();
     g_playSnapshot.clear();
     g_playSnapshot.reserve(g_nodes.size());
     for (const SceneNode& node : g_nodes) {
