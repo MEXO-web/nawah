@@ -390,8 +390,14 @@ export class EditorApp {
 
   // ---- pieces and mutation ------------------------------------------------
 
+  // Everything a piece is, read from the engine - which is the only place any of
+  // it is kept. Undo, redo, the project save and the street file all go through
+  // this, so a property added to the piece is added here once.
   snapshot() {
-    return this.pieces().map((p) => ({ path: p.path, x: p.x, y: p.y || 0, z: p.z, turn: p.turn, scale: p.scale, mode: p.mode }));
+    return this.pieces().map((p) => ({
+      path: p.path, x: p.x, y: p.y || 0, z: p.z, turn: p.turn, scale: p.scale, mode: p.mode,
+      active: p.active !== false, visible: p.visible !== false, colour: p.colour || '', layer: p.layer || 0,
+    }));
   }
 
   pushHistory() {
@@ -871,6 +877,15 @@ export class EditorApp {
   async restore(snapshot) {
     this.bridge.clearPieces();
     await this.placeAll(snapshot);
+    // Put the state back on the pieces that were just placed: the placement
+    // carries the transform, the state is a second call on the same piece.
+    for (let i = 0; i < (snapshot || []).length && i < this.pieceCount(); i += 1) {
+      const want = snapshot[i];
+      if (want.active === false) await this.setPieceActive(i, false);
+      if (want.visible === false) await this.setPieceVisible(i, false);
+      if (want.colour) await this.setPieceColour(i, want.colour);
+      if (want.layer) await this.setPieceLayer(i, want.layer);
+    }
     this.selectionIndex = -1;
     this.selectionSet.clear();
     this.markDirty();
