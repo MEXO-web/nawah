@@ -860,9 +860,12 @@ Module.onAbort = function(what){
   // The shop page is published at nawah-shop; the models it offers are fetched
   // from nawah-store. They are two different paths and the frame wants the page.
   var url = '/isla-web/nawah-shop/';
-  if (!btn || !overlay || !frame) return;
+  // The manifest reader has to work whether or not the store overlay is on this
+  // page: the catalogue is the editor's, and the store is only one way into it.
+  var hasStore = !!(btn && overlay && frame);
   function say(text) { if (note) note.textContent = text || ''; }
   function openStore() {
+    if (!hasStore) return;
     if (frame.getAttribute('src') === 'about:blank') frame.setAttribute('src', url);
     say('');
     overlay.classList.remove('hidden');
@@ -870,8 +873,10 @@ Module.onAbort = function(what){
   }
   // Two ways in: the hub's button row, and the STORE button the scene carries
   // while a project is open. The second one is the one a person presses.
-  btn.addEventListener('click', openStore);
-  if (hudBtn) hudBtn.addEventListener('click', openStore);
+  if (hasStore) {
+    btn.addEventListener('click', openStore);
+    if (hudBtn) hudBtn.addEventListener('click', openStore);
+  }
 
   // A model picked in the store goes into the scene. The catalogue is ours, so
   // the file is on this site and the engine can read it by path; the store page
@@ -1016,7 +1021,7 @@ Module.onAbort = function(what){
   // one way in and no second implementation to drift.
   window.__nawahAddFromManifest = addFromManifest;
   window.__nawahManifest = loadManifest;
-  frame.addEventListener('load', function () {
+  if (hasStore) frame.addEventListener('load', function () {
     loadCatalogue();
     var doc = null;
     try { doc = frame.contentDocument; } catch (e) { return; }
@@ -1030,10 +1035,12 @@ Module.onAbort = function(what){
       putInScene('../nawah-store/' + entry.file);
     }, true);
   });
-  close.addEventListener('click', function () { overlay.classList.add('hidden'); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') overlay.classList.add('hidden');
-  });
+  if (hasStore) {
+    close.addEventListener('click', function () { overlay.classList.add('hidden'); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') overlay.classList.add('hidden');
+    });
+  }
 })();
 </script>
 <script>
