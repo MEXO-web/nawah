@@ -171,6 +171,9 @@ int PhysicsWorld::AddStaticBox(const Vec3& low, const Vec3& high) {
         return -1;
     }
 
+    std::fprintf(stderr, "physics: dynamic box centre %.2f %.2f %.2f half %.2f %.2f %.2f\n",
+                 static_cast<double>(centre.GetX()), static_cast<double>(centre.GetY()), static_cast<double>(centre.GetZ()),
+                 static_cast<double>(half.GetX()), static_cast<double>(half.GetY()), static_cast<double>(half.GetZ()));
     BodyCreationSettings settings(result.Get(), RVec3(centre), Quat::sIdentity(),
                                   EMotionType::Static, kNonMoving);
     settings.mFriction = 0.7f;

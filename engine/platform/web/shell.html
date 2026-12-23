@@ -1652,8 +1652,22 @@ window.nawahQuality = function () {
   return { tier, shadow, textures, ratio, memory, cores, gpu };
 };
 
+// The boot overlay says "loading the engine / compiling shaders". It belongs to
+// the moment the engine is actually starting, and the page no longer starts it by
+// itself, so on a plain load it spun forever over a launcher that was ready: a
+// person reads that as a hang, and he did.
+function showBootOverlay() {
+  const boot = document.getElementById('boot');
+  if (boot) boot.classList.remove('done');
+}
+(function hideBootOverlayUntilAsked() {
+  const boot = document.getElementById('boot');
+  if (boot) boot.classList.add('done');
+})();
+
 window.nawahStartEngine = function () {
   if (window.__nawahEnginePromise) return window.__nawahEnginePromise;
+  showBootOverlay();
   window.__nawahEnginePromise = (async function () {
     const quality = window.nawahQuality();
     console.log('nawah: device memory ' + (quality.memory || 'unknown') + ' GB, ' + (quality.cores || 'unknown') +

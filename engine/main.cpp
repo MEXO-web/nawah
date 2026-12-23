@@ -2811,6 +2811,21 @@ EMSCRIPTEN_KEEPALIVE int NawahPlayStart() {
     g_playing = true;
     g_paused = false;
     if (!g_physicsOn) NawahSetPhysics(1);
+    // A physical piece standing in the ground cannot be simulated honestly: its
+    // box starts inside the ground box, and the solver resolves a deep overlap by
+    // throwing it out - which sent a road piece to -3 m. Standing every physical
+    // piece on the ground once, as play begins, is the one moment where the edit
+    // state and the simulation state have to agree. The snapshot was taken above,
+    // so stop still puts the piece back where the person put it.
+    for (SceneNode& node : g_nodes) {
+        if (node.placement.mode != "physical" || node.model == nullptr) continue;
+        nawah::Vec3 low, high;
+        if (!NodeWorldBox(node, &low, &high)) continue;
+        if (low.y < -0.001f) {
+            node.placement.position.y -= low.y;
+            RebuildNodeMatrix(node);
+        }
+    }
     return 1;
 }
 
