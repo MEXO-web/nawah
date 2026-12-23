@@ -251,8 +251,11 @@ vec3 IrradianceSH(vec3 n) {
 }
 
 void main() {
-    // A merged draw has no material of its own: the colour came with the vertex.
-    vec4 base = uHasVertexColor ? vec4(uBaseColor.rgb * vVertexColor, uBaseColor.a) : uBaseColor;
+    // A merged draw carries each material's own colour on the vertex, so the
+    // vertex colour is the base colour; multiplying by uBaseColor as well would
+    // square it. Everything else - roughness, metallic, unlit - comes from the
+    // one material the group shares.
+    vec4 base = uHasVertexColor ? vec4(vVertexColor, 1.0) : uBaseColor;
     vec2 detailUv = vUv;
     if (uDetailOn == 1) {
         // Two samples of the same map at different scales, the second rotated,

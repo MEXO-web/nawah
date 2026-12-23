@@ -548,29 +548,45 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
     // a draw call that changes one uniform. Baking the material's colour onto its
     // vertices puts all of them in one draw, with the same pixels.
     std::vector<int> primitiveMaterial(source.Primitives().size(), -1);
-    std::vector<bool> primitiveUnlit(source.Primitives().size(), false);
     for (size_t i = 0; i < source.Primitives().size(); ++i) {
         primitiveMaterial[i] = source.Primitives()[i].material;
     }
+#if !defined(NAWAH_NO_MERGE)
     {
-        // Two merged draws, not one: a lit surface and an unlit one shade
-        // differently, so they cannot share a draw even though both carry their
-        // colour on the vertex.
-        for (int unlitPass = 0; unlitPass < 2; ++unlitPass) {
-            const bool wantUnlit = unlitPass == 1;
+        // Colour-only materials are merged only with materials that shade the
+        // same way. Two of them that differ in roughness or metallic are two
+        // looks, and folding them into one draw would change the picture.
+        struct MergeKey {
+            bool unlit;
+            float metallic;
+            float roughness;
+            float specular;
+            bool operator<(const MergeKey& other) const {
+                if (unlit != other.unlit) return unlit < other.unlit;
+                if (metallic != other.metallic) return metallic < other.metallic;
+                if (roughness != other.roughness) return roughness < other.roughness;
+                return specular < other.specular;
+            }
+        };
+        std::map<MergeKey, std::vector<int>> groups;
+        for (size_t i = 0; i < source.Primitives().size(); ++i) {
+            const Primitive& primitive = source.Primitives()[i];
+            if (primitive.vertexSet < 0) continue;
+            if (primitive.material < 0 || static_cast<size_t>(primitive.material) >= source.Materials().size()) continue;
+            const Material& material = source.Materials()[static_cast<size_t>(primitive.material)];
+            if (material.alphaMode != 0) continue;         // blended and masked keep their draw
+            if (material.baseColorTexture >= 0) continue;  // a map cannot be a vertex colour
+            groups[{material.unlit, material.metallicFactor, material.roughnessFactor, material.specularScale}]
+                .push_back(static_cast<int>(i));
+        }
+
+        for (const auto& group : groups) {
+            if (group.second.size() < 2) continue;
             std::vector<float> positions, normals, uvs, colors;
             std::vector<unsigned int> indices;
-            std::vector<int> merged;
-            for (size_t i = 0; i < source.Primitives().size(); ++i) {
-                const Primitive& primitive = source.Primitives()[i];
-                if (primitive.vertexSet < 0) continue;
-                if (primitive.material < 0 || static_cast<size_t>(primitive.material) >= source.Materials().size()) continue;
+            for (int primitiveIndex : group.second) {
+                const Primitive& primitive = source.Primitives()[static_cast<size_t>(primitiveIndex)];
                 const Material& material = source.Materials()[static_cast<size_t>(primitive.material)];
-                // A blended surface is drawn in its own order, and a textured one
-                // needs its map: those keep their own draw.
-                if (material.alphaMode == 2) continue;
-                if (material.baseColorTexture >= 0) continue;
-                if (material.unlit != wantUnlit) continue;
                 const VertexSet& set = source.VertexSets()[static_cast<size_t>(primitive.vertexSet)];
                 if (set.position.data == nullptr || set.position.count <= 0) continue;
 
@@ -612,9 +628,8 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
                         indices.push_back(base + static_cast<unsigned int>(vertex));
                     }
                 }
-                merged.push_back(static_cast<int>(i));
             }
-            if (merged.size() < 2 || indices.empty()) continue;
+            if (indices.empty()) continue;
             VertexBuffer buffer;
             std::string bufferError;
             if (!buffer.UploadColored(positions.data(), normals.data(), uvs.data(), colors.data(),
@@ -630,16 +645,17 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             vertexBuffers_.push_back(std::move(buffer));
             meshes_.push_back(std::move(mesh));
             const int meshIndex = static_cast<int>(meshes_.size()) - 1;
-            for (int primitiveIndex : merged) {
+            // The group shares one material state, so one of its materials speaks
+            // for all of them; the colour comes from the vertices.
+            const int representative = source.Primitives()[static_cast<size_t>(group.second.front())].material;
+            for (int primitiveIndex : group.second) {
                 primitiveMesh[static_cast<size_t>(primitiveIndex)] = meshIndex;
-                primitiveMaterial[static_cast<size_t>(primitiveIndex)] = -1;
-                primitiveUnlit[static_cast<size_t>(primitiveIndex)] = wantUnlit;
+                primitiveMaterial[static_cast<size_t>(primitiveIndex)] = representative;
             }
-            std::fprintf(stderr, "nawah: merged %zu %s colour-only primitive(s) into 1 draw\n",
-                         merged.size(), wantUnlit ? "unlit" : "lit");
+            std::fprintf(stderr, "nawah: merged %zu colour-only primitive(s) into 1 draw\n", group.second.size());
         }
     }
-
+#endif
     materials_ = source.Materials();
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
@@ -653,7 +669,6 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             DrawCall call;
             call.mesh = primitiveMesh[static_cast<size_t>(primitiveIndex)];
             call.material = primitiveMaterial[static_cast<size_t>(primitiveIndex)];
-            call.unlit = primitiveUnlit[static_cast<size_t>(primitiveIndex)];
             call.world = instance.world;
             if (!drawn.insert({call.mesh, call.material}).second) continue;
             drawCalls_.push_back(call);
