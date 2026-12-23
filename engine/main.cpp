@@ -1586,7 +1586,9 @@ int RunEngine(nawah::Platform& platform) {
             // A running simulation is never "unchanged": the loop draws every
             // frame while play is on, because the next frame is the point.
             if (same && !g_playing) {
+#if defined(__EMSCRIPTEN__)
                 emscripten_sleep(16);
+#endif
                 continue;
             }
             g_lastFrameKey = key;
