@@ -2465,7 +2465,10 @@ EMSCRIPTEN_KEEPALIVE double NawahPieceY(int index) {
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
-    if (index < 0 || index >= NawahPieceCount()) return 0;
+    if (index < 0 || index >= NawahPieceCount()) {
+        g_nodeError = "missing";
+        return 0;
+    }
     const int real = g_sceneNodeCount + index;
     g_request.action = 7;
     g_request.a = static_cast<double>(real);
@@ -2511,15 +2514,41 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
 // soon as two instances of the same model are on the ground - and a piece added
 // from the shop is placed by path, never by name. A piece is addressed by its
 // index everywhere else, so it is addressed by its index here too.
+// Why the last refused call was refused, as a short code the interface turns
+// into a sentence. A 0 on its own only says "no", which the editor used to read
+// as "the piece is gone" even when the real reason was that the scene was
+// playing - a message that tells someone their work vanished when it did not.
+EMSCRIPTEN_KEEPALIVE const char* NawahNodeError(void) {
+    return g_nodeError.c_str();
+}
+
+// Every piece setter refuses for the same few reasons. One place decides, and
+// says which reason it was.
+static bool RefusedPieceEdit(int index, int* real) {
+    if (g_playing) {
+        g_nodeError = "playing";
+        return true;
+    }
+    if (index < 0 || index >= NawahPieceCount()) {
+        g_nodeError = "missing";
+        return true;
+    }
+    const int at = g_sceneNodeCount + index;
+    if (at < 0 || at >= static_cast<int>(g_nodes.size())) {
+        g_nodeError = "missing";
+        return true;
+    }
+    *real = at;
+    return false;
+}
+
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
-    if (g_playing) return 0;
-    if (index < 0 || index >= NawahPieceCount()) return 0;
-    const int real = g_sceneNodeCount + index;
-    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    int real = 0;
+    if (RefusedPieceEdit(index, &real)) return 0;
     const std::string wanted = (mode != nullptr) ? std::string(mode) : std::string();
     if (!IsModeWord(wanted)) {
         std::fprintf(stderr, "engine: setPieceMode: '%s' is not solid, ghost or physical\n", wanted.c_str());
-        g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
+        g_nodeError = "bad-mode";
         return 0;
     }
     EnsurePhysicsForMode(wanted);
@@ -2540,10 +2569,8 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceActive(int index) {
     return (node != nullptr && node->placement.active) ? 1 : 0;
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
-    if (g_playing) return 0;
-    if (index < 0 || index >= NawahPieceCount()) return 0;
-    const int real = g_sceneNodeCount + index;
-    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    int real = 0;
+    if (RefusedPieceEdit(index, &real)) return 0;
     SceneNode& node = g_nodes[static_cast<size_t>(real)];
     node.placement.active = (on != 0);
     if (!node.placement.active || !node.placement.visible) g_anyInactive = true;
@@ -2553,12 +2580,11 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
     }
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
-    // Reconciling the collision world here looked right and was not: measured on
-    // the live build, deactivating a piece left its body in place (6 -> 6) and
-    // reactivating it added a second one (6 -> 7). Until the reconcile is shown
-    // to remove as reliably as it adds, the toggle does not touch the physics
-    // world, and a switched-off piece still collides. That is a known fault, not
-    // a silent one.
+    // The collision world follows these flags once per frame from
+    // SyncPhysicsComponents in the loop, so a toggle needs no call of its own: a
+    // switched-off piece loses its body on the next frame and gets it back when
+    // it is switched on again. (It used to look like it leaked one; the leak was
+    // a freed slot never being reused, fixed in PhysicsWorld::StoreBody.)
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
     g_nodeError.clear();
     return 1;
@@ -2572,10 +2598,8 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceVisible(int index) {
     return (node != nullptr && node->placement.visible) ? 1 : 0;
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
-    if (g_playing) return 0;
-    if (index < 0 || index >= NawahPieceCount()) return 0;
-    const int real = g_sceneNodeCount + index;
-    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    int real = 0;
+    if (RefusedPieceEdit(index, &real)) return 0;
     SceneNode& node = g_nodes[static_cast<size_t>(real)];
     node.placement.visible = (on != 0);
     g_anyInactive = false;
@@ -2604,14 +2628,12 @@ EMSCRIPTEN_KEEPALIVE const char* NawahPieceColour(int index) {
     return node != nullptr ? node->placement.colour.c_str() : "";
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceColour(int index, const char* colour) {
-    if (g_playing) return 0;
-    if (index < 0 || index >= NawahPieceCount()) return 0;
-    const int real = g_sceneNodeCount + index;
-    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    int real = 0;
+    if (RefusedPieceEdit(index, &real)) return 0;
     const std::string wanted = (colour != nullptr) ? std::string(colour) : std::string();
     if (!IsColourWord(wanted)) {
         std::fprintf(stderr, "engine: setPieceColour: '%s' is not #rrggbb\n", wanted.c_str());
-        g_nodeError = "'" + wanted + "' is not #rrggbb";
+        g_nodeError = "bad-colour";
         return 0;
     }
     g_nodes[static_cast<size_t>(real)].placement.colour = wanted;
@@ -2627,14 +2649,12 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceLayer(int index) {
     return node != nullptr ? node->placement.layer : 0;
 }
 EMSCRIPTEN_KEEPALIVE int NawahSetPieceLayer(int index, int layer) {
-    if (g_playing) return 0;
-    if (index < 0 || index >= NawahPieceCount()) return 0;
+    int real = 0;
+    if (RefusedPieceEdit(index, &real)) return 0;
     if (layer < 0 || layer > 31) {
-        g_nodeError = "the layer is a number from 0 to 31";
+        g_nodeError = "bad-layer";
         return 0;
     }
-    const int real = g_sceneNodeCount + index;
-    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
     g_nodes[static_cast<size_t>(real)].placement.layer = layer;
     g_nodeError.clear();
     return 1;
