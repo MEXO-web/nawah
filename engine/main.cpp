@@ -853,6 +853,24 @@ bool g_paused = false;
 // Play runs the simulation and locks editing; stop puts everything back. Declared
 // up here because the edit entry points check it before they touch a node.
 bool g_playing = false;
+
+// ---- idle ------------------------------------------------------------------
+// The page must not pay for frames nobody asked for. A frame is drawn only when
+// what it would draw differs from what is already on screen: the camera, the
+// pieces, the applied request count. A phone left on the landing page, or an
+// editor with nothing moving, then costs a wake-up and a comparison per tick
+// instead of a shadow pass, an AO pass and a full PBR frame.
+double g_framesDrawn = 0.0;
+unsigned long long g_frameRequests = 0;
+bool g_hidden = false;
+struct FrameKey {
+    float x = 1.0e30f, y = 0.0f, z = 0.0f, yaw = 0.0f, pitch = 0.0f;
+    unsigned long long nodes = 0;
+    int applied = -1;
+    unsigned long long requests = 0;
+    bool valid = false;
+};
+FrameKey g_lastFrameKey;
 // One frame on request while paused: the Step button. Cleared by the frame that
 // uses it, so a step is one frame and the next one is held again.
 bool g_stepOnce = false;
@@ -1315,6 +1333,12 @@ int RunEngine(nawah::Platform& platform) {
 
     while (platform.PumpEvents()) {
 #if defined(__EMSCRIPTEN__)
+        if (g_hidden) {
+            // Nothing behind a locked screen: no draw, no physics, no uploads.
+            emscripten_sleep(250);
+            previous = NowSeconds(platform);
+            continue;
+        }
         if (g_paused && !g_stepOnce) {
             // Paused: keep yielding to the browser so the page stays responsive,
             // but do not touch the GPU. The last frame stays on screen.
@@ -1418,7 +1442,40 @@ int RunEngine(nawah::Platform& platform) {
                              static_cast<int>(g_nodes.size()));
             }
         }
+        // What would be drawn now, compared with what was drawn last. Nothing
+        // moved and nothing was asked for: the frame is skipped and the GPU is
+        // left alone. This is the difference between a page that heats a phone
+        // and a page that sits there.
+        {
+            FrameKey key;
+            const nawah::Vec3 eye = scene.GetCamera().Position();
+            key.x = eye.x;
+            key.y = eye.y;
+            key.z = eye.z;
+            key.yaw = scene.GetCamera().Yaw();
+            key.pitch = scene.GetCamera().Pitch();
+            key.applied = g_appliedSerial;
+            key.requests = g_frameRequests;
+            for (const SceneNode& node : g_nodes) {
+                key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.position.x * 1000.0f);
+                key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.position.y * 1000.0f);
+                key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.position.z * 1000.0f);
+                key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.rotationYDegrees * 100.0f);
+                key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.scale * 1000.0f);
+            }
+            const bool same = g_lastFrameKey.valid && key.x == g_lastFrameKey.x && key.y == g_lastFrameKey.y &&
+                              key.z == g_lastFrameKey.z && key.yaw == g_lastFrameKey.yaw &&
+                              key.pitch == g_lastFrameKey.pitch && key.nodes == g_lastFrameKey.nodes &&
+                              key.applied == g_lastFrameKey.applied && key.requests == g_lastFrameKey.requests;
+            if (same) {
+                emscripten_sleep(16);
+                continue;
+            }
+            g_lastFrameKey = key;
+            g_lastFrameKey.valid = true;
+        }
         ++renderedFrames;
+        g_framesDrawn += 1.0;
 
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
@@ -2610,6 +2667,18 @@ int g_playSelection = -1;
 bool g_playPhysicsWasOn = false;
 
 EMSCRIPTEN_KEEPALIVE int NawahPlaying() { return g_playing ? 1 : 0; }
+
+// How many frames the engine has actually drawn, so a test can say what the idle
+// page costs instead of guessing from a picture.
+EMSCRIPTEN_KEEPALIVE double NawahFramesDrawn() { return g_framesDrawn; }
+
+// A page that changes something the engine draws without touching the camera or a
+// piece asks for one frame.
+EMSCRIPTEN_KEEPALIVE void NawahRequestFrame() { ++g_frameRequests; }
+
+// A hidden tab draws nothing and simulates nothing. A phone in a pocket was
+// paying for a full scene behind a locked screen.
+EMSCRIPTEN_KEEPALIVE void NawahSetHidden(int hidden) { g_hidden = hidden != 0; }
 
 EMSCRIPTEN_KEEPALIVE int NawahPlayStart() {
     if (g_playing) return 1;
