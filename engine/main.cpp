@@ -1,4 +1,3 @@
-#include "api/NawahCamera.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -23,6 +22,7 @@
 #include "scene/CameraPath.h"
 #include "render/Environment.h"
 #include "script/Script.h"
+#include "asset/Json.h"
 #include "place/Placer.h"
 #include "place/PieceCatalogue.h"
 #include "place/SelectionLabel.h"
@@ -824,6 +824,457 @@ void WalkerStep(float dt) {
 
 // The shadow volume is fitted to the placed bounds, so a piece that moves has to
 // move the bounds with it or it walks out of its own shadow.
+// ---- people on the pavement -------------------------------------------------
+//
+// A pedestrian is a placed model with a skeleton and a route. It walks from one
+// point to the next, turns to face the way it is going, and stands still for a
+// while at the points the scene marks as stops. Two people standing within a
+// couple of metres of each other turn to face each other and talk. That is the
+// whole behaviour: no steering, no pathfinding, no crowds. A scene that wants
+// more writes it in the script, because the engine's job here is to walk a body
+// and play a clip, and the script's job is to decide who goes where.
+int SpawnActor(const char* path, double x, double z, bool vehicle);
+
+struct Pedestrian {
+    nawah::Model* model = nullptr;
+    int node = -1;
+    std::vector<nawah::Vec3> route;
+    size_t target = 0;
+    float speed = 1.35f;      // metres per second, matched to the walk clip's stride
+    // How far this person's walk clip carries them in one cycle. A scanned walk
+    // and a hand-built one are not the same length, and the clip has to be played
+    // at speed / stride or the feet slide: measured, never guessed.
+    float stride = 1.13f;
+    // A scan is one person; a street of them is a crowd of clones unless the
+    // height and the cloth colour can be moved away from the original.
+    float scale = 1.0f;
+    // What the file itself needed (a scan in centimetres is 0.0094), kept apart
+    // from the person's own height so the two multiply instead of replacing.
+    float baseScale = 1.0f;
+    nawah::Vec3 tint = nawah::Vec3(1.0f, 1.0f, 1.0f);
+    float pauseSeconds = 0.0f;
+    float pauseLeft = 0.0f;
+    float yaw = 0.0f;
+    bool vehicle = false;
+    bool walking = false;
+    bool talking = false;
+    int clipWalk = -1;
+    int clipIdle = -1;
+    int clipTalk = -1;
+    int clipSmoke = -1;
+    // What this person is doing right now, and for how much longer. A city is not
+    // a loop of walking: somebody stops for a cigarette, somebody meets somebody
+    // and stands talking before walking on. All of it comes from a chance rolled
+    // at the moment it can happen, seeded per person, so the same street plays out
+    // the same way twice and a fault in the behaviour can be seen again.
+    int behaviour = 0;          // 0 walk, 1 stand, 2 smoke, 3 greet
+    float behaviourLeft = 0.0f;
+    int partner = -1;
+    float greetChance = 0.45f;
+    unsigned int seed = 1u;
+};
+std::vector<Pedestrian> g_pedestrians;
+// How close two people have to stand to be talking to each other.
+const float kTalkDistance = 2.2f;
+// How much ground one cycle of the walk clip covers: two steps of 0.85 m,
+// measured off the skeleton with tools/check-walk.py rather than guessed from the
+// leg length. Playing the clip at speed / this is what keeps the planted foot
+// planted - get it wrong, as this did at first, and the whole pavement skates.
+const float kWalkStrideMetres = 1.13f;
+
+int SpawnPerson(const char* path, double x, double z) {
+    return SpawnActor(path, x, z, false);
+}
+
+int SpawnVehicle(const char* path, double x, double z) {
+    return SpawnActor(path, x, z, true);
+}
+
+int SpawnActor(const char* path, double x, double z, bool vehicle) {
+    if (g_platform == nullptr || path == nullptr || *path == '\0') return -1;
+    std::string placeError;
+    if (!PlaceModel(path, nawah::Vec3(static_cast<float>(x), 0.0f, static_cast<float>(z)), 0.0f, &placeError)) {
+        g_nodeError = placeError;
+        return -1;
+    }
+    Pedestrian ped;
+    ped.vehicle = vehicle;
+    ped.node = static_cast<int>(g_nodes.size()) - 1;
+    ped.model = g_models.back();
+    // A scanned rig is authored in whatever unit the scanner worked in - one of
+    // them is 186 units tall because it is in centimetres - so the person is put
+    // at a human height rather than trusting the file's own scale.
+    {
+        const float height = ped.model->BoundsMax().y - ped.model->BoundsMin().y;
+        if (height > 2.6f || height < 0.9f) {
+            SceneNode& placed = g_nodes.back();
+            placed.placement.scale = 1.75f / height;
+            ped.baseScale = placed.placement.scale;
+            RebuildNodeMatrix(placed);
+            std::fprintf(stderr, "nawah: '%s' measures %.2f in its own units; scaled to a 1.75 m person\n",
+                         path, static_cast<double>(height));
+        }
+    }
+    ped.clipWalk = ped.model->FindClip("walk");
+    // A scanned rig names its clip whatever the tool that exported it called it,
+    // and a walking scan is usually the only clip it has: take it by position
+    // when the name does not match, and say which clip the person is walking on.
+    if (ped.clipWalk < 0 && ped.model->ClipCount() > 0) {
+        ped.clipWalk = 0;
+        std::fprintf(stderr, "nawah: %s has no 'walk' clip; walking on clip 0 ('%s')\n",
+                     path, ped.model->ClipName(0));
+    }
+    ped.clipIdle = ped.model->FindClip("idle");
+    ped.clipTalk = ped.model->FindClip("talk");
+    ped.clipSmoke = ped.model->FindClip("smoke");
+    // A seed from where they are standing, so two people on the same pavement do
+    // not roll the same numbers in step with each other.
+    ped.seed = static_cast<unsigned int>((static_cast<int>(x * 97.0) << 16) ^
+                                         static_cast<int>(z * 131.0)) ^ 0x9E3779B9u;
+    if (ped.seed == 0u) ped.seed = 1u;
+    if (ped.clipIdle < 0) ped.clipIdle = ped.clipWalk;
+    if (ped.clipTalk < 0) ped.clipTalk = ped.clipIdle;
+    if (ped.clipWalk >= 0) ped.model->PlayClip(ped.clipWalk, true);
+    g_pedestrians.push_back(ped);
+    std::fprintf(stderr, "nawah: %s %d is '%s' at %.2f %.2f, clips walk %d idle %d talk %d\n",
+                 vehicle ? "vehicle" : "person", static_cast<int>(g_pedestrians.size()) - 1,
+                 path, x, z, ped.clipWalk, ped.clipIdle, ped.clipTalk);
+    return static_cast<int>(g_pedestrians.size()) - 1;
+}
+
+bool SetPersonScale(int index, double metres) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (!(metres > 0.5 && metres < 1.6)) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    if (ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) return false;
+    ped.scale = static_cast<float>(metres);
+    SceneNode& node = g_nodes[static_cast<size_t>(ped.node)];
+    node.placement.scale = ped.baseScale * ped.scale;
+    RebuildNodeMatrix(node);
+    return true;
+}
+
+bool SetPersonTint(int index, double r, double g, double b) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    if (ped.model == nullptr) return false;
+    ped.tint = nawah::Vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b));
+    ped.model->SetLook(ped.tint, 1.0f);
+    return true;
+}
+
+bool SetPersonStride(int index, double metres) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (!(metres > 0.05)) return false;
+    g_pedestrians[static_cast<size_t>(index)].stride = static_cast<float>(metres);
+    return true;
+}
+
+bool SetPersonRoute(int index, const double* points, int count, double speed) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (points == nullptr || count < 4 || (count % 2) != 0) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    ped.route.clear();
+    for (int i = 0; i + 1 < count; i += 2) {
+        ped.route.push_back(nawah::Vec3(static_cast<float>(points[i]), 0.0f, static_cast<float>(points[i + 1])));
+    }
+    ped.target = 0;
+    // A route whose first point is where the person already stands counts as an
+    // arrival on the very first frame: they roll one of the corner stops and
+    // stand there with the walk clip running, which reads as walking in place.
+    if (ped.route.size() >= 2 && ped.node >= 0 && static_cast<size_t>(ped.node) < g_nodes.size()) {
+        nawah::Vec3 fromStart = ped.route[0] - g_nodes[static_cast<size_t>(ped.node)].placement.position;
+        fromStart.y = 0.0f;
+        if (nawah::Length(fromStart) < 0.5f) ped.target = 1;
+    }
+    ped.speed = speed > 0.05 ? static_cast<float>(speed) : 1.35f;
+    return true;
+}
+
+// Put somebody into a behaviour now, whatever they were doing: a script can stage
+// a moment - a man stopping for a cigarette on the corner - instead of waiting
+// for the roll to come up.
+bool SetPersonBehaviour(int index, const char* behaviour, double seconds) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    const std::string name = behaviour != nullptr ? behaviour : "";
+    if (name == "smoke" && ped.clipSmoke < 0) return false;
+    if (name == "smoke") ped.behaviour = 2;
+    else if (name == "talk") ped.behaviour = 3;
+    else if (name == "walk") ped.behaviour = 0;
+    else ped.behaviour = 1;
+    ped.behaviourLeft = seconds > 0.0 ? static_cast<float>(seconds) : 0.0f;
+    ped.partner = -1;
+    return true;
+}
+
+// Read a crowd file: where people stand, where they walk, and where the cars go.
+//
+// The city is built by another track, and the people cannot be written into this
+// engine's own scene file: the map hands over a list of points and routes and
+// this reads it.
+//
+//   { "models": ["scenes/player/person-a.glb", ...],
+//     "walkers": [ {"speed": 1.25, "points": [[3.9, 92], [3.9, 134]]}, ... ],
+//     "standing": [ [5.6, 104], [6.3, 104.6] ],
+//     "cars": [ {"model": "scenes/player/car-a.glb", "speed": 7,
+//                "points": [[-1.4, 90], [-1.4, 150]]}, ... ] }
+int LoadCrowd(const char* path) {
+    if (g_platform == nullptr || path == nullptr || *path == '\0') return -1;
+    std::vector<unsigned char> bytes;
+    if (!g_platform->LoadFile(path, &bytes)) {
+        g_nodeError = std::string("'") + path + "' could not be read";
+        return -1;
+    }
+    std::string error;
+    const nawah::json::Value document =
+        nawah::json::Value::Parse(std::string(bytes.begin(), bytes.end()), &error);
+    if (document.IsNull()) {
+        g_nodeError = std::string(path) + ": " + error;
+        return -1;
+    }
+
+    std::vector<std::string> models;
+    if (const nawah::json::Value* list = document.Find("models")) {
+        for (size_t i = 0; i < list->Size(); ++i) models.push_back((*list)[i].String());
+    }
+    if (models.empty()) models.push_back("scenes/player/person-a.glb");
+
+    int spawned = 0;
+    auto readPoints = [](const nawah::json::Value& route, std::vector<double>* flat) {
+        const nawah::json::Value* points = route.Find("points");
+        if (points == nullptr) return false;
+        for (size_t p = 0; p < points->Size(); ++p) {
+            const nawah::json::Value& pair = (*points)[p];
+            if (pair.Size() < 2) continue;
+            flat->push_back(pair[0].Number());
+            flat->push_back(pair[1].Number());
+        }
+        return flat->size() >= 4;
+    };
+
+    if (const nawah::json::Value* walkers = document.Find("walkers")) {
+        for (size_t i = 0; i < walkers->Size(); ++i) {
+            const nawah::json::Value& walker = (*walkers)[i];
+            std::vector<double> points;
+            if (!readPoints(walker, &points)) continue;
+            const std::string& model = models[i % models.size()];
+            const int index = SpawnPerson(model.c_str(), points[0], points[1]);
+            if (index < 0) continue;
+            SetPersonRoute(index, points.data(), static_cast<int>(points.size()), walker.MemberNumber("speed", 1.25));
+            ++spawned;
+        }
+    }
+    if (const nawah::json::Value* standing = document.Find("standing")) {
+        for (size_t i = 0; i < standing->Size(); ++i) {
+            const nawah::json::Value& point = (*standing)[i];
+            if (point.Size() < 2) continue;
+            const std::string& model = models[i % models.size()];
+            if (SpawnPerson(model.c_str(), point[0].Number(), point[1].Number()) >= 0) ++spawned;
+        }
+    }
+    if (const nawah::json::Value* cars = document.Find("cars")) {
+        for (size_t i = 0; i < cars->Size(); ++i) {
+            const nawah::json::Value& car = (*cars)[i];
+            std::vector<double> points;
+            if (!readPoints(car, &points)) continue;
+            const std::string model = car.MemberString("model", "scenes/player/car-a.glb");
+            const int index = SpawnVehicle(model.c_str(), points[0], points[1]);
+            if (index < 0) continue;
+            SetPersonRoute(index, points.data(), static_cast<int>(points.size()), car.MemberNumber("speed", 6.0));
+            ++spawned;
+        }
+    }
+    std::fprintf(stderr, "nawah: crowd '%s': %d actor(s)\n", path, spawned);
+    return spawned;
+}
+
+bool SetPersonPause(int index, double seconds) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    g_pedestrians[static_cast<size_t>(index)].pauseSeconds = seconds > 0.0 ? static_cast<float>(seconds) : 0.0f;
+    return true;
+}
+
+// Where a person stands, and which way they look. Written straight to the node
+// and the model rather than through RebuildNodeMatrix, which would also say the
+// geometry changed: a pavement full of people would then rebuild the shadow map
+// and the occlusion term every single frame for a body that is a metre tall.
+void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
+    if (ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) return;
+    SceneNode& node = g_nodes[static_cast<size_t>(ped.node)];
+    node.placement.position = feet;
+    if (std::getenv("NAWAH_POS_DEBUG") != nullptr) {
+        std::fprintf(stderr, "pos person %d %.3f %.3f\n", ped.node, static_cast<double>(feet.x), static_cast<double>(feet.z));
+    }
+    node.placement.rotationYDegrees = yawDegrees;
+    // The shadow map is cached, so a person who moves has to invalidate it or
+    // their shadow stays where the first frame left it.
+    if (g_renderer != nullptr) g_renderer->InvalidateShadow();
+    // The scale has to be in this matrix too: a scanned rig is authored in
+    // centimetres, and a person who walks out of their own scale turns into a
+    // building-sized silhouette the moment they take a step.
+    const float s = node.placement.scale;
+    node.matrix = nawah::Mat4::Translation(feet) *
+                  nawah::Mat4::RotationY(yawDegrees * 3.14159265358979323846f / 180.0f) *
+                  nawah::Mat4::Scale(nawah::Vec3(s, s, s));
+    if (ped.model != nullptr) ped.model->SetPlacement(node.matrix);
+}
+
+// A chance in [0, 1). xorshift: the whole random system for a street, and it
+// needs no library, no state beyond one word per person, and no allocation.
+// An angle folded into (-180, 180]: the shortest way round from one facing to
+// another, so a turn of 350 degrees is a turn of -10 and not the long way.
+float WrapDegrees(float degrees) {
+    while (degrees > 180.0f) degrees -= 360.0f;
+    while (degrees <= -180.0f) degrees += 360.0f;
+    return degrees;
+}
+
+// How fast a person turns on the spot. Nobody pivots: they slow down, the body
+// comes round over about half a second, and only then do they walk on at speed.
+const float kTurnDegreesPerSecond = 210.0f;
+
+float NextChance(unsigned int* state) {
+    unsigned int value = *state;
+    value ^= value << 13;
+    value ^= value >> 17;
+    value ^= value << 5;
+    *state = value;
+    return static_cast<float>(value & 0xFFFFFFu) / 16777216.0f;
+}
+
+void UpdatePeople(float dt) {
+    if (g_pedestrians.empty()) return;
+    if (dt < 0.0f) dt = 0.0f;
+
+    for (size_t i = 0; i < g_pedestrians.size(); ++i) {
+        Pedestrian& ped = g_pedestrians[i];
+        if (ped.model == nullptr || ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) continue;
+        nawah::Vec3 here = g_nodes[static_cast<size_t>(ped.node)].placement.position;
+
+        // A car has no behaviour: it drives its route and nothing else.
+        if (ped.vehicle) {
+            if (ped.route.size() >= 2) {
+                const nawah::Vec3& target = ped.route[ped.target];
+                nawah::Vec3 delta = target - here;
+                delta.y = 0.0f;
+                const float distance = nawah::Length(delta);
+                if (distance < 0.2f) {
+                    ped.target = (ped.target + 1) % ped.route.size();
+                } else {
+                    const nawah::Vec3 direction = delta / distance;
+                    const float travel = ped.speed * dt < distance ? ped.speed * dt : distance;
+                    const float yaw = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                    PlacePerson(ped, here + direction * travel, yaw);
+                }
+            }
+            continue;
+        }
+
+        ped.walking = false;
+        if (ped.behaviour != 0) {
+            ped.behaviourLeft -= dt;
+            if (ped.behaviour == 3 && ped.partner >= 0 && static_cast<size_t>(ped.partner) < g_pedestrians.size()) {
+                const Pedestrian& other = g_pedestrians[static_cast<size_t>(ped.partner)];
+                if (other.node >= 0 && static_cast<size_t>(other.node) < g_nodes.size()) {
+                    nawah::Vec3 between = g_nodes[static_cast<size_t>(other.node)].placement.position - here;
+                    between.y = 0.0f;
+                    if (nawah::Length(between) > 0.01f) {
+                        const float wanted = std::atan2(between.x, between.z) * 180.0f / 3.14159265358979323846f;
+                        const float error = WrapDegrees(wanted - ped.yaw);
+                        const float maxTurn = kTurnDegreesPerSecond * dt;
+                        ped.yaw = WrapDegrees(ped.yaw + (error > maxTurn ? maxTurn : (error < -maxTurn ? -maxTurn : error)));
+                        PlacePerson(ped, here, ped.yaw);
+                    }
+                }
+            }
+            if (ped.behaviourLeft <= 0.0f) {
+                ped.behaviour = 0;
+                ped.partner = -1;
+            }
+        } else if (ped.route.size() >= 2) {
+            const nawah::Vec3& target = ped.route[ped.target];
+            nawah::Vec3 delta = target - here;
+            delta.y = 0.0f;
+            const float distance = nawah::Length(delta);
+            if (distance < 0.12f) {
+                ped.target = (ped.target + 1) % ped.route.size();
+                // At a corner, a chance of doing something other than walking on.
+                const float roll = NextChance(&ped.seed);
+                if (roll < 0.22f) {
+                    ped.behaviour = 1;                       // stand and look around
+                    ped.behaviourLeft = 2.0f + NextChance(&ped.seed) * 4.0f;
+                } else if (roll < 0.40f && ped.clipSmoke >= 0) {
+                    ped.behaviour = 2;                       // stop for a cigarette
+                    ped.behaviourLeft = 6.0f + NextChance(&ped.seed) * 6.0f;
+                }
+            } else {
+                const nawah::Vec3 direction = delta / distance;
+                const float wanted = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                const float error = WrapDegrees(wanted - ped.yaw);
+                const float maxTurn = kTurnDegreesPerSecond * dt;
+                ped.yaw = WrapDegrees(ped.yaw + (error > maxTurn ? maxTurn : (error < -maxTurn ? -maxTurn : error)));
+                // Walking round a corner is slower than walking straight: the
+                // further the body still has to come round, the more it eases off,
+                // and a person who is not facing the way they are going barely
+                // moves at all.
+                const float alignment = 1.0f - std::min(1.0f, std::fabs(error) / 90.0f);
+                const float speed = ped.speed * (0.2f + 0.8f * alignment);
+                const float travel = speed * dt < distance ? speed * dt : distance;
+                nawah::Vec3 next = here + direction * travel;
+                // The ground a person walks onto is not always the height they
+                // started at: a kerb, a step, a pavement a few centimetres up.
+                const float top = FloorUnder(next, 0.55f);
+                if (top > -1.0e29f) next.y = top;
+                PlacePerson(ped, next, ped.yaw);
+                ped.walking = alignment > 0.35f;
+                here = next;
+            }
+        }
+
+        // Meeting somebody. Two people walking towards each other and close
+        // enough roll for it; when it lands they both stop, turn to each other and
+        // talk for a few seconds, then walk on. This is the whole of the social
+        // behaviour, and it is what stops a pavement reading as a conveyor belt.
+        if (ped.behaviour == 0 && ped.walking && ped.partner < 0) {
+            for (size_t j = 0; j < g_pedestrians.size(); ++j) {
+                if (j == i) continue;
+                Pedestrian& other = g_pedestrians[j];
+                if (other.vehicle || other.behaviour != 0 || other.partner >= 0) continue;
+                if (other.node < 0 || static_cast<size_t>(other.node) >= g_nodes.size()) continue;
+                nawah::Vec3 between = g_nodes[static_cast<size_t>(other.node)].placement.position - here;
+                between.y = 0.0f;
+                const float gap = nawah::Length(between);
+                if (gap < 0.4f || gap > 3.2f) continue;
+                const float yawRadians = ped.yaw * 3.14159265358979323846f / 180.0f;
+                const nawah::Vec3 heading(std::sin(yawRadians), 0.0f, std::cos(yawRadians));
+                if (nawah::Dot(heading, between / gap) < 0.55f) continue;   // walking towards each other
+                if (NextChance(&ped.seed) > ped.greetChance) continue;
+                ped.behaviour = 3;
+                ped.partner = static_cast<int>(j);
+                ped.behaviourLeft = 3.5f + NextChance(&ped.seed) * 3.0f;
+                other.behaviour = 3;
+                other.partner = static_cast<int>(i);
+                other.behaviourLeft = ped.behaviourLeft;
+                std::fprintf(stderr, "nawah: %zu and %zu stop to talk\n", i, j);
+                break;
+            }
+        }
+
+        const bool walking = ped.behaviour == 0;
+        ped.talking = ped.behaviour == 3;
+        int wanted = ped.clipIdle;
+        if (ped.behaviour == 3) wanted = ped.clipTalk;
+        else if (ped.behaviour == 2) wanted = ped.clipSmoke;
+        else if (walking) wanted = ped.clipWalk;
+        if (wanted >= 0) ped.model->PlayClip(wanted, true);
+        ped.model->SetAnimationSpeed(walking ? ped.speed / (ped.stride > 0.05f ? ped.stride : kWalkStrideMetres) : 1.0f);
+        // The pose is rebuilt every frame whether the person moved or not: an idle
+        // clip breathes, and a body that stops updating freezes mid-stride.
+        ped.model->UpdateAnimation(dt);
+    }
+}
+
 void UpdateNodeBounds() {
     nawah::Vec3 low(1e30f, 1e30f, 1e30f);
     nawah::Vec3 high(-1e30f, -1e30f, -1e30f);
@@ -1423,6 +1874,32 @@ int RunEngine(nawah::Platform& platform) {
             if (!ok) g_nodeError = placeError;
             return ok;
         };
+        scriptContext.personSpawn = [](const char* path, double x, double z) -> int {
+            return SpawnPerson(path, x, z);
+        };
+        scriptContext.personRoute = [](int index, const double* points, int count, double speed) -> bool {
+            return SetPersonRoute(index, points, count, speed);
+        };
+        scriptContext.personScale = [](int index, double metres) -> bool {
+            return SetPersonScale(index, metres);
+        };
+        scriptContext.personTint = [](int index, double r, double g, double b) -> bool {
+            return SetPersonTint(index, r, g, b);
+        };
+        scriptContext.personStride = [](int index, double metres) -> bool {
+            return SetPersonStride(index, metres);
+        };
+        scriptContext.personPause = [](int index, double seconds) -> bool {
+            return SetPersonPause(index, seconds);
+        };
+        scriptContext.personCount = []() -> int { return static_cast<int>(g_pedestrians.size()); };
+        scriptContext.vehicleSpawn = [](const char* path, double x, double z) -> int {
+            return SpawnVehicle(path, x, z);
+        };
+        scriptContext.personBehaviour = [](int index, const char* behaviour, double seconds) -> bool {
+            return SetPersonBehaviour(index, behaviour, seconds);
+        };
+        scriptContext.crowdLoad = [](const char* path) -> int { return LoadCrowd(path); };
         scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
             return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
                                    nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),
@@ -1527,6 +2004,8 @@ int RunEngine(nawah::Platform& platform) {
             }
         }
 #endif
+        UpdatePeople(static_cast<float>(dt));
+
         if (g_walker.enabled) {
             // Fixed timestep, with a cap on how much of a stall one frame may
             // replay: a two-second hitch must not turn into a two-second fall.
@@ -1691,6 +2170,15 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraUp = nawah::Normalize(nawah::Cross(g_cameraRight, g_cameraForward));
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+
+        // One owner. While the walker is shown and following, the camera is at
+        // its eye (set above, every frame); a walk position left over from an
+        // arrow chip used to be applied here afterwards, which snapped the
+        // camera away from the person and stopped the follow dead.
+        if (g_walkCamera && !(g_walker.enabled && g_playerFollow)) {
+            scene.GetCamera().SetPosition(g_walkPosition);
+            g_cameraPosition = g_walkPosition;
+        }
 
         // Every click waiting is applied in this frame, not one of them: a queue
         // drained one request per frame is a click that never lands on a slow

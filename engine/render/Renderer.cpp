@@ -22,16 +22,35 @@ QualitySettings g_quality;
 
 namespace {
 
+// How many joints one draw may pose. A palette in the vertex uniform array runs
+// out at 32 matrices, which is one hand-built body; a scanned human rig carries
+// 89 joints before anything is even added to it. So the palette lives in a
+// uniform block instead: GLES 3 guarantees 16 KB of block space, which is 128
+// matrices, and a file with more joints than that keeps its first 128 and says
+// so once in the log.
+const int kMaxJoints = 128;
+const int kJointBlockBinding = 0;
+
 // GLSL ES 3.00: the first version worth writing an engine on.
 const char* kMeshVertexShader = R"(#version 300 es
 in vec3 aPos;
 in vec3 aNormal;
 in vec2 aUv;
 in vec2 aUv1;
+in vec4 aJoints;
+in vec4 aWeights;
 
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
 uniform mat3 uNormalMatrix;
+
+// The joint palette for this draw, in model space, rebuilt on the CPU every
+// frame. A draw with no skin reads uHasSkin == 0 and skips the blend, so one
+// program draws a building and a person walking past it.
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
+uniform int uHasSkin;
 
 out vec3 vWorldPos;
 out vec3 vNormal;
@@ -39,9 +58,19 @@ out vec2 vUv;
 out vec2 vUv1;
 
 void main() {
-    vec4 world = uModel * vec4(aPos, 1.0);
+    vec4 skinned = vec4(aPos, 1.0);
+    vec3 normal = aNormal;
+    if (uHasSkin == 1) {
+        mat4 skin = aWeights.x * uJoints[int(aJoints.x)]
+                  + aWeights.y * uJoints[int(aJoints.y)]
+                  + aWeights.z * uJoints[int(aJoints.z)]
+                  + aWeights.w * uJoints[int(aJoints.w)];
+        skinned = skin * vec4(aPos, 1.0);
+        normal = mat3(skin) * aNormal;
+    }
+    vec4 world = uModel * skinned;
     vWorldPos = world.xyz;
-    vNormal = uNormalMatrix * aNormal;
+    vNormal = uNormalMatrix * normal;
     vUv = aUv;
     vUv1 = aUv1;
     gl_Position = uViewProjection * world;
@@ -501,12 +530,28 @@ void main() {
 const char* kShadowVertexShader = R"(#version 300 es
 in vec3 aPos;
 in vec2 aUv;
+in vec4 aJoints;
+in vec4 aWeights;
 uniform mat4 uModel;
 uniform mat4 uLightViewProjection;
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
+uniform int uHasSkin;
 out vec2 vUv;
 void main() {
     vUv = aUv;
-    gl_Position = uLightViewProjection * uModel * vec4(aPos, 1.0);
+    vec4 local = vec4(aPos, 1.0);
+    // A person's shadow moves with the person. Skipping this pass is what leaves
+    // a walking body dragging the shadow of the pose it was exported in.
+    if (uHasSkin == 1) {
+        mat4 skin = aWeights.x * uJoints[int(aJoints.x)]
+                  + aWeights.y * uJoints[int(aJoints.y)]
+                  + aWeights.z * uJoints[int(aJoints.z)]
+                  + aWeights.w * uJoints[int(aJoints.w)];
+        local = skin * local;
+    }
+    gl_Position = uLightViewProjection * uModel * local;
 }
 )";
 
@@ -521,11 +566,25 @@ void main() {
 // needs a bias that changes with distance.
 const char* kDepthVertexShader = R"(#version 300 es
 in vec3 aPos;
+in vec4 aJoints;
+in vec4 aWeights;
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
+uniform int uHasSkin;
 out float vDepth;
 void main() {
-    vec4 clip = uViewProjection * uModel * vec4(aPos, 1.0);
+    vec4 local = vec4(aPos, 1.0);
+    if (uHasSkin == 1) {
+        mat4 skin = aWeights.x * uJoints[int(aJoints.x)]
+                  + aWeights.y * uJoints[int(aJoints.y)]
+                  + aWeights.z * uJoints[int(aJoints.z)]
+                  + aWeights.w * uJoints[int(aJoints.w)];
+        local = skin * local;
+    }
+    vec4 clip = uViewProjection * uModel * local;
     gl_Position = clip;
     vDepth = clip.w;
 }
@@ -582,6 +641,16 @@ bool Renderer::Init() {
         std::fprintf(stderr, "renderer: shadow shader build failed\n");
         return false;
     }
+    // One buffer holds the joint palette for the draw in flight, and every
+    // program that poses a skin reads it from the same slot.
+    glGenBuffers(1, &jointBuffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, jointBuffer_);
+    glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 16 * kMaxJoints), nullptr, GL_STREAM_DRAW);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    meshShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+    depthShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+    shadowShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+
     if (!InitShadowMap(EnvInt("NAWAH_SHADOW", g_quality.shadowSize, 256, 8192))) {
         std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
@@ -763,6 +832,7 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
             shadowShader_.SetInt("uAlphaMode", material != nullptr ? material->alphaMode : 0);
             shadowShader_.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
 
+            ApplySkin(shadowShader_, *model, call);
             shadowShader_.SetMat4("uModel", world);
             const Mesh& shadowMesh = model->MeshAt(call.mesh, level);
             shadowMesh.Draw();
@@ -889,6 +959,7 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
             const Vec3 center = world.TransformPoint(model.LocalCenter());
             const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
             if (LevelFor(model, center, eye, worldScale) == 2) continue;
+            ApplySkin(depthShader_, model, call);
             depthShader_.SetMat4("uModel", world);
             model.MeshAt(call.mesh, 0).Draw();
         }
@@ -1027,6 +1098,33 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
 
 void Renderer::DrawSky(const Camera& camera, const Sky& sky, const DirectionalLight& light) {
     DrawSkyWithViewProjection(camera.ViewProjection(), camera.Position(), sky, light);
+}
+
+// One place that decides whether a draw is posed, so the three passes cannot
+// disagree: a body whose shadow or occlusion prepass used a different pose from
+// its colour pass is a body that flickers.
+void Renderer::ApplySkin(const Shader& shader, const Model& model, const DrawCall& call) const {
+    const int joints = call.skin >= 0 ? model.JointCount(call.skin) : 0;
+    const float* palette = joints > 0 ? model.JointPalette(call.skin) : nullptr;
+    if (palette == nullptr) {
+        shader.SetInt("uHasSkin", 0);
+        return;
+    }
+    int uploaded = joints;
+    if (uploaded > kMaxJoints) {
+        static bool warned = false;
+        if (!warned) {
+            warned = true;
+            std::fprintf(stderr, "nawah: a skin carries %d joints; this build poses %d and leaves the rest in the bind pose\n",
+                         joints, kMaxJoints);
+        }
+        uploaded = kMaxJoints;
+    }
+    glBindBuffer(GL_UNIFORM_BUFFER, jointBuffer_);
+    glBufferSubData(GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(sizeof(float) * 16 * uploaded), palette);
+    glBindBufferBase(GL_UNIFORM_BUFFER, kJointBlockBinding, jointBuffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    shader.SetInt("uHasSkin", 1);
 }
 
 void Renderer::DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
@@ -1261,6 +1359,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
             glDepthMask(GL_FALSE);
         }
         meshShader_.SetFloat("uNormalScale", material != nullptr ? material->normalScale : 1.0f);
+        ApplySkin(meshShader_, model, call);
         meshShader_.SetMat4("uModel", world);
         meshShader_.SetMat3("uNormalMatrix", Mat3::FromMat4Normal(world));
 

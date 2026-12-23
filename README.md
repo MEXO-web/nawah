@@ -38,6 +38,14 @@ no photograph, no city from a file - and you put a street on it.
   browser on every change, and can be downloaded as one `.nawah.json` file and
   opened on another machine - the file carries the pieces and the name, nothing
   that belongs to one browser.
+* **People who walk.** A glTF file with a skeleton and clips is posed on the
+  GPU: the joint palette is rebuilt on the CPU every frame and uploaded per
+  draw, and the colour pass, the shadow pass and the occlusion prepass all pose
+  the same mesh. A scene script puts people on the pavement with
+  `people.spawn`, `people.route` and `people.pause`; they walk a loop, face the
+  way they are going, stand at the stops, and two of them standing close turn to
+  each other and talk. `tools/make-person-glb.py` builds the body and its three
+  clips, so the engine has something rigged to draw without a downloaded asset.
 * **Light that reads.** A sun with a shadow map that is rebuilt when the scene
   changes, a sky whose ambient share is a scene setting (`sky.ambient`), and
   haze tinted with the sky so a floor fades into the distance instead of ending
@@ -315,5 +323,5 @@ tools/check-web.mjs             headless check: loads the page, drives it, repor
 ## Not there yet
 
 Delete, undo, a placement preview, a visible scale control and a piece count in
-the stats; physics, world streaming, animation and skinning, audio. In that
-order.
+the stats; physics, world streaming, audio, and a cross-fade between clips (a
+pose switches hard today, and the palette holds 32 joints). In that order.

@@ -137,6 +137,10 @@ public:
     // and nothing else. A host that moves a node says so here; a host that moves
     // the camera is caught by the key. Everything else is a reuse.
     void BumpGeometryGeneration() { ++geometryGeneration_; }
+    // A person walking changes the shadow and nothing else: the geometry the
+    // ambient occlusion was baked against has not moved, so the expensive one is
+    // left alone and only the shadow map is rebuilt.
+    void InvalidateShadow() { shadowValid_ = false; }
     int AmbientOcclusionRebuilds() const { return aoRebuilds_; }
     int AmbientOcclusionReuses() const { return aoReuses_; }
 
@@ -161,8 +165,13 @@ private:
                                       const Vec3& boundsMax, bool shadowPass);
     void DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
                                    const DirectionalLight& light);
+    // Upload this draw's joint palette, or say it has none. Called from all three
+    // passes so the colour, the shadow and the occlusion prepass agree.
+    void ApplySkin(const Shader& shader, const Model& model, const DrawCall& call) const;
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
+    // The joint palette for the draw in flight, as a buffer object: see kMaxJoints.
+    GLuint jointBuffer_ = 0;
     Shader meshShader_;
     Shader skyShader_;
     Shader shadowShader_;

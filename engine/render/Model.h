@@ -12,6 +12,10 @@ namespace nawah {
 struct DrawCall {
     int mesh = 0;
     int material = -1;
+    // Which skin poses this draw, or -1 for a mesh drawn as the file wrote it. A
+    // skinned draw's own node transform is not applied: the joints already carry
+    // it, and applying both moves the model twice.
+    int skin = -1;
     Mat4 world;
 };
 
@@ -70,6 +74,29 @@ public:
     // model's own albedo rather than multiply it.
     bool ReplaceColour() const { return replace_; }
 
+    // ---- animation ---------------------------------------------------------
+    // A clip is played on the model, not on the renderer: sampling keyframes is
+    // arithmetic over the file's own nodes, and the renderer's job is to draw
+    // what it is handed. UpdateAnimation rebuilds the joint palette; the renderer
+    // uploads it once per draw.
+    bool HasAnimation() const { return !animations_.empty(); }
+    int ClipCount() const { return static_cast<int>(animations_.size()); }
+    const char* ClipName(int index) const;
+    int FindClip(const char* name) const;
+    bool PlayClip(const char* name, bool loop = true);
+    bool PlayClip(int index, bool loop = true);
+    int CurrentClip() const { return currentClip_; }
+    // Advances the clip and rebuilds every skin's palette. Does nothing at all on
+    // a model with no clips, so a scene can call it on everything it draws.
+    void UpdateAnimation(float dt);
+    void SetAnimationSpeed(float speed) { animationSpeed_ = speed; }
+    float AnimationSpeed() const { return animationSpeed_; }
+    // True when this skin has a palette to upload and the draw should be posed.
+    bool IsSkinned(int skin) const;
+    int JointCount(int skin) const;
+    // 16 floats per joint, model space, ready for glUniformMatrix4fv.
+    const float* JointPalette(int skin) const;
+
     int TriangleCount() const { return triangleCount_; }
     int VertexCount() const { return vertexCount_; }
     int TextureCount() const { return static_cast<int>(textures_.size()); }
@@ -87,6 +114,25 @@ private:
     std::vector<Mesh> lodMeshes_;   // level 1, one per primitive; empty Count() means none
     std::vector<VertexBuffer> lodVertexBuffers_;
     long lodTriangles_ = 0;
+    // ---- animation state ---------------------------------------------------
+    struct SkinState {
+        std::vector<int> joints;
+        std::vector<Mat4> inverseBind;
+        std::vector<Mat4> palette;
+    };
+    std::vector<Node> nodes_;              // the file's scene graph, for posing
+    std::vector<SkinState> skins_;
+    std::vector<Animation> animations_;
+    std::vector<Vec3> nodeTranslation_;
+    std::vector<Vec4> nodeRotation_;       // xyzw
+    std::vector<Vec3> nodeScale_;
+    std::vector<Mat4> nodeLocal_;
+    std::vector<Mat4> nodeWorld_;
+    int currentClip_ = -1;
+    float clipTime_ = 0.0f;
+    bool clipLoops_ = true;
+    float animationSpeed_ = 1.0f;
+    bool warnedCubicSpline_ = false;
     float uvPerMetre_ = 1.0f;
     Mat4 placement_;
     Vec3 tint_ = Vec3(1.0f, 1.0f, 1.0f);

@@ -15,6 +15,94 @@ namespace nawah {
 
 namespace {
 
+// A node's local matrix as translation, rotation and scale. glTF writes a node
+// as T * R * S (or as a matrix that means the same), so the decomposition is
+// exact: the columns are the axes, their lengths are the scale, and what is left
+// is a rotation. The clip has to be written back in the same three parts,
+// because a keyframe animates one of them and leaves the others alone.
+void Decompose(const Mat4& m, Vec3* t, Vec4* r, Vec3* s) {
+    t->x = m.m[12]; t->y = m.m[13]; t->z = m.m[14];
+    Vec3 ax(m.m[0], m.m[1], m.m[2]);
+    Vec3 ay(m.m[4], m.m[5], m.m[6]);
+    Vec3 az(m.m[8], m.m[9], m.m[10]);
+    s->x = Length(ax); s->y = Length(ay); s->z = Length(az);
+    if (s->x > 0.0f) ax = ax / s->x;
+    if (s->y > 0.0f) ay = ay / s->y;
+    if (s->z > 0.0f) az = az / s->z;
+
+    const float trace = ax.x + ay.y + az.z;
+    float x = 0.0f, y = 0.0f, z = 0.0f, w = 1.0f;
+    if (trace > 0.0f) {
+        const float k = std::sqrt(trace + 1.0f) * 2.0f;
+        w = 0.25f * k;
+        x = (ay.z - az.y) / k;
+        y = (az.x - ax.z) / k;
+        z = (ax.y - ay.x) / k;
+    } else if (ax.x > ay.y && ax.x > az.z) {
+        const float k = std::sqrt(1.0f + ax.x - ay.y - az.z) * 2.0f;
+        w = (ay.z - az.y) / k;
+        x = 0.25f * k;
+        y = (ay.x + ax.y) / k;
+        z = (az.x + ax.z) / k;
+    } else if (ay.y > az.z) {
+        const float k = std::sqrt(1.0f + ay.y - ax.x - az.z) * 2.0f;
+        w = (az.x - ax.z) / k;
+        x = (ay.x + ax.y) / k;
+        y = 0.25f * k;
+        z = (az.y + ay.z) / k;
+    } else {
+        const float k = std::sqrt(1.0f + az.z - ax.x - ay.y) * 2.0f;
+        w = (ax.y - ay.x) / k;
+        x = (az.x + ax.z) / k;
+        y = (az.y + ay.z) / k;
+        z = 0.25f * k;
+    }
+    r->x = x; r->y = y; r->z = z; r->w = w;
+}
+
+// One sampler at one time. STEP holds the previous key; CUBICSPLINE stores three
+// values per key (in-tangent, value, out-tangent) and is read here as its value
+// key, which is what the curve passes through.
+int SampleFloatCount(const AnimationSampler& sampler) {
+    return sampler.interpolation == 2 ? sampler.components * 3 : sampler.components;
+}
+
+const float* SampleAt(const AnimationSampler& sampler, float time, float* scratch, int components) {
+    const int keyCount = static_cast<int>(sampler.times.size());
+    if (keyCount == 0) return nullptr;
+    const int stride = SampleFloatCount(sampler);
+    auto valueAt = [&](int key, int component) -> float {
+        const int offset = key * stride + (sampler.interpolation == 2 ? components : 0);
+        const size_t index = static_cast<size_t>(offset + component);
+        return index < sampler.values.size() ? sampler.values[index] : 0.0f;
+    };
+    if (keyCount == 1 || time <= sampler.times[0]) {
+        for (int c = 0; c < components; ++c) scratch[c] = valueAt(0, c);
+        return scratch;
+    }
+    if (time >= sampler.times[static_cast<size_t>(keyCount - 1)]) {
+        for (int c = 0; c < components; ++c) scratch[c] = valueAt(keyCount - 1, c);
+        return scratch;
+    }
+    int key = 0;
+    while (key + 1 < keyCount && sampler.times[static_cast<size_t>(key + 1)] <= time) ++key;
+    const float t0 = sampler.times[static_cast<size_t>(key)];
+    const float t1 = sampler.times[static_cast<size_t>(key + 1)];
+    const float span = t1 - t0;
+    float t = span > 0.0f ? (time - t0) / span : 0.0f;
+    if (sampler.interpolation == 1) t = 0.0f;                 // STEP: hold this key
+    for (int c = 0; c < components; ++c) {
+        const float a = valueAt(key, c);
+        const float b = valueAt(key + 1, c);
+        scratch[c] = a + (b - a) * t;
+    }
+    return scratch;
+}
+
+} // namespace
+
+namespace {
+
 // A vertex set the engine owns, packed the way VertexBuffer wants it. Used by
 // the decimator, which cannot hand the GPU pointers into the file any more.
 struct PackedMesh {
@@ -250,6 +338,10 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         const Primitive& primitive = source.Primitives()[i];
         if (primitive.vertexSet < 0 || static_cast<size_t>(primitive.vertexSet) >= source.VertexSets().size()) continue;
         const VertexSet& set = source.VertexSets()[static_cast<size_t>(primitive.vertexSet)];
+        // A skinned primitive keeps its full mesh. The decimator carries positions,
+        // normals and uvs; a level without the joint indices would be drawn
+        // collapsed to the origin, which is worse than one extra draw.
+        if (set.hasSkin) continue;
         const IndexSet* indices = primitive.indexSet >= 0 ? &source.IndexSets()[static_cast<size_t>(primitive.indexSet)] : nullptr;
 
         PackedMesh packed;
@@ -544,6 +636,33 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
     }
 
     materials_ = source.Materials();
+
+    // The scene graph, the skins and the clips come along with the meshes. A
+    // loader that reads them and a model that throws them away is a model that
+    // can never move, which is what this engine was until now.
+    nodes_ = source.Nodes();
+    animations_ = source.Animations();
+    skins_.clear();
+    skins_.reserve(source.Skins().size());
+    for (const Skin& skin : source.Skins()) {
+        SkinState state;
+        state.joints = skin.joints;
+        state.inverseBind = skin.inverseBindMatrices;
+        state.palette.assign(skin.joints.size(), Mat4());
+        skins_.push_back(std::move(state));
+    }
+    nodeTranslation_.assign(nodes_.size(), Vec3(0.0f, 0.0f, 0.0f));
+    nodeRotation_.assign(nodes_.size(), Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    nodeScale_.assign(nodes_.size(), Vec3(1.0f, 1.0f, 1.0f));
+    nodeLocal_.assign(nodes_.size(), Mat4());
+    nodeWorld_.assign(nodes_.size(), Mat4());
+    for (size_t i = 0; i < nodes_.size(); ++i) {
+        Decompose(nodes_[i].local, &nodeTranslation_[i], &nodeRotation_[i], &nodeScale_[i]);
+        nodeLocal_[i] = nodes_[i].local;
+        nodeWorld_[i] = nodes_[i].local;
+    }
+    if (!animations_.empty()) currentClip_ = 0;
+
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
     boundsMax_ = source.BoundsMax();
@@ -556,7 +675,12 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             DrawCall call;
             call.mesh = primitiveMesh[static_cast<size_t>(primitiveIndex)];
             call.material = source.Primitives()[static_cast<size_t>(primitiveIndex)].material;
-            call.world = instance.world;
+            call.skin = instance.skin;
+            // A skinned instance's own node transform is not applied: the joint
+            // palette already contains it, and applying both would move the model
+            // by its node twice. Its placement still applies, which is how a
+            // person is put on a pavement.
+            call.world = instance.skin >= 0 ? Mat4() : instance.world;
             if (!drawn.insert({call.mesh, call.material}).second) continue;
             drawCalls_.push_back(call);
         }
@@ -625,6 +749,180 @@ void Model::Destroy() {
     materials_.clear();
     drawCalls_.clear();
     triangleCount_ = vertexCount_ = 0;
+}
+
+// ---- animation -------------------------------------------------------------
+
+const char* Model::ClipName(int index) const {
+    if (index < 0 || index >= static_cast<int>(animations_.size())) return "";
+    return animations_[static_cast<size_t>(index)].name.c_str();
+}
+
+int Model::FindClip(const char* name) const {
+    if (name == nullptr) return -1;
+    for (size_t i = 0; i < animations_.size(); ++i) {
+        if (animations_[i].name == name) return static_cast<int>(i);
+    }
+    // Exporters are careless with case and with the word "Armature|" in front of
+    // a clip name, so a name that matches the end of the clip's own name counts.
+    for (size_t i = 0; i < animations_.size(); ++i) {
+        const std::string& clipName = animations_[i].name;
+        if (clipName.size() < strlen(name)) continue;
+        if (clipName.compare(clipName.size() - strlen(name), strlen(name), name) == 0) {
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+bool Model::PlayClip(int index, bool loop) {
+    if (index < 0 || index >= static_cast<int>(animations_.size())) return false;
+    if (index == currentClip_ && loop == clipLoops_) return true;   // already playing
+    currentClip_ = index;
+    clipLoops_ = loop;
+    clipTime_ = 0.0f;
+    return true;
+}
+
+bool Model::PlayClip(const char* name, bool loop) {
+    return PlayClip(FindClip(name), loop);
+}
+
+bool Model::IsSkinned(int skin) const {
+    return skin >= 0 && static_cast<size_t>(skin) < skins_.size() && !skins_[static_cast<size_t>(skin)].palette.empty();
+}
+
+int Model::JointCount(int skin) const {
+    if (skin < 0 || static_cast<size_t>(skin) >= skins_.size()) return 0;
+    return static_cast<int>(skins_[static_cast<size_t>(skin)].palette.size());
+}
+
+const float* Model::JointPalette(int skin) const {
+    if (skin < 0 || static_cast<size_t>(skin) >= skins_.size()) return nullptr;
+    const std::vector<Mat4>& palette = skins_[static_cast<size_t>(skin)].palette;
+    if (palette.empty()) return nullptr;
+    return palette[0].m;
+}
+
+void Model::UpdateAnimation(float dt) {
+    if (animations_.empty() || nodes_.empty()) return;
+    if (currentClip_ < 0 || currentClip_ >= static_cast<int>(animations_.size())) return;
+    const Animation& clip = animations_[static_cast<size_t>(currentClip_)];
+
+    clipTime_ += dt * animationSpeed_;
+    if (clip.duration > 0.0f) {
+        if (clipLoops_) {
+            clipTime_ = std::fmod(clipTime_, clip.duration);
+            if (clipTime_ < 0.0f) clipTime_ += clip.duration;
+        } else if (clipTime_ > clip.duration) {
+            clipTime_ = clip.duration;
+        }
+    } else {
+        clipTime_ = 0.0f;
+    }
+
+    // Every frame starts from the pose the file was written in. A clip that
+    // animates one leg and leaves the rest alone would otherwise inherit last
+    // frame's shoulder, and a model that has been posed once could never stand
+    // still again.
+    for (size_t i = 0; i < nodes_.size(); ++i) {
+        Decompose(nodes_[i].local, &nodeTranslation_[i], &nodeRotation_[i], &nodeScale_[i]);
+    }
+
+    for (const AnimationChannel& channel : clip.channels) {
+        if (channel.node < 0 || static_cast<size_t>(channel.node) >= nodes_.size()) continue;
+        if (channel.sampler < 0 || static_cast<size_t>(channel.sampler) >= clip.samplers.size()) continue;
+        const AnimationSampler& sampler = clip.samplers[static_cast<size_t>(channel.sampler)];
+        if (sampler.times.empty()) continue;
+        const size_t node = static_cast<size_t>(channel.node);
+
+        if (channel.path == 1) {
+            if (sampler.components != 4) continue;
+            float values[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+            if (sampler.interpolation == 2 && !warnedCubicSpline_) {
+                warnedCubicSpline_ = true;
+                std::fprintf(stderr, "nawah: '%s' is a CUBICSPLINE clip; its tangents are ignored and the key values are used\n",
+                             clip.name.c_str());
+            }
+            if (SampleAt(sampler, clipTime_, values, 4) != nullptr) {
+                // The sampler already blended the two keys; a normalised result is
+                // what a rotation matrix needs, and a lerp between two unit
+                // quaternions is not one until it is normalised.
+                float length = std::sqrt(values[0] * values[0] + values[1] * values[1] +
+                                         values[2] * values[2] + values[3] * values[3]);
+                if (length < 1.0e-6f) { values[0] = values[1] = values[2] = 0.0f; values[3] = 1.0f; length = 1.0f; }
+                nodeRotation_[node] = Vec4(values[0] / length, values[1] / length, values[2] / length, values[3] / length);
+            }
+        } else {
+            if (sampler.components != 3) continue;
+            float values[3] = {0.0f, 0.0f, 0.0f};
+            if (SampleAt(sampler, clipTime_, values, 3) == nullptr) continue;
+            if (channel.path == 0) nodeTranslation_[node] = Vec3(values[0], values[1], values[2]);
+            else nodeScale_[node] = Vec3(values[0], values[1], values[2]);
+        }
+    }
+
+    for (size_t i = 0; i < nodes_.size(); ++i) {
+        nodeLocal_[i] = Mat4::Translation(nodeTranslation_[i]) *
+                        Mat4::FromQuaternion(nodeRotation_[i].x, nodeRotation_[i].y, nodeRotation_[i].z, nodeRotation_[i].w) *
+                        Mat4::Scale(nodeScale_[i]);
+    }
+    // Parents before children. A file may list a child before its parent, so a
+    // node walks up to its nearest unresolved ancestor and the chain is filled in
+    // from there; the depth guard is for a malformed file with a cycle in it.
+    std::vector<char> resolved(nodes_.size(), 0);
+    for (size_t start = 0; start < nodes_.size(); ++start) {
+        int chain[64];
+        int depth = 0;
+        int index = static_cast<int>(start);
+        while (index >= 0 && static_cast<size_t>(index) < nodes_.size() &&
+               !resolved[static_cast<size_t>(index)] && depth < 64) {
+            chain[depth++] = index;
+            index = nodes_[static_cast<size_t>(index)].parent;
+        }
+        for (int k = depth - 1; k >= 0; --k) {
+            const int node = chain[k];
+            const int parent = nodes_[static_cast<size_t>(node)].parent;
+            if (parent >= 0 && static_cast<size_t>(parent) < nodes_.size()) {
+                nodeWorld_[static_cast<size_t>(node)] = nodeWorld_[static_cast<size_t>(parent)] * nodeLocal_[static_cast<size_t>(node)];
+            } else {
+                nodeWorld_[static_cast<size_t>(node)] = nodeLocal_[static_cast<size_t>(node)];
+            }
+            resolved[static_cast<size_t>(node)] = 1;
+        }
+    }
+
+    if (std::getenv("NAWAH_POSE_DEBUG") != nullptr) {
+        static bool dumped = false;
+        if (!dumped) {
+            dumped = true;
+            std::fprintf(stderr, "pose: %zu nodes, clip '%s' at %.3f s, %zu skins\n",
+                         nodes_.size(), clip.name.c_str(), static_cast<double>(clipTime_), skins_.size());
+            for (size_t i = 0; i < nodes_.size() && i < 14; ++i) {
+                const Mat4& w = nodeWorld_[i];
+                std::fprintf(stderr, "pose: node %zu '%s' parent %d localT (%.2f %.2f %.2f) worldT (%.2f %.2f %.2f) scale (%.2f %.2f %.2f)\n",
+                             i, nodes_[i].name.c_str(), nodes_[i].parent,
+                             static_cast<double>(nodes_[i].local.m[12]), static_cast<double>(nodes_[i].local.m[13]),
+                             static_cast<double>(nodes_[i].local.m[14]),
+                             static_cast<double>(w.m[12]), static_cast<double>(w.m[13]), static_cast<double>(w.m[14]),
+                             static_cast<double>(Length(Vec3(w.m[0], w.m[1], w.m[2]))),
+                             static_cast<double>(Length(Vec3(w.m[4], w.m[5], w.m[6]))),
+                             static_cast<double>(Length(Vec3(w.m[8], w.m[9], w.m[10]))));
+            }
+        }
+    }
+
+    for (SkinState& skin : skins_) {
+        for (size_t j = 0; j < skin.joints.size() && j < skin.palette.size(); ++j) {
+            const int joint = skin.joints[j];
+            if (joint < 0 || static_cast<size_t>(joint) >= nodeWorld_.size()) {
+                skin.palette[j] = Mat4();
+                continue;
+            }
+            const Mat4 inverseBind = j < skin.inverseBind.size() ? skin.inverseBind[j] : Mat4();
+            skin.palette[j] = nodeWorld_[static_cast<size_t>(joint)] * inverseBind;
+        }
+    }
 }
 
 } // namespace nawah

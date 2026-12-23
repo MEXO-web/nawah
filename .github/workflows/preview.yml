@@ -1,0 +1,61 @@
+name: people preview
+
+# A build of this branch, pushed back as the `preview-dist` branch.
+#
+# The artifact route needs a working log to debug and there is none here, so the
+# job writes what it did into the build itself: dist/build.log carries the tail of
+# every step, and the branch is force-pushed whether the build worked or not. A
+# failing build therefore still tells you why, in the place the files are.
+on:
+  push:
+    branches: [feat/people-walking]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.61
+
+      - name: Build
+        run: |
+          set -o pipefail
+          {
+            echo "=== emcc ==="; emcc --version || true
+            echo "=== configure ==="
+            emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release 2>&1 | tail -30
+            echo "=== build ==="
+            cmake --build build-web -j4 2>&1 | tail -150
+          } > /tmp/build.log 2>&1
+          tail -30 /tmp/build.log
+
+      - name: Publish the build to a branch
+        if: always()
+        run: |
+          set -e
+          mkdir -p dist
+          cp /tmp/build.log dist/build.log || true
+          for f in index.html index.js index.wasm; do
+            cp "build-web/$f" "dist/$f" 2>/dev/null || true
+          done
+          cp "$(find build-web -maxdepth 1 -name '*.html' | head -1)" dist/index.html 2>/dev/null || true
+          ls -la dist || true
+          mkdir -p dist/scenes
+          cp -r scenes/player scenes/packed scenes/city dist/scenes/ 2>/dev/null || true
+          cp scenes/empty.nawah scenes/street-life.nawah scenes/street-close.nawah scenes/crowd-sample.json dist/scenes/ 2>/dev/null || true
+          cp -r engine/platform/web/editor dist/editor 2>/dev/null || true
+          du -sh dist || true
+          git config user.email "preview@nawah.local"
+          git config user.name "nawah preview"
+          git checkout -B preview-dist
+          git add -f dist
+          git commit -m "preview build of ${GITHUB_SHA}" || true
+          git push --force origin preview-dist
