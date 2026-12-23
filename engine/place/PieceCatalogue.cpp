@@ -7,7 +7,6 @@ const PieceKind kKinds[] = {
     { "طريق", "scenes/city/road-20.glb" },
     { "رصيف", "scenes/city/pavement-20.glb" },
     { "خط طريق", "scenes/street/markings-centre-20.glb" },
-    { "سيارة", "Assets/Library/Models/Vehicles/CarKit/sedan.glb" },
     { "مبنى", "../nawah-store/models/poly-farmhouse.glb" },
     { "عمود نور", "scenes/street/lamp-american.glb" },
     // Two pieces that are not kit models. A box with no authored material turns

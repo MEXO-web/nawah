@@ -113,10 +113,10 @@ model scenes/packed/models/b09-brick.glb at 13 0 162 rot 270
 model scenes/packed/models/b04-plaster.glb at -13 0 176 rot 90
 model scenes/packed/models/b05-stone.glb at 13 0 186 rot 270
 
-model Assets/Library/Models/Vehicles/CarKit/sedan.glb at 1.6 0 34 rot 0
-model Assets/Library/Models/Vehicles/CarKit/taxi.glb at -1.6 0 62 rot 180
-model Assets/Library/Models/Vehicles/CarKit/delivery.glb at 1.6 0 104 rot 0
-model Assets/Library/Models/Vehicles/CarKit/sedan.glb at -1.6 0 146 rot 180
+model scenes/player/car-a.glb at 1.6 0 34 rot 0
+model scenes/player/car-b.glb at -1.6 0 62 rot 180
+model scenes/player/car-c.glb at 1.6 0 104 rot 0
+model scenes/player/car-a.glb at -1.6 0 146 rot 180
 
 model scenes/street/lamp-american.glb at -3.3 0 14
 model scenes/street/bollard.glb at 3.3 0 22
