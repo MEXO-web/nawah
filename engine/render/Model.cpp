@@ -499,7 +499,22 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         // Keyed by material and by attribute layout: a primitive without UVs cannot
         // share a vertex buffer with one that has them, so the layout is part of
         // the key rather than a reason to abandon the whole material.
-        std::map<std::tuple<int, int, int, int>, Group> groups;
+        // Which instance (node) each primitive belongs to. Two primitives may
+        // only share one merged mesh if they are drawn under the same transform:
+        // a body and its four wheels are one material and one layout, and merging
+        // them put the whole car under each of the five node transforms, which is
+        // the car drawn five times - the body at the body's place and again at
+        // every wheel's place. That is what read as a second cabin.
+        std::vector<int> primitiveInstance(source.Primitives().size(), -1);
+        for (size_t instance = 0; instance < source.Instances().size(); ++instance) {
+            for (int primitiveIndex : source.Meshes()[static_cast<size_t>(source.Instances()[instance].mesh)].primitives) {
+                if (primitiveIndex < 0 || static_cast<size_t>(primitiveIndex) >= primitiveInstance.size()) continue;
+                if (primitiveInstance[static_cast<size_t>(primitiveIndex)] < 0) {
+                    primitiveInstance[static_cast<size_t>(primitiveIndex)] = static_cast<int>(instance);
+                }
+            }
+        }
+        std::map<std::tuple<int, int, int, int, int>, Group> groups;
         for (size_t i = 0; i < source.Primitives().size(); ++i) {
             const Primitive& primitive = source.Primitives()[i];
             if (primitive.vertexSet < 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: no vertex set\n", i); continue; }
@@ -515,7 +530,7 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             if (set.hasUv && set.uv.componentType != 5126 && set.uv.componentType != 0) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: uv type %d\n", i, set.uv.componentType); continue; }
             if (set.hasSkin) { if (std::getenv("NAWAH_BATCH_DEBUG")) std::fprintf(stderr, "nawah:   skip %zu: skin\n", i); continue; }
 
-            Group& group = groups[std::make_tuple(primitive.material, set.normal.count > 0 ? 1 : 0,
+            Group& group = groups[std::make_tuple(primitiveInstance[i], primitive.material, set.normal.count > 0 ? 1 : 0,
                                                   set.hasUv ? 1 : 0, set.hasUv1 ? 1 : 0)];
             if (group.primitives.empty()) {
                 group.hasNormal = set.normal.count > 0;
@@ -568,9 +583,9 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             std::fprintf(stderr, "nawah: batch debug: %zu primitive(s) in %zu group(s)\n",
                          source.Primitives().size(), groups.size());
             for (const auto& entry : groups) {
-                std::fprintf(stderr, "nawah:   group material %d normal %d uv %d uv1 %d: %zu primitive(s)\n",
+                std::fprintf(stderr, "nawah:   group instance %d material %d normal %d uv %d uv1 %d: %zu primitive(s)\n",
                              std::get<0>(entry.first), std::get<1>(entry.first), std::get<2>(entry.first),
-                             std::get<3>(entry.first), entry.second.primitives.size());
+                             std::get<3>(entry.first), std::get<4>(entry.first), entry.second.primitives.size());
             }
         }
         for (auto& entry : groups) {
