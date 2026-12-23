@@ -81,6 +81,9 @@ std::vector<SceneNode> g_nodes;
 // a node - the same three steps the scene loader takes for a whole file.
 std::vector<std::unique_ptr<nawah::Model>> g_ownedModels;
 std::vector<nawah::Model*> g_models;
+// Set when any piece is inactive, so the frame loop only builds a filtered draw
+// list for a scene that actually has something hidden in it.
+bool g_anyInactive = false;
 nawah::Platform* g_platform = nullptr;
 int g_placedCount = 0;
 // Where the camera is and which way it looks, kept here so a placement can be
@@ -1877,7 +1880,19 @@ int RunEngine(nawah::Platform& platform) {
             g_appliedSerial = g_requestSerial;
         }
 
-        renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
+        // An inactive piece is not drawn. The list is rebuilt only when a piece
+        // is inactive, so an all-active scene pays nothing for the feature.
+        if (g_anyInactive) {
+            std::vector<nawah::Model*> shown;
+            shown.reserve(models.size());
+            for (size_t i = 0; i < models.size(); ++i) {
+                if (i < g_nodes.size() && !g_nodes[i].placement.active) continue;
+                shown.push_back(models[i]);
+            }
+            renderer.DrawModels(shown, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
+        } else {
+            renderer.DrawModels(models, scene.GetCamera(), scene.GetLight(), scene.GetSky(), g_boundsMin, g_boundsMax);
+        }
         renderer.EndFrame();
         g_lastFrameStats = renderer.GetStats();
 #if defined(__EMSCRIPTEN__)
@@ -2466,6 +2481,85 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, wanted.c_str());
+    g_nodeError.clear();
+    return 1;
+}
+
+// Whether a piece is there at all: the inspector's Active box. An inactive
+// piece keeps its place, its transform and its layer; it is simply not drawn
+// and not simulated.
+EMSCRIPTEN_KEEPALIVE int NawahPieceActive(int index) {
+    const SceneNode* node = PieceAt(index);
+    return (node != nullptr && node->placement.active) ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    SceneNode& node = g_nodes[static_cast<size_t>(real)];
+    node.placement.active = (on != 0);
+    if (!node.placement.active) g_anyInactive = true;
+    else {
+        g_anyInactive = false;
+        for (const SceneNode& other : g_nodes) if (!other.placement.active) { g_anyInactive = true; break; }
+    }
+    ApplyNodeLook(node);
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
+    g_nodeError.clear();
+    return 1;
+}
+
+// A colour override on top of the .glb's own material: "#rrggbb", or "" to go
+// back to the material as authored. Anything else is refused, not guessed at.
+static bool IsColourWord(const std::string& text) {
+    if (text.empty()) return true;
+    if (text.size() != 7 || text[0] != '#') return false;
+    for (size_t i = 1; i < text.size(); ++i) {
+        const char c = text[i];
+        const bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        if (!hex) return false;
+    }
+    return true;
+}
+EMSCRIPTEN_KEEPALIVE const char* NawahPieceColour(int index) {
+    const SceneNode* node = PieceAt(index);
+    return node != nullptr ? node->placement.colour.c_str() : "";
+}
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceColour(int index, const char* colour) {
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    const std::string wanted = (colour != nullptr) ? std::string(colour) : std::string();
+    if (!IsColourWord(wanted)) {
+        std::fprintf(stderr, "engine: setPieceColour: '%s' is not #rrggbb\n", wanted.c_str());
+        g_nodeError = "'" + wanted + "' is not #rrggbb";
+        return 0;
+    }
+    g_nodes[static_cast<size_t>(real)].placement.colour = wanted;
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    g_nodeError.clear();
+    return 1;
+}
+
+// Which collision layer a piece is on. Stored, saved and reported; the physics
+// filter that reads it is the layer system's own work.
+EMSCRIPTEN_KEEPALIVE int NawahPieceLayer(int index) {
+    const SceneNode* node = PieceAt(index);
+    return node != nullptr ? node->placement.layer : 0;
+}
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceLayer(int index, int layer) {
+    if (g_playing) return 0;
+    if (index < 0 || index >= NawahPieceCount()) return 0;
+    if (layer < 0 || layer > 31) {
+        g_nodeError = "the layer is a number from 0 to 31";
+        return 0;
+    }
+    const int real = g_sceneNodeCount + index;
+    if (real < 0 || real >= static_cast<int>(g_nodes.size())) return 0;
+    g_nodes[static_cast<size_t>(real)].placement.layer = layer;
     g_nodeError.clear();
     return 1;
 }

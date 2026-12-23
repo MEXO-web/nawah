@@ -28,6 +28,17 @@ struct ModelPlacement {
     // model placed twice can be solid in one place and a ghost in another, and it
     // lives in the scene file, so it survives a reload.
     std::string mode = "solid";
+    // Whether the piece is drawn and simulated at all. An inactive piece is
+    // still in the scene - it keeps its transform and its place in the list -
+    // it is simply not there: the inspector's Active checkbox, and what the
+    // UI document's hierarchy calls the Active state.
+    bool active = true;
+    // A colour override on top of the model's own material: "#rrggbb", or empty
+    // for none, which draws the .glb's material as it was authored.
+    std::string colour;
+    // Which collision layer the piece is on. The number is stored now; the
+    // physics filter that reads it is the layer system's own work.
+    int layer = 0;
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
     float rotationYDegrees = 0.0f;
     float scale = 1.0f;

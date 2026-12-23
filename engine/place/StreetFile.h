@@ -22,6 +22,13 @@ struct StreetPiece {
     float turn = 0.0f;
     float scale = 1.0f;
     std::string mode = "solid";
+    // Active, colour override and layer: the same three per-piece properties the
+    // inspector edits, saved with the piece so a street reopened is the street
+    // that was left. An older file has none of them and reads as active, no
+    // override, layer 0 - which is what every piece was before they existed.
+    bool active = true;
+    std::string colour;
+    int layer = 0;
 };
 
 struct Street {
