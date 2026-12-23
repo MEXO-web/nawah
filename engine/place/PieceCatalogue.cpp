@@ -13,6 +13,12 @@ const PieceKind kKinds[] = {
     // the catalogue from a diorama kit into something a wall or a slab or a step
     // can be built from, and a car body with no authored colour can be made any
     // colour instead of coming back as whatever the kit decided.
+    // The traffic cars the people branch brought in. They are small on purpose:
+    // 464 vertices and 116 triangles each, one mesh, no texture, no glass, and
+    // no separate wheels to turn. They are traffic, not a hero vehicle.
+    { "سيارة أ", "scenes/player/car-a.glb" },
+    { "سيارة ب", "scenes/player/car-b.glb" },
+    { "سيارة ج", "scenes/player/car-c.glb" },
     { "صندوق", "scenes/city/box.glb" },
     { "سيارة محايدة", "scenes/city/car-neutral.glb" },
 };
