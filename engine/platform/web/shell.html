@@ -1230,12 +1230,21 @@ Module.onAbort = function(what){
     var name = projectName();
     var store = readStore();
     var entry = (store.projects && store.projects[name]) || { pieces: listPieces() };
+    // What the file carries is what is on the screen. The page's own piece list
+    // is the old hub's; in the editor the scene lives in the engine, and reading
+    // the page's list exported an empty project over a street of four pieces.
+    var pieces = entry.pieces || [];
+    var app = window.nawahEditor;
+    if (app && app.bridge && app.bridge.pieces) {
+      var live = app.bridge.pieces();
+      if (live.length) pieces = live;
+    }
     var data = {
-      schema: 1,
+      schema: 2,
       engine: 'Nawah',
       name: name,
       saved: new Date().toISOString(),
-      pieces: entry.pieces || []
+      pieces: pieces
     };
     var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1249,6 +1258,12 @@ Module.onAbort = function(what){
   // Opening a file adds it to the list under its own name and puts it in the
   // scene. What is on screen is written first, so a file can never cost a street.
   function importProject(file) {
+    // In the editor, the project store and the scene are the editor's, so the
+    // file goes to it: the page's own list is not the street on screen.
+    if (window.nawahEditor && window.nawahEditor.importProjectFile) {
+      window.nawahEditor.importProjectFile(file);
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function () {
       var data = null;
