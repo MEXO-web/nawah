@@ -1861,7 +1861,15 @@ window.nawahStartEngine = function () {
       // engine ships with instead of standing on an empty floor. Once per
       // session: if the default scene itself is what is empty, the page says so
       // rather than reloading for ever.
-      const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
+      // The scene is still arriving when the engine says it is ready: asking
+      // once, immediately, called a street that was about to be there empty.
+      // Give it a few seconds of frames before deciding the world is blank.
+      let stats = null;
+      for (let waited = 0; waited < 40; waited += 1) {
+        stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
+        if (stats && stats.triangles >= 100) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
       const empty = !stats || !stats.triangles || stats.triangles < 100;
       if (!last && empty && !sessionStorage.getItem('nawah.defaultSceneTried')) {
         sessionStorage.setItem('nawah.defaultSceneTried', '1');
