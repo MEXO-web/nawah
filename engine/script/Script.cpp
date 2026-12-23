@@ -241,6 +241,16 @@ int l_people_car(lua_State* L) {
     return 1;
 }
 
+// people.stride(index, metres): how far this person's walk clip carries them in
+// one cycle. The clip is then played at speed / stride, so the feet stay planted.
+int l_people_stride(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const double metres = luaL_checknumber(L, 2);
+    if (g_context == nullptr || g_context->personStride == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personStride(index, metres));
+    return 1;
+}
+
 // people.do_(index, "smoke", seconds): stage a moment for one person instead of
 // waiting for the street to roll it. Named do_ because "do" is a Lua keyword.
 int l_people_behaviour(lua_State* L) {
@@ -453,6 +463,7 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "pause", l_people_pause);
     RegisterTableFunction(L, "people", "count", l_people_count);
     RegisterTableFunction(L, "people", "car", l_people_car);
+    RegisterTableFunction(L, "people", "stride", l_people_stride);
     RegisterTableFunction(L, "people", "do_", l_people_behaviour);
     RegisterTableFunction(L, "people", "load", l_people_load);
 

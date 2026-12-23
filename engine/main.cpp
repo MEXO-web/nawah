@@ -804,6 +804,10 @@ struct Pedestrian {
     std::vector<nawah::Vec3> route;
     size_t target = 0;
     float speed = 1.35f;      // metres per second, matched to the walk clip's stride
+    // How far this person's walk clip carries them in one cycle. A scanned walk
+    // and a hand-built one are not the same length, and the clip has to be played
+    // at speed / stride or the feet slide: measured, never guessed.
+    float stride = 1.13f;
     float pauseSeconds = 0.0f;
     float pauseLeft = 0.0f;
     float yaw = 0.0f;
@@ -891,6 +895,13 @@ int SpawnActor(const char* path, double x, double z, bool vehicle) {
                  vehicle ? "vehicle" : "person", static_cast<int>(g_pedestrians.size()) - 1,
                  path, x, z, ped.clipWalk, ped.clipIdle, ped.clipTalk);
     return static_cast<int>(g_pedestrians.size()) - 1;
+}
+
+bool SetPersonStride(int index, double metres) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (!(metres > 0.05)) return false;
+    g_pedestrians[static_cast<size_t>(index)].stride = static_cast<float>(metres);
+    return true;
 }
 
 bool SetPersonRoute(int index, const double* points, int count, double speed) {
@@ -1166,7 +1177,7 @@ void UpdatePeople(float dt) {
         else if (ped.behaviour == 2) wanted = ped.clipSmoke;
         else if (walking) wanted = ped.clipWalk;
         if (wanted >= 0) ped.model->PlayClip(wanted, true);
-        ped.model->SetAnimationSpeed(walking ? ped.speed / kWalkStrideMetres : 1.0f);
+        ped.model->SetAnimationSpeed(walking ? ped.speed / (ped.stride > 0.05f ? ped.stride : kWalkStrideMetres) : 1.0f);
         // The pose is rebuilt every frame whether the person moved or not: an idle
         // clip breathes, and a body that stops updating freezes mid-stride.
         ped.model->UpdateAnimation(dt);
@@ -1777,6 +1788,9 @@ int RunEngine(nawah::Platform& platform) {
         };
         scriptContext.personRoute = [](int index, const double* points, int count, double speed) -> bool {
             return SetPersonRoute(index, points, count, speed);
+        };
+        scriptContext.personStride = [](int index, double metres) -> bool {
+            return SetPersonStride(index, metres);
         };
         scriptContext.personPause = [](int index, double seconds) -> bool {
             return SetPersonPause(index, seconds);

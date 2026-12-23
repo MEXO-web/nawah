@@ -55,6 +55,9 @@ public:
         // says who is on the pavement and where they go. A person is an index.
         int (*personSpawn)(const char* path, double x, double z) = nullptr;
         bool (*personRoute)(int index, const double* points, int count, double speed) = nullptr;
+        // people.stride(index, metres): how far this person's walk clip carries
+        // them in one cycle, which is what stops the feet sliding.
+        bool (*personStride)(int index, double metres) = nullptr;
         bool (*personPause)(int index, double seconds) = nullptr;
         int (*personCount)() = nullptr;
         // A car: the same route walker with no skeleton, so it is drawn moving
