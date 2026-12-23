@@ -834,6 +834,12 @@ struct Pedestrian {
     float behaviourLeft = 0.0f;
     int partner = -1;
     float greetChance = 0.45f;
+    // Where in the walk cycle this person starts, in seconds. Every body is
+    // spawned on frame zero and every clip starts at zero, so without an offset a
+    // pavement of people lifts the same leg on the same frame and reads as one
+    // walk copied six times. The offset is applied whenever the walk clip starts,
+    // not only at spawn, because a stop and a restart would otherwise re-sync them.
+    float phase = 0.0f;
     unsigned int seed = 1u;
 };
 std::vector<Pedestrian> g_pedestrians;
@@ -930,6 +936,18 @@ bool SetPersonStride(int index, double metres) {
     if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
     if (!(metres > 0.05)) return false;
     g_pedestrians[static_cast<size_t>(index)].stride = static_cast<float>(metres);
+    return true;
+}
+
+// people.phase(index, seconds): where in the walk cycle this person starts, so a
+// pavement does not step in unison.
+bool SetPersonPhase(int index, double seconds) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    ped.phase = static_cast<float>(seconds);
+    if (ped.model != nullptr && !ped.vehicle && ped.model->CurrentClip() == ped.clipWalk) {
+        ped.model->SeekClip(ped.phase);
+    }
     return true;
 }
 
@@ -1230,7 +1248,13 @@ void UpdatePeople(float dt) {
         if (ped.behaviour == 3) wanted = ped.clipTalk;
         else if (ped.behaviour == 2) wanted = ped.clipSmoke;
         else if (walking) wanted = ped.clipWalk;
-        if (wanted >= 0) ped.model->PlayClip(wanted, true);
+        // A clip that has just started starts at its own zero: put this person's
+        // phase back on it, so a stop and a walk on do not drop them back in step
+        // with the rest of the pavement.
+        if (wanted >= 0 && wanted != ped.model->CurrentClip()) {
+            ped.model->PlayClip(wanted, true);
+            ped.model->SeekClip(wanted == ped.clipWalk ? ped.phase : 0.0f);
+        }
         ped.model->SetAnimationSpeed(walking ? ped.speed / (ped.stride > 0.05f ? ped.stride : kWalkStrideMetres) : 1.0f);
         // The pose is rebuilt every frame whether the person moved or not: an idle
         // clip breathes, and a body that stops updating freezes mid-stride.
@@ -1851,6 +1875,9 @@ int RunEngine(nawah::Platform& platform) {
         };
         scriptContext.personStride = [](int index, double metres) -> bool {
             return SetPersonStride(index, metres);
+        };
+        scriptContext.personPhase = [](int index, double seconds) -> bool {
+            return SetPersonPhase(index, seconds);
         };
         scriptContext.personPause = [](int index, double seconds) -> bool {
             return SetPersonPause(index, seconds);

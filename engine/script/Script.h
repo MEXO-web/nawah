@@ -62,6 +62,9 @@ public:
         bool (*personScale)(int index, double metres) = nullptr;
         bool (*personTint)(int index, double r, double g, double b) = nullptr;
         bool (*personPause)(int index, double seconds) = nullptr;
+        // people.phase(index, seconds): where in the walk cycle this person
+        // starts, so a pavement does not step in unison.
+        bool (*personPhase)(int index, double seconds) = nullptr;
         int (*personCount)() = nullptr;
         // A car: the same route walker with no skeleton, so it is drawn moving
         // and its wheels do not turn. Traffic, not animation.

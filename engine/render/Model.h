@@ -78,7 +78,14 @@ public:
     int FindClip(const char* name) const;
     bool PlayClip(const char* name, bool loop = true);
     bool PlayClip(int index, bool loop = true);
+    // Move the playhead of the clip that is already playing, wrapped into it. A
+    // street of people sharing one walk cycle starts every body on the same foot
+    // otherwise: they are all spawned on frame zero and every clip starts at
+    // zero, so the crowd lifts the same leg at the same instant.
+    void SeekClip(float seconds);
     int CurrentClip() const { return currentClip_; }
+    float ClipTime() const { return clipTime_; }
+    float ClipDuration() const;
     // Advances the clip and rebuilds every skin's palette. Does nothing at all on
     // a model with no clips, so a scene can call it on everything it draws.
     void UpdateAnimation(float dt);
