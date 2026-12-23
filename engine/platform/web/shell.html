@@ -152,6 +152,9 @@
   .ours .card{flex:0 0 auto;width:92px;cursor:pointer;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#111823}
   .ours .card img{width:100%;height:64px;object-fit:cover;display:block}
   .ours .card span{display:block;padding:4px 5px;font:600 10px/1.2 inherit;color:#cfd9e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ours .card .thumb-fallback{display:flex;align-items:center;justify-content:center;height:64px;
+    font:800 22px/1 inherit;color:#3f5a66;background:repeating-linear-gradient(45deg,#0f1720,#0f1720 6px,#131d27 6px,#131d27 12px)}
+  .ours .card.no-thumb{border-style:dashed}
   .ours .hint{flex:0 0 auto;align-self:center;color:#8fa0b4;font:700 10px/1.3 inherit;padding-right:6px}
 
   .topbar{display:flex;align-items:flex-start;gap:11px;padding:2px 0 12px;border-bottom:1px solid var(--line)}
@@ -441,6 +444,17 @@
   window.addEventListener('error', function(event){
     var target = event.target;
     if (target && target !== window && target.src) {
+      // An image is decoration. A thumbnail that 404s is a placeholder, not a
+      // reason to stop the page: the store carries 24 models and one missing
+      // picture must not take the editor down with it. Only the files the page
+      // cannot run without - scripts, the wasm, stylesheets - are fatal.
+      var tag = (target.tagName || '').toLowerCase();
+      if (tag === 'img') {
+        target.classList.add('thumb-missing');
+        target.removeAttribute('src');
+        target.setAttribute('alt', '');
+        return;
+      }
       showFatal('A FILE DID NOT LOAD', target.src + '\n' +
         'The page cannot start without it. Reload; if it fails again the file is missing on the server.');
       return;
@@ -879,8 +893,26 @@ Module.onAbort = function(what){
         (d.models || []).forEach(function (m) {
           var card = document.createElement('div');
           card.className = 'card';
-          card.innerHTML = '<img src="/isla-web/nawah-store/' + m.thumbnail + '" alt="">' +
-                           '<span>' + (m.name || m.id) + '</span>';
+          var shot = document.createElement('img');
+          shot.alt = '';
+          shot.loading = 'lazy';
+          // Six of the store's models name a thumbnail that is not in the store
+          // repository. A card with no picture still has to look like a card and
+          // still has to be tappable, so the failure swaps in a drawn placeholder
+          // and the name underneath stays the way to tell them apart.
+          shot.addEventListener('error', function () {
+            shot.remove();
+            card.classList.add('no-thumb');
+            var mark = document.createElement('span');
+            mark.className = 'thumb-fallback';
+            mark.textContent = (m.name || m.id || '?').slice(0, 1);
+            card.insertBefore(mark, card.firstChild);
+          });
+          shot.src = '/isla-web/nawah-store/' + m.thumbnail;
+          card.appendChild(shot);
+          var label = document.createElement('span');
+          label.textContent = (m.name || m.id);
+          card.appendChild(label);
           card.title = m.credit_line || (m.name || m.id);
           card.addEventListener('click', function () {
             putInScene('../nawah-store/' + m.file);
