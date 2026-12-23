@@ -2118,6 +2118,10 @@ EMSCRIPTEN_KEEPALIVE int NawahPickTest(double ndcX, double ndcY) {
     int best = -1;
     float bestT = 1.0e30f;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
+        // A piece that is switched off or hidden is not on the screen, so the
+        // pointer must not land on it: you cannot aim at what is not drawn. It
+        // stays selectable from the tree, which is where you find it again.
+        if (!g_nodes[i].placement.active || !g_nodes[i].placement.visible) continue;
         nawah::Vec3 low, high;
         if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
         const float lo[3] = {low.x, low.y, low.z};
@@ -2247,6 +2251,10 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
     int best = -1;
     float bestT = 1.0e30f;
     for (size_t i = 0; i < g_nodes.size(); ++i) {
+        // A piece that is switched off or hidden is not on the screen, so the
+        // pointer must not land on it: you cannot aim at what is not drawn. It
+        // stays selectable from the tree, which is where you find it again.
+        if (!g_nodes[i].placement.active || !g_nodes[i].placement.visible) continue;
         nawah::Vec3 low, high;
         if (!NodeWorldBox(g_nodes[i], &low, &high)) continue;
         const float lo[3] = {low.x, low.y, low.z};
