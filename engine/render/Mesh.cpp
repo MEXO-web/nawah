@@ -102,4 +102,12 @@ void Mesh::Draw() const {
     glBindVertexArray(0);
 }
 
+void Mesh::DrawInstanced(GLsizei instances) const {
+    if (vao_ == 0 || count_ == 0 || instances <= 0) return;
+    glBindVertexArray(vao_);
+    if (indexed_) glDrawElementsInstanced(GL_TRIANGLES, count_, indexType_, nullptr, instances);
+    else glDrawArraysInstanced(GL_TRIANGLES, 0, count_, instances);
+    glBindVertexArray(0);
+}
+
 } // namespace nawah

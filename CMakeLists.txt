@@ -47,6 +47,7 @@ set(NAWAH_CORE
     engine/asset/Gltf.cpp
     engine/render/Shader.cpp
     engine/render/Texture.cpp
+    engine/render/InstanceBatch.cpp
     engine/render/VertexBuffer.cpp
     engine/render/Mesh.cpp
     engine/render/Model.cpp
