@@ -1888,8 +1888,48 @@ int RunEngine(nawah::Platform& platform) {
                     }
                 }
                 if (ok) {
-                    g_nodes[static_cast<size_t>(child)].parent = parent;
-                    RebuildNodeMatrix(g_nodes[static_cast<size_t>(child)]);
+                    SceneNode& node = g_nodes[static_cast<size_t>(child)];
+                    // What the piece looks like in the world right now, read from
+                    // its matrix before the parent changes.
+                    const nawah::Vec3 worldPos(node.matrix.m[12], node.matrix.m[13], node.matrix.m[14]);
+                    const float worldScale = std::sqrt(node.matrix.m[0] * node.matrix.m[0] +
+                                                       node.matrix.m[1] * node.matrix.m[1] +
+                                                       node.matrix.m[2] * node.matrix.m[2]);
+                    const float worldYaw = std::atan2(-node.matrix.m[2], node.matrix.m[0]);
+                    // Where the new parent stands, or the world itself at the root.
+                    nawah::Vec3 parentPos(0.0f, 0.0f, 0.0f);
+                    float parentYaw = 0.0f;
+                    float parentScale = 1.0f;
+                    if (parent >= 0 && static_cast<size_t>(parent) < g_nodes.size()) {
+                        const SceneNode& up = g_nodes[static_cast<size_t>(parent)];
+                        parentPos = nawah::Vec3(up.matrix.m[12], up.matrix.m[13], up.matrix.m[14]);
+                        parentScale = std::sqrt(up.matrix.m[0] * up.matrix.m[0] +
+                                                up.matrix.m[1] * up.matrix.m[1] +
+                                                up.matrix.m[2] * up.matrix.m[2]);
+                        parentYaw = std::atan2(-up.matrix.m[2], up.matrix.m[0]);
+                    }
+                    if (parentScale < 1.0e-6f) parentScale = 1.0f;
+                    node.parent = parent;
+                    if (request.c != 0.0) {
+                        // Keep-world: solve the local numbers that put the piece
+                        // back exactly where it already stood.
+                        const nawah::Vec3 offset = worldPos - parentPos;
+                        const float c = std::cos(parentYaw);
+                        const float s = std::sin(parentYaw);
+                        // The inverse of the parent's own yaw, then its scale.
+                        node.placement.position.x = (c * offset.x - s * offset.z) / parentScale;
+                        node.placement.position.y = offset.y / parentScale;
+                        node.placement.position.z = (s * offset.x + c * offset.z) / parentScale;
+                        node.placement.scale = worldScale / parentScale;
+                        float yaw = (worldYaw - parentYaw) * 180.0f / 3.14159265358979323846f;
+                        while (yaw < 0.0f) yaw += 360.0f;
+                        while (yaw >= 360.0f) yaw -= 360.0f;
+                        node.placement.rotationYDegrees = yaw;
+                    }
+                    // The piece and everything hanging from it: a child of the
+                    // piece is drawn through its parent's matrix, so both have to
+                    // be rebuilt or the child is drawn where it used to be.
+                    for (size_t i = 0; i < g_nodes.size(); ++i) RebuildNodeMatrix(g_nodes[i]);
                     g_placeResult = 1;
                 } else {
                     g_placeError = "that would make a node its own ancestor";
@@ -1953,6 +1993,18 @@ int RunEngine(nawah::Platform& platform) {
 
         // An inactive piece is not drawn. The list is rebuilt only when a piece
         // is inactive, so an all-active scene pays nothing for the feature.
+        //
+        // This one filter is also the answer to "does a hidden piece still cast
+        // a shadow or darken the ground?": no, because DrawModels hands this same
+        // filtered list to RenderShadowMap and BuildAmbientOcclusion. That is a
+        // structural guarantee, not a reading of a screenshot.
+        //
+        // The screenshot test was tried and is inconclusive on purpose: hiding
+        // the lamp changed 319 pixels, all inside the post's own silhouette, and
+        // left the ground where its shadow would fall flat (mean 191.44 before
+        // and after). A shadow that leaves and a shadow that was never visible
+        // there look exactly the same, so the picture cannot settle it and is
+        // not asked to.
         if (g_anyInactive) {
             std::vector<nawah::Model*> shown;
             shown.reserve(models.size());
@@ -2694,7 +2746,12 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceLayer(int index, int layer) {
     return 1;
 }
 
-EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
+// Hang piece `index` under piece `parentIndex`. keepWorld says which of the two
+// things a drop can mean: the piece stays where it stands and only its place in
+// the tree changes (1), or it keeps its local numbers and therefore moves with
+// the new parent (0). Staying put is the default, because a drop that teleports
+// the piece is a drop that looks broken.
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceParentKeeping(int index, int parentIndex, int keepWorld) {
     if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     int real = -1;
@@ -2705,9 +2762,14 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
     g_request.action = 10;
     g_request.a = static_cast<double>(g_sceneNodeCount + index);
     g_request.b = static_cast<double>(real);
+    g_request.c = keepWorld != 0 ? 1.0 : 0.0;
     g_haveRequest = true;
     ++g_requestSerial;
     return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE int NawahSetPieceParent(int index, int parentIndex) {
+    return NawahSetPieceParentKeeping(index, parentIndex, 1);
 }
 
 // Which piece `index` hangs from, or -1 for the root. The scene file's own nodes
