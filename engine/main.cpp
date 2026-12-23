@@ -1360,6 +1360,12 @@ int RunEngine(nawah::Platform& platform) {
     double previous = NowSeconds(platform);
     std::chrono::steady_clock::time_point fpsWindowStart = std::chrono::steady_clock::now();
     int fpsFrames = 0;
+    // Time actually spent drawing, not time elapsed. With the loop asleep between
+    // frames, frames divided by wall time reported a frame time that included the
+    // sleep - a quiet editor claimed enormous frame times, and a busy one looked
+    // the same as an idle one. This counts only the frames that were drawn and
+    // only the time they took.
+    double fpsBusySeconds = 0.0;
 
     while (platform.PumpEvents()) {
 #if defined(__EMSCRIPTEN__)
@@ -1521,6 +1527,7 @@ int RunEngine(nawah::Platform& platform) {
         }
         ++renderedFrames;
         g_framesDrawn += 1.0;
+        const std::chrono::steady_clock::time_point frameStart = std::chrono::steady_clock::now();
 
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
@@ -1845,10 +1852,14 @@ int RunEngine(nawah::Platform& platform) {
         platform.SwapBuffers();
 
         ++fpsFrames;
+        fpsBusySeconds += std::chrono::duration<double>(
+            std::chrono::steady_clock::now() - frameStart).count();
         const double fpsElapsed = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - fpsWindowStart).count();
         if (fpsElapsed >= 0.5) {
-            g_framesPerSecond = static_cast<double>(fpsFrames) / fpsElapsed;
+            g_framesPerSecond = (fpsBusySeconds > 1e-6)
+                ? static_cast<double>(fpsFrames) / fpsBusySeconds
+                : 0.0;
             const nawah::Renderer::Stats& frameStats = renderer.GetStats();
             std::fprintf(stderr,
                          "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n"
@@ -1875,6 +1886,7 @@ int RunEngine(nawah::Platform& platform) {
                              g_walker.grounded ? "grounded" : "in the air", g_walker.steps);
             }
             fpsFrames = 0;
+            fpsBusySeconds = 0.0;
             fpsWindowStart = std::chrono::steady_clock::now();
         }
     }
