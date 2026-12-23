@@ -135,6 +135,22 @@ void WebPlatform::ResizeIfNeeded() {
     }
     if (w == elementW && h == elementH && w == width_ && h == height_) return;
 
+    // The element can be resized by the page's own layout after we set it - the
+    // editor's dock changes the canvas from a full-height element to one that
+    // ends above the piece bar. When that happens the drawing buffer follows the
+    // page and our record does not, so the viewport we ask for is taller than the
+    // buffer and everything is drawn off the top of it: the frame comes out as
+    // sky. The element is the truth here, not the number we last set.
+    if (elementW > 0 && elementH > 0 && (elementW != w || elementH != h)) {
+        if (elementW != width_ || elementH != height_) {
+            width_ = elementW;
+            height_ = elementH;
+            std::fprintf(stderr, "web: canvas is %dx%d from the page's layout, not %dx%d: drawing to the buffer that exists\n",
+                         width_, height_, w, h);
+        }
+        return;
+    }
+
     width_ = w;
     height_ = h;
     emscripten_set_canvas_element_size("#canvas", width_, height_);
