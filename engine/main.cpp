@@ -2696,6 +2696,9 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
     for (const SceneNode& other : g_nodes) {
         if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
     }
+    // The occlusion map is built from what is drawn, so a piece leaving the
+    // screen invalidates it - the same reason switching one off does.
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.visible ? "shown" : "hidden");
     g_nodeError.clear();
     return 1;
