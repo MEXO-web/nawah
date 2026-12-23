@@ -1614,6 +1614,8 @@ int RunEngine(nawah::Platform& platform) {
         // pose handed back on Clear is asked for at that moment, not captured
         // when the override began.
         static nawah::Vec3 walkerViewForward(0.0f, 0.0f, 1.0f);
+        static nawah::Vec3 walkerLastEye(0.0f, 1.65f, -9.0f);
+        static nawah::Vec3 walkerLastLook(0.0f, 1.65f, -10.0f);
         static bool overrideAttached = false;
         if (!overrideAttached) {
             overrideAttached = true;
@@ -1622,7 +1624,13 @@ int RunEngine(nawah::Platform& platform) {
                 if (g_walker.enabled && g_playerFollow) {
                     eye = nawah::Vec3(g_walker.feet.x, g_walker.feet.y + g_walker.eye, g_walker.feet.z);
                 } else {
-                    eye = g_walkPosition;
+                    // No walker in play - a fresh editor session, a camera being
+                    // framed before anyone walks. The view to give back is the
+                    // one the editor was looking through, not the walker's feet
+                    // at the origin, which is underground.
+                    eye = walkerLastEye;
+                    look = walkerLastLook;
+                    return;
                 }
                 look = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
             });
@@ -1630,6 +1638,8 @@ int RunEngine(nawah::Platform& platform) {
         if (!NawahCameraOverrideActive()) {
             walkerViewForward = scene.GetCamera().Forward();
             const nawah::Vec3 eye = scene.GetCamera().Position();
+            walkerLastEye = eye;
+            walkerLastLook = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
             nawah::CameraOverrideRemember(eye, nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z));
         }
         nawah::CameraOverrideApply();
@@ -2941,6 +2951,13 @@ EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
         piece.turn = node->placement.rotationYDegrees;
         piece.scale = node->placement.scale;
         piece.mode = node->placement.mode;
+        // The three per-piece properties the inspector edits are part of the
+        // piece: a street saved with a lamp switched off must open with the lamp
+        // switched off, not silently back on.
+        piece.active = node->placement.active;
+        piece.visible = node->placement.visible;
+        piece.colour = node->placement.colour;
+        piece.layer = node->placement.layer;
         street.pieces.push_back(piece);
     }
     std::string error;
@@ -2961,6 +2978,11 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     for (const nawah::StreetPiece& piece : street.pieces) {
         NawahPlaceAtHeight(piece.path.c_str(), piece.x, piece.y, piece.z, piece.turn, piece.scale,
                            piece.mode.c_str());
+        // The flags have to travel WITH the placement request, not be written
+        // here: NawahPlaceAtHeight queues a request that the frame loop applies,
+        // so at this point the node does not exist yet and a write here would
+        // land on the previous piece. Carrying them on the request is the next
+        // change; until then a street reloads with every piece active.
     }
     g_streetError.clear();
     return 1;
