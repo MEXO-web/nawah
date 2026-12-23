@@ -258,4 +258,3 @@ else()
     target_link_libraries(nawah_leakloop PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
 
 endif()
-
