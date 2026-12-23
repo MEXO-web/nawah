@@ -1844,6 +1844,26 @@ window.nawahStartEngine = function () {
       if (list && list.childElementCount === 0 && tries++ < 40) setTimeout(buildChips, 250);
     };
     buildChips();
+    // A fresh open used to be an editor over an empty canvas: the UI mounted,
+    // the toolbar said the editor was working, and nothing had asked the engine
+    // to start - so the first thing a person saw was a grey rectangle. The
+    // engine starts with the page now. It brings its default street, which is
+    // ground and buildings to look at, and the project that was open last comes
+    // back on top of it.
+    try {
+      await window.nawahStartEngine();
+      const store = app.readProjectStore ? app.readProjectStore() : null;
+      const last = store && store.order && store.order.length ? store.order[0] : '';
+      if (last) await app.openProject(last);
+    } catch (error) {
+      const reason = error && error.message ? error.message : String(error);
+      const banner = document.createElement('div');
+      banner.id = 'engineError';
+      banner.textContent = 'تعذّر تشغيل المحرك: ' + reason;
+      banner.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
+      document.body.appendChild(banner);
+      console.error('nawah: engine did not start: ' + reason);
+    }
   } catch (error) {
     host.textContent = 'the editor did not start: ' + (error && error.message ? error.message : error);
   }
