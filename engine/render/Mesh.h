@@ -8,7 +8,7 @@ namespace nawah {
 // which attribute, plus the index buffer for this particular part of the model.
 class Mesh {
 public:
-    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false) {}
+    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false), hasSkin_(false) {}
     ~Mesh();
 
     // These own GL handles. A copy would be two objects destroying one buffer, so
@@ -25,6 +25,9 @@ public:
 
     GLsizei Count() const { return count_; }
     bool HasUv1() const { return hasUv1_; }
+    // True when the vertex array feeds skin weights, so a caller knows this mesh
+    // can be drawn posed instead of as the file was written.
+    bool HasSkin() const { return hasSkin_; }
     bool Indexed() const { return indexed_; }
 
 private:
@@ -34,6 +37,7 @@ private:
     bool indexed_;
     GLenum indexType_;
     bool hasUv1_;
+    bool hasSkin_;
 };
 
 } // namespace nawah

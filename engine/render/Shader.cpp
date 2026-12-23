@@ -37,6 +37,8 @@ bool Shader::Build(const char* vertexSource, const char* fragmentSource) {
     glBindAttribLocation(program_, 1, "aNormal");
     glBindAttribLocation(program_, 2, "aUv");
     glBindAttribLocation(program_, 3, "aUv1");
+    glBindAttribLocation(program_, 4, "aJoints");
+    glBindAttribLocation(program_, 5, "aWeights");
     glLinkProgram(program_);
 
     glDeleteShader(vs);
@@ -77,6 +79,12 @@ GLint Shader::Location(const char* name) const {
 void Shader::SetMat4(const char* name, const Mat4& value) const {
     const GLint location = Location(name);
     if (location >= 0) glUniformMatrix4fv(location, 1, GL_FALSE, value.m);
+}
+
+void Shader::SetMat4Array(const char* name, const float* values, int count) const {
+    if (values == nullptr || count <= 0) return;
+    const GLint location = Location(name);
+    if (location >= 0) glUniformMatrix4fv(location, count, GL_FALSE, values);
 }
 
 void Shader::SetMat3(const char* name, const Mat3& value) const {

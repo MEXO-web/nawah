@@ -41,6 +41,25 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
         hasUv1_ = false;
     }
 
+    // Skin weights. Slot 4 is the four joint indices and slot 5 the four weights;
+    // a mesh that has none still feeds a constant, so one program draws both a
+    // building and a person without a second shader.
+    if (vertices.HasSkin() && vertices.JointsBuffer() != 0 && vertices.WeightsBuffer() != 0) {
+        glBindBuffer(GL_ARRAY_BUFFER, vertices.JointsBuffer());
+        glEnableVertexAttribArray(4);
+        glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, sizeof(float) * 4, static_cast<void*>(0));
+        glBindBuffer(GL_ARRAY_BUFFER, vertices.WeightsBuffer());
+        glEnableVertexAttribArray(5);
+        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, sizeof(float) * 4, static_cast<void*>(0));
+        hasSkin_ = true;
+    } else {
+        glDisableVertexAttribArray(4);
+        glVertexAttrib4f(4, 0.0f, 0.0f, 0.0f, 0.0f);
+        glDisableVertexAttribArray(5);
+        glVertexAttrib4f(5, 0.0f, 0.0f, 0.0f, 0.0f);
+        hasSkin_ = false;
+    }
+
     if (indices != nullptr && indices->data != nullptr) {
         glGenBuffers(1, &ibo_);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo_);
@@ -64,7 +83,7 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
 
 Mesh::Mesh(Mesh&& other) noexcept
     : vao_(other.vao_), ibo_(other.ibo_), count_(other.count_), indexed_(other.indexed_),
-      indexType_(other.indexType_), hasUv1_(other.hasUv1_) {
+      indexType_(other.indexType_), hasUv1_(other.hasUv1_), hasSkin_(other.hasSkin_) {
     other.vao_ = 0;
     other.ibo_ = 0;
     other.count_ = 0;
@@ -80,6 +99,7 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept {
     indexed_ = other.indexed_;
     indexType_ = other.indexType_;
     hasUv1_ = other.hasUv1_;
+    hasSkin_ = other.hasSkin_;
     other.vao_ = 0;
     other.ibo_ = 0;
     other.count_ = 0;

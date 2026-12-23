@@ -51,6 +51,12 @@ public:
         // Place a piece into the running scene. Returns false and leaves the
         // reason in nodeError when the file cannot be read or uploaded.
         bool (*placeModel)(const char* path, double x, double y, double z, double rotYDegrees) = nullptr;
+        // The crowd. The engine walks the bodies and plays the clips; the script
+        // says who is on the pavement and where they go. A person is an index.
+        int (*personSpawn)(const char* path, double x, double z) = nullptr;
+        bool (*personRoute)(int index, const double* points, int count, double speed) = nullptr;
+        bool (*personPause)(int index, double seconds) = nullptr;
+        int (*personCount)() = nullptr;
         int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 

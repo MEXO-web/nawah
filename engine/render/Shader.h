@@ -20,6 +20,10 @@ public:
     // Uniform setters. A missing uniform is not an error: a shader is free to
     // ignore anything the renderer offers it.
     void SetMat4(const char* name, const Mat4& value) const;
+    // A uniform array of matrices, in one call: a joint palette is uploaded every
+    // frame for every person on the pavement, and one glUniformMatrix4fv for the
+    // whole array is the difference between a pose and a stutter.
+    void SetMat4Array(const char* name, const float* values, int count) const;
     void SetMat3(const char* name, const Mat3& value) const;
     void SetVec2(const char* name, float x, float y) const;
     void SetVec3(const char* name, const Vec3& value) const;

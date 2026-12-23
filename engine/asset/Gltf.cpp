@@ -701,11 +701,16 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
         // set of nodes, and posing it means walking from a joint up through its
         // parents. The local transform of every node is read once here.
         nodes_.resize(n);
+        // Parents are cleared once, before any node is read. Clearing a node's
+        // parent inside the same loop that assigns it threw the parent away
+        // again: node 0 names node 1 as its child, node 1's own turn then reset
+        // node 1's parent to -1, and every joint came out parentless - which
+        // reads as a skeleton that collapses to its own local offsets.
+        for (size_t i = 0; i < n; ++i) nodes_[i].parent = -1;
         for (size_t i = 0; i < n; ++i) {
             const json::Value& node = (*nodes)[i];
             nodeMesh[i] = node.MemberInt("mesh", -1);
             nodes_[i].name = node.MemberString("name", "");
-            nodes_[i].parent = -1;
 
             Mat4 local;
             if (const json::Value* matrix = node.Find("matrix")) {
