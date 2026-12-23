@@ -1629,6 +1629,28 @@ window.nawahStartEngine = function () {
     instance.ccall('NawahSetQuality', null, ['number', 'number', 'number', 'string'],
                    [quality.shadow, quality.textures, quality.ratio, quality.tier]);
     instance.callMain([]);
+    // What the running context actually supports, printed once per device. The
+    // compressed-format question cannot be answered from a desktop: this machine
+    // reports every format as available because its renderer emulates them. On
+    // the phone this line is the answer, and it is in the console the moment the
+    // workspace opens.
+    try {
+      const canvas = document.getElementById('canvas');
+      const gl = canvas && canvas.getContext('webgl2');
+      if (gl) {
+        const formats = ['WEBGL_compressed_texture_etc', 'WEBGL_compressed_texture_etc1',
+                         'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_s3tc',
+                         'EXT_texture_compression_bptc'];
+        const have = formats.filter((name) => !!gl.getExtension(name)).join(',') || 'none';
+        const info = gl.getExtension('WEBGL_debug_renderer_info');
+        const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        // No sample count here: asking a canvas for its context a second time
+        // reports the attributes of the ask, not of the context the engine made,
+        // so the number was wrong in exactly the case it was meant to prove.
+        console.log('nawah: context ' + renderer + ', max texture ' + gl.getParameter(gl.MAX_TEXTURE_SIZE) +
+                    ', compressed: ' + have);
+      }
+    } catch (error) {}
     return instance;
   })();
   return window.__nawahEnginePromise;
