@@ -154,6 +154,23 @@ void WebPlatform::ResizeIfNeeded() {
                  w, h, cssW, cssH, ratio, emscripten_get_device_pixel_ratio());
 }
 
+// One line, only when the numbers change: the canvas size the page reports, the
+// size the engine is holding, and what the element actually is. A viewport that
+// does not match the drawing buffer is invisible in the picture except as sky,
+// so the numbers have to say it.
+static void TraceCanvasSize(double cssW, double cssH, int elementW, int elementH, int heldW, int heldH) {
+    static double lastCssW = -1, lastCssH = -1;
+    static int lastElementW = -1, lastElementH = -1, lastHeldW = -1, lastHeldH = -1;
+    if (cssW == lastCssW && cssH == lastCssH && elementW == lastElementW && elementH == lastElementH &&
+        heldW == lastHeldW && heldH == lastHeldH) {
+        return;
+    }
+    lastCssW = cssW; lastCssH = cssH;
+    lastElementW = elementW; lastElementH = elementH;
+    lastHeldW = heldW; lastHeldH = heldH;
+    std::fprintf(stderr, "web: sizes css %.0fx%.0f element %dx%d engine %dx%d\n", cssW, cssH, elementW, elementH, heldW, heldH);
+}
+
 bool WebPlatform::PumpEvents() {
     // A browser has no blocking loop: the page must return to the event loop for
     // the frame to be composited. emscripten_sleep yields here and resumes on the
@@ -161,6 +178,13 @@ bool WebPlatform::PumpEvents() {
     // Android and in the offscreen renderer.
     emscripten_sleep(0);
     ResizeIfNeeded();
+    {
+        double cssW = 0.0, cssH = 0.0;
+        int elementW = 0, elementH = 0;
+        CssSize(&cssW, &cssH);
+        emscripten_get_canvas_element_size("#canvas", &elementW, &elementH);
+        TraceCanvasSize(cssW, cssH, elementW, elementH, width_, height_);
+    }
     return true;
 }
 
