@@ -1041,7 +1041,13 @@ void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
         std::fprintf(stderr, "pos person %d %.3f %.3f\n", ped.node, static_cast<double>(feet.x), static_cast<double>(feet.z));
     }
     node.placement.rotationYDegrees = yawDegrees;
-    node.matrix = nawah::Mat4::Translation(feet) * nawah::Mat4::RotationY(yawDegrees * 3.14159265358979323846f / 180.0f);
+    // The scale has to be in this matrix too: a scanned rig is authored in
+    // centimetres, and a person who walks out of their own scale turns into a
+    // building-sized silhouette the moment they take a step.
+    const float s = node.placement.scale;
+    node.matrix = nawah::Mat4::Translation(feet) *
+                  nawah::Mat4::RotationY(yawDegrees * 3.14159265358979323846f / 180.0f) *
+                  nawah::Mat4::Scale(nawah::Vec3(s, s, s));
     if (ped.model != nullptr) ped.model->SetPlacement(node.matrix);
 }
 
