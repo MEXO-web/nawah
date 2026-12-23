@@ -125,6 +125,54 @@ void StreetRoundTrip() {
     Check(page.pieces.size() == 1 && page.pieces[0].y == 0.0f,
           "an older file with no height still opens, on the ground");
 
+    // A street saved before pieces had an active flag, a visibility flag, a
+    // colour or a layer. This is what شارع-1 on the launcher is, and it has to
+    // open exactly as it was written: every piece present, every piece on.
+    const std::string legacy =
+        "{\"schema\":1,\"engine\":\"Nawah\",\"name\":\"شارع-1\",\"pieces\":"
+        "[{\"p\":\"scenes/city/road-20.glb\",\"x\":0,\"y\":0,\"z\":0,\"r\":0,\"s\":1,\"m\":\"solid\"},"
+        "{\"p\":\"scenes/street/lamp-american.glb\",\"x\":-6,\"y\":0,\"z\":18,\"r\":0,\"s\":1,\"m\":\"solid\"}]}";
+    nawah::Street old;
+    Check(nawah::ParseStreetJson(legacy, &old, &error) && old.pieces.size() == 2,
+          "a street saved before the piece flags still opens");
+    if (old.pieces.size() == 2) {
+        bool allOn = true;
+        bool allVisible = true;
+        bool noColour = true;
+        bool defaultLayer = true;
+        for (const nawah::StreetPiece& piece : old.pieces) {
+            if (!piece.active) allOn = false;
+            if (!piece.visible) allVisible = false;
+            if (!piece.colour.empty()) noColour = false;
+            if (piece.layer != 0) defaultLayer = false;
+        }
+        Check(allOn, "a piece with no active field reads as active");
+        Check(allVisible, "a piece with no visible field reads as visible");
+        Check(noColour, "a piece with no colour field has no override");
+        Check(defaultLayer, "a piece with no layer field is on layer 0");
+        Check(old.name == "شارع-1", "and the old street keeps its name");
+    }
+
+    // And the flags survive a round trip through the writer, so a street saved
+    // with a piece switched off opens with it switched off.
+    nawah::Street withFlags;
+    nawah::StreetPiece off;
+    off.path = "scenes/city/road-20.glb";
+    off.active = false;
+    off.visible = false;
+    off.colour = "#ff8800";
+    off.layer = 3;
+    withFlags.pieces.push_back(off);
+    nawah::Street flagsBack;
+    Check(nawah::ParseStreetJson(nawah::WriteStreetJson(withFlags), &flagsBack, &error) &&
+          flagsBack.pieces.size() == 1, "a street with flags round-trips");
+    if (flagsBack.pieces.size() == 1) {
+        Check(!flagsBack.pieces[0].active, "a piece saved inactive opens inactive");
+        Check(!flagsBack.pieces[0].visible, "a piece saved hidden opens hidden");
+        Check(flagsBack.pieces[0].colour == "#ff8800", "the colour override survives");
+        Check(flagsBack.pieces[0].layer == 3, "the layer survives");
+    }
+
     // And a real file on disk, written and read by the same code the app calls.
     const std::string path = "/tmp/nawah-test-street.json";
     std::string fileError;
