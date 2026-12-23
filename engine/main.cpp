@@ -261,15 +261,39 @@ int SetNodeModeByName(const std::string& name, const char* mode) {
 // about the piece that has to be visible before you walk into it. A physical
 // piece is tinted warm, so the one that falls and can be pushed is not mistaken
 // for the one that is bolted down.
+// "#rrggbb" as a tint, or white when the text is empty. The setter refuses
+// anything that is not this shape, so a half-written colour cannot reach here.
+static nawah::Vec3 ColourFromHex(const std::string& text) {
+    if (text.size() != 7 || text[0] != '#') return nawah::Vec3(1.0f, 1.0f, 1.0f);
+    const auto nibble = [](char c) {
+        if (c >= '0' && c <= '9') return static_cast<int>(c - '0');
+        if (c >= 'a' && c <= 'f') return static_cast<int>(c - 'a' + 10);
+        if (c >= 'A' && c <= 'F') return static_cast<int>(c - 'A' + 10);
+        return 0;
+    };
+    const auto channel = [&nibble, &text](size_t at) {
+        return static_cast<float>(nibble(text[at]) * 16 + nibble(text[at + 1])) / 255.0f;
+    };
+    return nawah::Vec3(channel(1), channel(3), channel(5));
+}
+
 void ApplyNodeLook(SceneNode& node) {
     if (node.model == nullptr) return;
+    nawah::Vec3 tint(1.0f, 1.0f, 1.0f);
+    float alpha = 1.0f;
     if (node.placement.mode == "ghost") {
-        node.model->SetLook(nawah::Vec3(0.62f, 0.84f, 1.0f), 0.34f);
+        tint = nawah::Vec3(0.62f, 0.84f, 1.0f);
+        alpha = 0.34f;
     } else if (node.placement.mode == "physical") {
-        node.model->SetLook(nawah::Vec3(1.0f, 0.78f, 0.42f), 1.0f);
-    } else {
-        node.model->SetLook(nawah::Vec3(1.0f, 1.0f, 1.0f), 1.0f);
+        tint = nawah::Vec3(1.0f, 0.78f, 0.42f);
+        alpha = 1.0f;
     }
+    // The colour the person chose wins over the mode's own tint: they picked it,
+    // and the mode's tint only says what the piece does. The mode still decides
+    // whether it is see-through. Before this, the colour was stored, saved and
+    // reported back, and never reached the model at all.
+    if (!node.placement.colour.empty()) tint = ColourFromHex(node.placement.colour);
+    node.model->SetLook(tint, alpha);
 }
 
 void RebuildNodeMatrix(SceneNode& node) {
@@ -2644,7 +2668,9 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceColour(int index, const char* colour) {
         g_nodeError = "bad-colour";
         return 0;
     }
-    g_nodes[static_cast<size_t>(real)].placement.colour = wanted;
+    SceneNode& node = g_nodes[static_cast<size_t>(real)];
+    node.placement.colour = wanted;
+    ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     g_nodeError.clear();
     return 1;
