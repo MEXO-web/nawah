@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <string>
 
 #include "../Platform.h"
@@ -57,6 +58,12 @@ private:
     bool animate_;
     std::string outputPrefix_;
     Input input_;
+    // Per-frame timings for the benchmark, printed as the frames are drawn.
+    bool benchStarted_ = false;
+    std::chrono::steady_clock::time_point benchStart_;
+    std::chrono::steady_clock::time_point benchLast_;
+    int benchFrames_ = 0;
+    double benchTotalMs_ = 0.0;
 };
 
 } // namespace nawah

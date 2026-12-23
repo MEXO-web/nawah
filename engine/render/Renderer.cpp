@@ -693,8 +693,16 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     if (shadowValid_ && geometryGeneration_ == shadowGeneration_ &&
         Length(center - shadowCenter_) < 2.0f &&
         Length(light.direction - shadowLight_) < 1.0e-4f) {
+        ++shadowReuses_;
         return;
     }
+
+    ++shadowRebuilds_;
+    std::fprintf(stderr,
+                 "nawah: shadow map rebuilt (#%d, %d reuse(s)): generation %llu, centre moved %.2f m, light moved %.5f\n",
+                 shadowRebuilds_, shadowReuses_, geometryGeneration_,
+                 static_cast<double>(Length(center - shadowCenter_)),
+                 static_cast<double>(Length(light.direction - shadowLight_)));
 
     const Vec3 toLight = Normalize(-light.direction);      // from the world towards the sun
     const Vec3 eye = center + toLight * (radius * 2.0f);
@@ -802,19 +810,16 @@ bool Renderer::InitAmbientOcclusion(int width, int height) {
 }
 
 bool Renderer::AmbientOcclusionKey::operator==(const AmbientOcclusionKey& other) const {
-    if (width != other.width || height != other.height) return false;
-    if (generation != other.generation) return false;
-    for (int i = 0; i < 16; ++i) {
-        if (viewProjection[i] != other.viewProjection[i]) return false;
-    }
-    for (int i = 0; i < 3; ++i) {
-        if (eye[i] != other.eye[i]) return false;
-    }
-    return true;
+    // Only what the pass itself is made of: the viewport and the geometry. The
+    // camera is compared against its own thresholds below, because a camera that
+    // moved a centimetre reads the same occlusion, and treating it as a change
+    // rebuilt the whole pass every frame the person walked.
+    return width == other.width && height == other.height && generation == other.generation;
 }
 
 void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
-                                     const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax) {
+                                     const Vec3& forward, const DirectionalLight& light, const Vec3& boundsMin,
+                                     const Vec3& boundsMax) {
     // Half the frame's resolution, which is where a soft term belongs: at full
     // resolution it costs four times as much to compute a value that gets
     // bilinearly filtered anyway.
@@ -826,18 +831,29 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
         aoKeyValid_ = false;
     }
 
-    // Rebuild only when the camera, the viewport or the geometry has changed.
-    // Everything the pass reads is in this key; anything not in it would be a
-    // stale buffer, so nothing gets added to the pass without being in the key.
+    // Rebuild only when the geometry changed, the viewport changed, or the
+    // camera has moved or turned far enough for the occlusion to look different.
     AmbientOcclusionKey key;
-    for (int i = 0; i < 16; ++i) key.viewProjection[i] = viewProjection.m[i];
     key.eye[0] = eye.x;
     key.eye[1] = eye.y;
     key.eye[2] = eye.z;
+    key.forward[0] = forward.x;
+    key.forward[1] = forward.y;
+    key.forward[2] = forward.z;
     key.width = aoWidth_;
     key.height = aoHeight_;
     key.generation = geometryGeneration_;
-    if (aoKeyValid_ && aoKey_ == key) {
+    bool same = aoKeyValid_ && aoKey_ == key;
+    if (same) {
+        const Vec3 lastEye(aoKey_.eye[0], aoKey_.eye[1], aoKey_.eye[2]);
+        const Vec3 lastForward(aoKey_.forward[0], aoKey_.forward[1], aoKey_.forward[2]);
+        const float moved = Length(eye - lastEye);
+        float turn = 0.0f;
+        const float dot = lastForward.x * forward.x + lastForward.y * forward.y + lastForward.z * forward.z;
+        if (dot < 0.999999f) turn = std::acos(dot < -1.0f ? -1.0f : dot) * 57.2957795f;
+        if (moved > aoMoveMetres_ || turn > aoTurnDegrees_) same = false;
+    }
+    if (same) {
         ++aoReuses_;
         if (!aoReuseReported_) {
             aoReuseReported_ = true;
@@ -1065,7 +1081,7 @@ int Renderer::LevelFor(const Model& model, const Vec3& center, const Vec3& eye, 
 
 void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camera, const DirectionalLight& light,
                           const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax) {
-    DrawModelsWithViewProjection(models, camera.ViewProjection(), camera.Position(), light, sky,
+    DrawModelsWithViewProjection(models, camera.ViewProjection(), camera.Position(), camera.Forward(), light, sky,
                                  boundsMin, boundsMax, true);
     // Water reads the camera's own matrices, so it stays on the camera path and
     // out of the probe's.
@@ -1078,8 +1094,9 @@ void Renderer::DrawModels(const std::vector<Model*>& models, const Camera& camer
 }
 
 void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, const Mat4& viewProjection,
-                                            const Vec3& eye, const DirectionalLight& light, const Sky& sky,
-                                            const Vec3& boundsMin, const Vec3& boundsMax, bool shadowPass) {
+                                            const Vec3& eye, const Vec3& forward, const DirectionalLight& light,
+                                            const Sky& sky, const Vec3& boundsMin, const Vec3& boundsMax,
+                                            bool shadowPass) {
     bool anyGeometry = false;
     for (const Model* model : models) {
         if (model != nullptr && !model->DrawCalls().empty()) { anyGeometry = true; break; }
@@ -1088,7 +1105,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
 
     if (shadowPass) RenderShadowMap(models, eye, light, boundsMin, boundsMax);
     if (shadowPass && !inProbe_ && aoStrength_ > 0.0f) {
-        BuildAmbientOcclusion(models, viewProjection, eye, light, boundsMin, boundsMax);
+        BuildAmbientOcclusion(models, viewProjection, eye, forward, light, boundsMin, boundsMax);
     }
 
     meshShader_.Use();
@@ -1349,7 +1366,8 @@ void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin
         const Mat4 view = Mat4::LookAt(origin, origin + directions[face], ups[face]);
         const Mat4 viewProjection = projection * view;
         DrawSkyWithViewProjection(viewProjection, origin, sky, light);
-        DrawModelsWithViewProjection(models, viewProjection, origin, light, sky, boundsMin, boundsMax, face == 0);
+        DrawModelsWithViewProjection(models, viewProjection, origin, directions[face], light, sky, boundsMin, boundsMax,
+                                     face == 0);
 
         glReadPixels(0, 0, probeSize_, probeSize_, GL_RGBA, GL_FLOAT, pixels.data());
         if (dumpPrefix != nullptr && *dumpPrefix != '\0') {
