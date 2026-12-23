@@ -1,0 +1,48 @@
+name: people preview
+
+# A build of one branch, published as an artifact: the map team needs a page
+# that runs the people, not a source tree. Kept separate from web.yml so this
+# branch can produce a build without touching the pipeline main depends on.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.61
+
+      - name: Configure
+        run: emcmake cmake -B build-web -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build-web -j4 2>&1 | tail -80
+
+      - name: Package
+        if: always()
+        run: |
+          set -e
+          mkdir -p dist
+          cp "$(find build-web -maxdepth 2 -name '*.html' | head -1)" dist/index.html || true
+          for f in $(find build-web -maxdepth 2 -name '*.js' -o -name '*.wasm'); do cp "$f" dist/; done
+          ls -la dist
+          # The page reads its scenes and models over HTTP, so the build is only
+          # usable with them beside it.
+          mkdir -p dist/scenes dist/engine/platform/web
+          cp -r scenes/player scenes/packed scenes/city scenes/empty.nawah dist/scenes/ || true
+          cp scenes/street-life.nawah scenes/street-close.nawah scenes/street-crowd.nawah scenes/crowd-sample.json dist/scenes/ || true
+          cp -r engine/platform/web/editor dist/editor
+          du -sh dist
+
+      - name: Upload preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: people-preview
+          path: dist
+          if-no-files-found: warn
