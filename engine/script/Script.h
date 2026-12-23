@@ -65,6 +65,9 @@ public:
         // people.phase(index, seconds): where in the walk cycle this person
         // starts, so a pavement does not step in unison.
         bool (*personPhase)(int index, double seconds) = nullptr;
+        // people.talkWith(a, b): two people stop, face each other and take turns
+        // talking, with silences between the turns.
+        bool (*peopleTalk)(int first, int second) = nullptr;
         int (*personCount)() = nullptr;
         // A car: the same route walker with no skeleton, so it is drawn moving
         // and its wheels do not turn. Traffic, not animation.

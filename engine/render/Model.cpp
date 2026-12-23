@@ -799,6 +799,11 @@ void Model::SeekClip(float seconds) {
     if (clipTime_ < 0.0f) clipTime_ += clip.duration;
 }
 
+void Model::SetHeadLook(float yawDegrees, float pitchDegrees) {
+    headYaw_ = yawDegrees;
+    headPitch_ = pitchDegrees;
+}
+
 float Model::ClipDuration() const {
     if (currentClip_ < 0 || currentClip_ >= static_cast<int>(animations_.size())) return 0.0f;
     return animations_[static_cast<size_t>(currentClip_)].duration;
@@ -878,12 +883,43 @@ void Model::UpdateAnimation(float dt) {
         }
     }
 
+    // A head turned where the clip does not look. Applied to the sampled local
+    // rotation of the head bone, before the node matrices are built, so the
+    // palette carries it like any other pose.
+    if (headYaw_ != 0.0f || headPitch_ != 0.0f) {
+        if (headNode_ == -2) {
+            headNode_ = -1;
+            for (size_t i = 0; i < nodes_.size(); ++i) {
+                const std::string& name = nodes_[i].name;
+                if (name == "head" || name == "Head" || name == "mixamorig:Head") { headNode_ = static_cast<int>(i); break; }
+            }
+        }
+        if (headNode_ >= 0 && static_cast<size_t>(headNode_) < nodes_.size()) {
+            const float halfYaw = headYaw_ * 0.5f * 3.14159265358979323846f / 180.0f;
+            const float halfPitch = headPitch_ * 0.5f * 3.14159265358979323846f / 180.0f;
+            const Vec4 turn(0.0f, std::sin(halfYaw), 0.0f, std::cos(halfYaw));
+            const Vec4 tilt(std::sin(halfPitch), 0.0f, 0.0f, std::cos(halfPitch));
+            const Vec4& a = turn;   // yaw first
+            const Vec4& b = tilt;   // then pitch
+            const Vec4 extra(a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+                             a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+                             a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+                             a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
+            Vec4& rotation = nodeRotation_[static_cast<size_t>(headNode_)];
+            const float x = rotation.w * extra.x + rotation.x * extra.w + rotation.y * extra.z - rotation.z * extra.y;
+            const float y = rotation.w * extra.y - rotation.x * extra.z + rotation.y * extra.w + rotation.z * extra.x;
+            const float z = rotation.w * extra.z + rotation.x * extra.y - rotation.y * extra.x + rotation.z * extra.w;
+            const float w = rotation.w * extra.w - rotation.x * extra.x - rotation.y * extra.y - rotation.z * extra.z;
+            const float length = std::sqrt(x * x + y * y + z * z + w * w);
+            if (length > 1.0e-6f) rotation = Vec4(x / length, y / length, z / length, w / length);
+        }
+    }
+
     for (size_t i = 0; i < nodes_.size(); ++i) {
         nodeLocal_[i] = Mat4::Translation(nodeTranslation_[i]) *
                         Mat4::FromQuaternion(nodeRotation_[i].x, nodeRotation_[i].y, nodeRotation_[i].z, nodeRotation_[i].w) *
                         Mat4::Scale(nodeScale_[i]);
-    }
-    // Parents before children. A file may list a child before its parent, so a
+    }    // Parents before children. A file may list a child before its parent, so a
     // node walks up to its nearest unresolved ancestor and the chain is filled in
     // from there; the depth guard is for a malformed file with a cycle in it.
     std::vector<char> resolved(nodes_.size(), 0);

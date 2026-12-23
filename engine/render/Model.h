@@ -83,6 +83,11 @@ public:
     // otherwise: they are all spawned on frame zero and every clip starts at
     // zero, so the crowd lifts the same leg at the same instant.
     void SeekClip(float seconds);
+    // Turn the head where the clip does not: an offset in degrees applied after
+    // the clip is sampled, yaw around y and pitch around x. Two people facing
+    // each other still stare past each other otherwise, because every clip looks
+    // straight ahead.
+    void SetHeadLook(float yawDegrees, float pitchDegrees);
     int CurrentClip() const { return currentClip_; }
     float ClipTime() const { return clipTime_; }
     float ClipDuration() const;
@@ -132,6 +137,9 @@ private:
     float clipTime_ = 0.0f;
     bool clipLoops_ = true;
     float animationSpeed_ = 1.0f;
+    int headNode_ = -2;                    // -2 not looked for yet, -1 none
+    float headYaw_ = 0.0f;
+    float headPitch_ = 0.0f;
     bool warnedCubicSpline_ = false;
     float uvPerMetre_ = 1.0f;
     Mat4 placement_;

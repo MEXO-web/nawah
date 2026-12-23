@@ -824,6 +824,7 @@ struct Pedestrian {
     int clipWalk = -1;
     int clipIdle = -1;
     int clipTalk = -1;
+    int clipListen = -1;
     int clipSmoke = -1;
     // What this person is doing right now, and for how much longer. A city is not
     // a loop of walking: somebody stops for a cigarette, somebody meets somebody
@@ -841,6 +842,18 @@ struct Pedestrian {
     // not only at spawn, because a stop and a restart would otherwise re-sync them.
     float phase = 0.0f;
     unsigned int seed = 1u;
+    // ---- a conversation ------------------------------------------------------
+    // Two people talking are one machine with two bodies: somebody speaks, the
+    // other listens, the turn passes, and now and then neither speaks. Nobody
+    // holds a turn forever and nobody speaks over anybody, because the state
+    // lives on the pair and only one of them can be the speaker.
+    int talkPartner = -1;      // the other half of the pair, or -1
+    bool speaking = false;
+    float turnLeft = 0.0f;     // seconds left in the current turn
+    float silenceLeft = 0.0f;  // seconds left of a shared silence
+    float gazeTime = 0.0f;
+    float glanceLeft = 0.0f;   // seconds left of a glance away from the partner
+    float glanceYaw = 0.0f;
 };
 std::vector<Pedestrian> g_pedestrians;
 // How close two people have to stand to be talking to each other.
@@ -895,14 +908,14 @@ int SpawnActor(const char* path, double x, double z, bool vehicle) {
     }
     ped.clipIdle = ped.model->FindClip("idle");
     ped.clipTalk = ped.model->FindClip("talk");
+    ped.clipListen = ped.model->FindClip("listen");
     ped.clipSmoke = ped.model->FindClip("smoke");
     // A seed from where they are standing, so two people on the same pavement do
     // not roll the same numbers in step with each other.
     ped.seed = static_cast<unsigned int>((static_cast<int>(x * 97.0) << 16) ^
                                          static_cast<int>(z * 131.0)) ^ 0x9E3779B9u;
     if (ped.seed == 0u) ped.seed = 1u;
-    if (ped.clipIdle < 0) ped.clipIdle = ped.clipWalk;
-    if (ped.clipTalk < 0) ped.clipTalk = ped.clipIdle;
+    if (ped.clipIdle < 0) ped.clipIdle = ped.clipWalk;    if (ped.clipTalk < 0) ped.clipTalk = ped.clipIdle;
     if (ped.clipWalk >= 0) ped.model->PlayClip(ped.clipWalk, true);
     g_pedestrians.push_back(ped);
     std::fprintf(stderr, "nawah: %s %d is '%s' at %.2f %.2f, clips walk %d idle %d talk %d\n",
@@ -969,6 +982,61 @@ bool SetPersonRoute(int index, const double* points, int count, double speed) {
         if (nawah::Length(fromStart) < 0.5f) ped.target = 1;
     }
     ped.speed = speed > 0.05 ? static_cast<float>(speed) : 1.35f;
+    return true;
+}
+
+// people.talkWith(a, b): make two people a conversation. They stop, turn to each
+// other, and take turns speaking, with silences between the turns. The state
+// lives on the pair, so only one of them can ever be the speaker.
+float WrapDegrees(float degrees);
+float NextChance(unsigned int* state);
+
+bool SetPeopleTalking(int first, int second) {
+    if (first < 0 || second < 0) return false;
+    if (first == second) return false;
+    if (static_cast<size_t>(first) >= g_pedestrians.size()) return false;
+    if (static_cast<size_t>(second) >= g_pedestrians.size()) return false;
+    Pedestrian& a = g_pedestrians[static_cast<size_t>(first)];
+    Pedestrian& b = g_pedestrians[static_cast<size_t>(second)];
+    if (a.vehicle || b.vehicle) return false;
+    if (a.node < 0 || b.node < 0) return false;
+    if (static_cast<size_t>(a.node) >= g_nodes.size()) return false;
+    if (static_cast<size_t>(b.node) >= g_nodes.size()) return false;
+
+    const nawah::Vec3 here = g_nodes[static_cast<size_t>(a.node)].placement.position;
+    const nawah::Vec3 there = g_nodes[static_cast<size_t>(b.node)].placement.position;
+    nawah::Vec3 between = there - here;
+    between.y = 0.0f;
+    if (nawah::Length(between) < 0.05f) return false;
+
+    // Each turns to face the other, and stays facing them: a conversation is not
+    // two people addressing the middle distance.
+    const float toB = std::atan2(between.x, between.z) * 180.0f / 3.14159265358979323846f;
+    a.yaw = WrapDegrees(toB);
+    b.yaw = WrapDegrees(toB + 180.0f);
+    a.behaviour = 3;
+    b.behaviour = 3;
+    // A conversation has no end time of its own: it runs until the scene takes
+    // them out of it. behaviourLeft of zero would end it on the next frame.
+    a.behaviourLeft = 1.0e9f;
+    b.behaviourLeft = 1.0e9f;
+    a.talkPartner = second;
+    b.talkPartner = first;
+    a.partner = second;
+    b.partner = first;
+    a.silenceLeft = 0.0f;
+    b.silenceLeft = 0.0f;
+    a.gazeTime = NextChance(&a.seed) * 6.0f;
+    b.gazeTime = NextChance(&b.seed) * 6.0f;
+    a.glanceLeft = 0.0f;
+    b.glanceLeft = 0.0f;
+    // Who opens: the one with the smaller seed, so a street of pairs does not
+    // start every conversation with the same side.
+    const bool aFirst = a.seed < b.seed;
+    a.speaking = aFirst;
+    b.speaking = !aFirst;
+    a.turnLeft = 2.2f + NextChance(&a.seed) * 3.2f;
+    b.turnLeft = a.turnLeft;
     return true;
 }
 
@@ -1169,9 +1237,12 @@ void UpdatePeople(float dt) {
                     }
                 }
             }
-            if (ped.behaviourLeft <= 0.0f) {
+            if (ped.behaviourLeft <= 0.0f && ped.talkPartner < 0) {
                 ped.behaviour = 0;
                 ped.partner = -1;
+                ped.talkPartner = -1;
+                ped.speaking = false;
+                ped.silenceLeft = 0.0f;
             }
         } else if (ped.route.size() >= 2) {
             const nawah::Vec3& target = ped.route[ped.target];
@@ -1242,11 +1313,68 @@ void UpdatePeople(float dt) {
             }
         }
 
+        // A conversation keeps its own clock. The pair is driven from the lower
+        // index so the turn advances once per frame and not once per body, and
+        // only one of the two can be the speaker: that is what makes talking over
+        // each other impossible rather than unlikely.
+        if (ped.behaviour == 3 && ped.talkPartner >= 0 &&
+            static_cast<size_t>(ped.talkPartner) < g_pedestrians.size() &&
+            i < static_cast<size_t>(ped.talkPartner)) {
+            Pedestrian& other = g_pedestrians[static_cast<size_t>(ped.talkPartner)];
+            if (ped.silenceLeft > 0.0f) {
+                ped.silenceLeft -= dt;
+                other.silenceLeft = ped.silenceLeft;
+                if (ped.silenceLeft <= 0.0f) {
+                    // Whoever was waiting usually starts; sometimes the same
+                    // person carries on.
+                    const bool swap = NextChance(&ped.seed) < 0.7f;
+                    if (swap) ped.speaking = !ped.speaking;
+                    other.speaking = !ped.speaking;
+                    ped.turnLeft = 1.8f + NextChance(&ped.seed) * 3.4f;
+                    other.turnLeft = ped.turnLeft;
+                }
+            } else {
+                ped.turnLeft -= dt;
+                other.turnLeft = ped.turnLeft;
+                if (ped.turnLeft <= 0.0f) {
+                    if (NextChance(&ped.seed) < 0.22f) {
+                        // Neither speaks for a moment: a real conversation is not
+                        // a relay race.
+                        ped.silenceLeft = 1.0f + NextChance(&ped.seed) * 1.8f;
+                        other.silenceLeft = ped.silenceLeft;
+                        ped.speaking = false;
+                        other.speaking = false;
+                    } else {
+                        ped.speaking = !ped.speaking;
+                        other.speaking = !ped.speaking;
+                        // Turns are not all the same length, and a short one now
+                        // and then keeps the rhythm from reading as a metronome.
+                        const float roll = NextChance(&ped.seed);
+                        ped.turnLeft = roll < 0.25f ? 0.9f + NextChance(&ped.seed) * 0.8f
+                                                    : 1.9f + NextChance(&ped.seed) * 3.6f;
+                        other.turnLeft = ped.turnLeft;
+                    }
+                }
+            }
+            static const bool talkTrace = std::getenv("NAWAH_TALK_DEBUG") != nullptr;
+            if (talkTrace) {
+                std::fprintf(stderr, "talk pair=%zu-%d a=%d b=%d silence=%.2f turn=%.2f\n", i, ped.talkPartner,
+                             ped.speaking ? 1 : 0, other.speaking ? 1 : 0,
+                             static_cast<double>(ped.silenceLeft), static_cast<double>(ped.turnLeft));
+            }
+        }
+
         const bool walking = ped.behaviour == 0;
         ped.talking = ped.behaviour == 3;
         int wanted = ped.clipIdle;
-        if (ped.behaviour == 3) wanted = ped.clipTalk;
-        else if (ped.behaviour == 2) wanted = ped.clipSmoke;
+        if (ped.behaviour == 3) {
+            // Speaking and listening are two different clips, and a body with no
+            // listening clip falls back to standing rather than to talking over
+            // the other person.
+            if (ped.speaking) wanted = ped.clipTalk;
+            else if (ped.clipListen >= 0) wanted = ped.clipListen;
+            else wanted = ped.clipIdle;
+        } else if (ped.behaviour == 2) wanted = ped.clipSmoke;
         else if (walking) wanted = ped.clipWalk;
         // A clip that has just started starts at its own zero: put this person's
         // phase back on it, so a stop and a walk on do not drop them back in step
@@ -1256,6 +1384,26 @@ void UpdatePeople(float dt) {
             ped.model->SeekClip(wanted == ped.clipWalk ? ped.phase : 0.0f);
         }
         ped.model->SetAnimationSpeed(walking ? ped.speed / (ped.stride > 0.05f ? ped.stride : kWalkStrideMetres) : 1.0f);
+
+        // Where the head is pointed. A clip looks straight ahead, so two people
+        // facing each other still read as staring past each other; a small sway
+        // and an occasional glance away is what stops a conversation looking like
+        // two mannequins bolted together.
+        if (ped.behaviour == 3) {
+            ped.gazeTime += dt;
+            if (ped.glanceLeft > 0.0f) {
+                ped.glanceLeft -= dt;
+            } else if (NextChance(&ped.seed) < dt * 0.3f) {
+                ped.glanceLeft = 0.5f + NextChance(&ped.seed) * 0.9f;
+                ped.glanceYaw = (NextChance(&ped.seed) < 0.5f ? -1.0f : 1.0f) * (12.0f + NextChance(&ped.seed) * 12.0f);
+            }
+            const float sway = 4.5f * std::sin(ped.gazeTime * 0.8f);
+            const float glance = ped.glanceLeft > 0.0f ? ped.glanceYaw : 0.0f;
+            ped.model->SetHeadLook(sway + glance, 0.0f);
+        } else {
+            ped.model->SetHeadLook(0.0f, 0.0f);
+        }
+
         // The pose is rebuilt every frame whether the person moved or not: an idle
         // clip breathes, and a body that stops updating freezes mid-stride.
         ped.model->UpdateAnimation(dt);
@@ -1878,6 +2026,9 @@ int RunEngine(nawah::Platform& platform) {
         };
         scriptContext.personPhase = [](int index, double seconds) -> bool {
             return SetPersonPhase(index, seconds);
+        };
+        scriptContext.peopleTalk = [](int first, int second) -> bool {
+            return SetPeopleTalking(first, second);
         };
         scriptContext.personPause = [](int index, double seconds) -> bool {
             return SetPersonPause(index, seconds);

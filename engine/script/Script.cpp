@@ -252,6 +252,17 @@ int l_people_phase(lua_State* L) {
     return 1;
 }
 
+// people.talkWith(a, b): two people stop, face each other and hold a
+// conversation - one speaks, the other listens, the turn passes, and now and then
+// neither speaks.
+int l_people_talk_with(lua_State* L) {
+    const int first = static_cast<int>(luaL_checkinteger(L, 1));
+    const int second = static_cast<int>(luaL_checkinteger(L, 2));
+    if (g_context == nullptr || g_context->peopleTalk == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->peopleTalk(first, second));
+    return 1;
+}
+
 // people.scale(index, metres) and people.tint(index, r, g, b): the scan is one
 // person, so a street of them needs a height and a colour that are not all the same.
 int l_people_scale(lua_State* L) {
@@ -496,6 +507,7 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "car", l_people_car);
     RegisterTableFunction(L, "people", "stride", l_people_stride);
     RegisterTableFunction(L, "people", "phase", l_people_phase);
+    RegisterTableFunction(L, "people", "talkWith", l_people_talk_with);
     RegisterTableFunction(L, "people", "scale", l_people_scale);
     RegisterTableFunction(L, "people", "tint", l_people_tint);
     RegisterTableFunction(L, "people", "do_", l_people_behaviour);
