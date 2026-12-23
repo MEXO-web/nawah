@@ -101,6 +101,15 @@ if(EMSCRIPTEN)
         # The browser cannot block inside a while loop, so the frame loop yields
         # once per pass. Asyncify makes that possible without touching main.cpp.
         -sASYNCIFY=1
+        # Jolt steps the world through its own job system, and the job that finds
+        # contacts and builds them needs more stack than the 64 KB Emscripten
+        # gives by default: with one dynamic body the stack ran out inside
+        # JPH::PhysicsSystem::ProcessBodyPair and the trap surfaced later, in
+        # whatever function happened to run next, as a memory-access error. A
+        # build with the stack check on says it plainly (64 KB fails, 128 KB holds
+        # six dynamic bodies). Half a megabyte is 0.1% of the 512 MB ceiling and
+        # leaves room for a street full of pieces.
+        -sSTACK_SIZE=524288
         # Reading the .glb and the scene file is a plain HTTP GET from the page.
         -sFETCH=1
         -sENVIRONMENT=web
