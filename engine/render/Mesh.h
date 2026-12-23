@@ -8,7 +8,7 @@ namespace nawah {
 // which attribute, plus the index buffer for this particular part of the model.
 class Mesh {
 public:
-    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false) {}
+    Mesh() : vao_(0), ibo_(0), count_(0), indexed_(false), indexType_(GL_UNSIGNED_INT), hasUv1_(false), hasColor_(false) {}
     ~Mesh();
 
     // These own GL handles. A copy would be two objects destroying one buffer, so
@@ -20,6 +20,7 @@ public:
     Mesh& operator=(Mesh&& other) noexcept;
 
     bool Build(const VertexBuffer& vertices, const IndexSet* indices);
+    bool HasVertexColor() const { return hasColor_; }
     void Destroy();
     void Draw() const;
     // One call for `instances` placements of this mesh. The instance transforms
@@ -38,6 +39,7 @@ private:
     bool indexed_;
     GLenum indexType_;
     bool hasUv1_;
+    bool hasColor_;
 };
 
 } // namespace nawah

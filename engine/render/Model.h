@@ -13,6 +13,9 @@ struct DrawCall {
     int mesh = 0;
     int material = -1;
     Mat4 world;
+    // A merged colour-only draw has no material of its own; this says whether it
+    // was built from unlit materials, which are drawn without lighting.
+    bool unlit = false;
 };
 
 // The GPU side of a loaded glTF file: vertex buffers, index buffers, textures

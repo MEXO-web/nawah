@@ -43,6 +43,11 @@ in vec4 aInstance1;
 in vec4 aInstance2;
 in vec4 aInstance3;
 
+// A merged colour-only draw carries its material's colour on the vertex, so one
+// draw stands in for twenty materials.
+in vec3 aColor;
+out vec3 vVertexColor;
+
 uniform int uInstanced;
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
@@ -64,6 +69,7 @@ void main() {
     }
     vWorldPos = world.xyz;
     vNormal = normal;
+    vVertexColor = aColor;
     vUv = aUv;
     vUv1 = aUv1;
     gl_Position = uViewProjection * world;
@@ -79,6 +85,7 @@ precision highp float;
 
 in vec3 vWorldPos;
 in vec3 vNormal;
+in vec3 vVertexColor;
 in vec2 vUv;
 in vec2 vUv1;
 
@@ -108,6 +115,7 @@ uniform bool uHasOcclusion;
 uniform float uOcclusionStrength;
 uniform bool uUseUv1;
 uniform vec4 uBaseColor;
+uniform bool uHasVertexColor;
 uniform float uRoughness;
 uniform float uMetallic;
 
@@ -243,7 +251,8 @@ vec3 IrradianceSH(vec3 n) {
 }
 
 void main() {
-    vec4 base = uBaseColor;
+    // A merged draw has no material of its own: the colour came with the vertex.
+    vec4 base = uHasVertexColor ? vec4(uBaseColor.rgb * vVertexColor, uBaseColor.a) : uBaseColor;
     vec2 detailUv = vUv;
     if (uDetailOn == 1) {
         // Two samples of the same map at different scales, the second rotated,
@@ -1339,7 +1348,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         }
 
         const int alphaMode = material != nullptr ? material->alphaMode : 0;
-        shader.SetInt("uUnlit", material != nullptr && material->unlit ? 1 : 0);
+        shader.SetInt("uUnlit", (material != nullptr && material->unlit) || call.unlit ? 1 : 0);
         shader.SetInt("uAlphaMode", alphaMode);
         shader.SetFloat("uAlphaCutoff", material != nullptr ? material->alphaCutoff : 0.5f);
         if (alphaMode == 2) {
@@ -1359,6 +1368,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
 
         const Mesh& mesh = model.MeshAt(call.mesh, level);
         shader.SetInt("uUseUv1", mesh.HasUv1() ? 1 : 0);
+        shader.SetInt("uHasVertexColor", mesh.HasVertexColor() ? 1 : 0);
         if (doubleSided) glDisable(GL_CULL_FACE);
         if (instances > 1 && batch != nullptr) {
             batch->AttachTo(mesh.Vao());

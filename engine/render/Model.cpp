@@ -543,6 +543,103 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         }
     }
 
+    // Third pass: materials that are a colour and nothing else. A kit building
+    // carries twenty of them - glass, interior, ceiling lamps, trim - and each is
+    // a draw call that changes one uniform. Baking the material's colour onto its
+    // vertices puts all of them in one draw, with the same pixels.
+    std::vector<int> primitiveMaterial(source.Primitives().size(), -1);
+    std::vector<bool> primitiveUnlit(source.Primitives().size(), false);
+    for (size_t i = 0; i < source.Primitives().size(); ++i) {
+        primitiveMaterial[i] = source.Primitives()[i].material;
+    }
+    {
+        // Two merged draws, not one: a lit surface and an unlit one shade
+        // differently, so they cannot share a draw even though both carry their
+        // colour on the vertex.
+        for (int unlitPass = 0; unlitPass < 2; ++unlitPass) {
+            const bool wantUnlit = unlitPass == 1;
+            std::vector<float> positions, normals, uvs, colors;
+            std::vector<unsigned int> indices;
+            std::vector<int> merged;
+            for (size_t i = 0; i < source.Primitives().size(); ++i) {
+                const Primitive& primitive = source.Primitives()[i];
+                if (primitive.vertexSet < 0) continue;
+                if (primitive.material < 0 || static_cast<size_t>(primitive.material) >= source.Materials().size()) continue;
+                const Material& material = source.Materials()[static_cast<size_t>(primitive.material)];
+                // A blended surface is drawn in its own order, and a textured one
+                // needs its map: those keep their own draw.
+                if (material.alphaMode == 2) continue;
+                if (material.baseColorTexture >= 0) continue;
+                if (material.unlit != wantUnlit) continue;
+                const VertexSet& set = source.VertexSets()[static_cast<size_t>(primitive.vertexSet)];
+                if (set.position.data == nullptr || set.position.count <= 0) continue;
+
+                const unsigned int base = static_cast<unsigned int>(positions.size() / 3);
+                for (int vertex = 0; vertex < set.position.count; ++vertex) {
+                    const float* p = reinterpret_cast<const float*>(set.position.data + static_cast<size_t>(vertex) * set.position.stride);
+                    positions.push_back(p[0]); positions.push_back(p[1]); positions.push_back(p[2]);
+                    if (set.normal.data != nullptr && set.normal.count == set.position.count) {
+                        const float* n = reinterpret_cast<const float*>(set.normal.data + static_cast<size_t>(vertex) * set.normal.stride);
+                        normals.push_back(n[0]); normals.push_back(n[1]); normals.push_back(n[2]);
+                    } else {
+                        normals.push_back(0.0f); normals.push_back(1.0f); normals.push_back(0.0f);
+                    }
+                    if (set.hasUv && set.uv.data != nullptr) {
+                        const float* t = reinterpret_cast<const float*>(set.uv.data + static_cast<size_t>(vertex) * set.uv.stride);
+                        uvs.push_back(t[0]); uvs.push_back(t[1]);
+                    } else {
+                        uvs.push_back(0.0f); uvs.push_back(0.0f);
+                    }
+                    colors.push_back(material.baseColorFactor.x);
+                    colors.push_back(material.baseColorFactor.y);
+                    colors.push_back(material.baseColorFactor.z);
+                }
+                if (primitive.indexSet >= 0 && static_cast<size_t>(primitive.indexSet) < source.IndexSets().size()) {
+                    const IndexSet& set2 = source.IndexSets()[static_cast<size_t>(primitive.indexSet)];
+                    for (int k = 0; k < set2.count; ++k) {
+                        unsigned int value = 0;
+                        if (set2.componentType == 5125) {
+                            std::memcpy(&value, set2.data + static_cast<size_t>(k) * 4u, 4u);
+                        } else {
+                            unsigned short small = 0;
+                            std::memcpy(&small, set2.data + static_cast<size_t>(k) * 2u, 2u);
+                            value = small;
+                        }
+                        indices.push_back(base + value);
+                    }
+                } else {
+                    for (int vertex = 0; vertex < set.position.count; ++vertex) {
+                        indices.push_back(base + static_cast<unsigned int>(vertex));
+                    }
+                }
+                merged.push_back(static_cast<int>(i));
+            }
+            if (merged.size() < 2 || indices.empty()) continue;
+            VertexBuffer buffer;
+            std::string bufferError;
+            if (!buffer.UploadColored(positions.data(), normals.data(), uvs.data(), colors.data(),
+                                      static_cast<int>(positions.size() / 3), &bufferError)) {
+                continue;
+            }
+            IndexSet combined;
+            combined.data = reinterpret_cast<const unsigned char*>(indices.data());
+            combined.count = static_cast<int>(indices.size());
+            combined.componentType = 5125;
+            Mesh mesh;
+            if (!mesh.Build(buffer, &combined)) continue;
+            vertexBuffers_.push_back(std::move(buffer));
+            meshes_.push_back(std::move(mesh));
+            const int meshIndex = static_cast<int>(meshes_.size()) - 1;
+            for (int primitiveIndex : merged) {
+                primitiveMesh[static_cast<size_t>(primitiveIndex)] = meshIndex;
+                primitiveMaterial[static_cast<size_t>(primitiveIndex)] = -1;
+                primitiveUnlit[static_cast<size_t>(primitiveIndex)] = wantUnlit;
+            }
+            std::fprintf(stderr, "nawah: merged %zu %s colour-only primitive(s) into 1 draw\n",
+                         merged.size(), wantUnlit ? "unlit" : "lit");
+        }
+    }
+
     materials_ = source.Materials();
     vertexCount_ = source.VertexCount();
     boundsMin_ = source.BoundsMin();
@@ -555,7 +652,8 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
         for (int primitiveIndex : source.Meshes()[static_cast<size_t>(instance.mesh)].primitives) {
             DrawCall call;
             call.mesh = primitiveMesh[static_cast<size_t>(primitiveIndex)];
-            call.material = source.Primitives()[static_cast<size_t>(primitiveIndex)].material;
+            call.material = primitiveMaterial[static_cast<size_t>(primitiveIndex)];
+            call.unlit = primitiveUnlit[static_cast<size_t>(primitiveIndex)];
             call.world = instance.world;
             if (!drawn.insert({call.mesh, call.material}).second) continue;
             drawCalls_.push_back(call);
