@@ -668,6 +668,10 @@ bool BoxesOverlap(const nawah::Vec3& aLow, const nawah::Vec3& aHigh,
 int CollectOverlaps(const nawah::Vec3& low, const nawah::Vec3& high, std::vector<std::string>* names) {
     int count = 0;
     for (const SceneNode& node : g_nodes) {
+        // An inactive piece is not in the world, so nothing collides with it.
+        // A hidden piece still is: hiding is for seeing past something, not for
+        // taking it away.
+        if (!node.placement.active) continue;
         if (node.placement.mode == "ghost") continue;
         nawah::Vec3 nlow, nhigh;
         if (!NodeWorldBox(node, &nlow, &nhigh)) continue;
@@ -701,6 +705,8 @@ float FloorUnder(const nawah::Vec3& feet, float reach) {
     static int callNo = 0;
     const int thisCall = ++callNo;
     for (const SceneNode& node : g_nodes) {
+        // Nothing to stand on where the piece is switched off.
+        if (!node.placement.active) continue;
         if (node.placement.mode == "ghost") continue;
         ++boxesSeen;
         nawah::Vec3 nlow, nhigh;
