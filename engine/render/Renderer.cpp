@@ -646,6 +646,11 @@ bool Renderer::Init() {
     glGenBuffers(1, &jointBuffer_);
     glBindBuffer(GL_UNIFORM_BUFFER, jointBuffer_);
     glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 16 * kMaxJoints), nullptr, GL_STREAM_DRAW);
+    // The block must be backed by a buffer for every draw, not only the ones
+    // that pose a skin: a program that declares a uniform block and is drawn
+    // with no buffer bound to it is a draw WebGL2 refuses, and the whole street
+    // disappears while the triangle count still reports it.
+    glBindBufferBase(GL_UNIFORM_BUFFER, kJointBlockBinding, jointBuffer_);
     glBindBuffer(GL_UNIFORM_BUFFER, 0);
     meshShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
     depthShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
