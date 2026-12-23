@@ -11,9 +11,12 @@ namespace nawah {
 // the engine has to know what a JPEG is.
 class Texture {
 public:
-    Texture() : id_(0), width_(0), height_(0) {}
+    Texture() : id_(0), width_(0), height_(0), levels_(0), format_(0), bytes_(0) {}
     ~Texture();
 
+    // A KTX2 (Basis) image is taken down the compressed path instead: the bytes
+    // are blocks already, and the GPU keeps them compressed.
+    //
     // `srgb` marks colour data: the GPU then hands the shader linear values, so
     // lighting maths is done in the space it is defined in.
     //
@@ -31,12 +34,24 @@ public:
     bool Valid() const { return id_ != 0; }
 
     // Bytes resident, mip chain included, which is the number that runs out.
-    long Bytes() const { return static_cast<long>(width_) * height_ * 4 + static_cast<long>(width_) * height_ * 4 / 3; }
+    // A compressed texture is counted by its blocks, not by four bytes a pixel:
+    // that difference is the reason the compressed path exists.
+    long Bytes() const {
+        if (bytes_ > 0) return bytes_;
+        return static_cast<long>(width_) * height_ * 4 + static_cast<long>(width_) * height_ * 4 / 3;
+    }
+
+    // Non-zero when the texture is GPU-compressed; the GL format it was uploaded
+    // as. Zero means RGBA8, the decoded path.
+    int CompressedFormat() const { return format_; }
 
 private:
     GLuint id_;
     int width_;
     int height_;
+    int levels_;
+    int format_;
+    long bytes_;
 };
 
 // One upload per distinct image file, shared by every model that names it.

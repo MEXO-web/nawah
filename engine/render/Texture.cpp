@@ -1,4 +1,5 @@
 #include "Texture.h"
+#include "Ktx2.h"
 #include <cstdlib>
 
 #include <map>
@@ -82,6 +83,21 @@ void HalveRgba(const unsigned char* source, int width, int height, std::vector<u
 Texture::~Texture() { Destroy(); }
 
 bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, int maxSize, std::string* error) {
+    // A KTX2 is not an image to decode: it is blocks the GPU can take as they
+    // are. Everything below this point is the PNG/JPEG path.
+    if (IsKtx2(bytes, size)) {
+        const Ktx2Upload upload = UploadKtx2(bytes, size, srgb, maxSize, error);
+        if (upload.id == 0) return false;
+        Destroy();
+        id_ = upload.id;
+        width_ = upload.width;
+        height_ = upload.height;
+        levels_ = upload.levels;
+        format_ = upload.glFormat;
+        bytes_ = upload.bytes;
+        return true;
+    }
+
     int width = 0, height = 0, channels = 0;
     // Four channels always: the driver wants a byte-aligned row, and the alpha
     // channel costs nothing on a phone's tile memory.
@@ -150,6 +166,9 @@ void Texture::Destroy() {
         id_ = 0;
     }
     width_ = height_ = 0;
+    levels_ = 0;
+    format_ = 0;
+    bytes_ = 0;
 }
 
 void Texture::Bind(int unit) const {

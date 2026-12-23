@@ -37,7 +37,6 @@ endif()
 # same everywhere; only the platform file changes.
 set(NAWAH_CORE
     engine/main.cpp
-    engine/api/NawahCamera.cpp
     engine/place/Placer.cpp
     engine/place/PieceCatalogue.cpp
     engine/place/SelectionLabel.cpp
@@ -47,6 +46,12 @@ set(NAWAH_CORE
     engine/asset/Gltf.cpp
     engine/render/Shader.cpp
     engine/render/Texture.cpp
+    engine/render/Ktx2.cpp
+    engine/third_party/basisu/basisu_transcoder.cpp
+    # Basis stores an ETC1S or UASTC payload supercompressed with zstd, so the
+    # decompressor is part of reading a KTX2. This is zstd's decompress-only
+    # amalgamation: one file, no build system of its own.
+    engine/third_party/zstd/zstddeclib.c
     engine/render/VertexBuffer.cpp
     engine/render/Mesh.cpp
     engine/render/Model.cpp
@@ -258,3 +263,4 @@ else()
     target_link_libraries(nawah_leakloop PRIVATE ${EGL_LIBRARY} ${GLES_LIBRARY})
 
 endif()
+
