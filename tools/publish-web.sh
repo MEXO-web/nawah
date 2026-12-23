@@ -39,6 +39,10 @@ cp scenes/floor.glb scenes/floor-grid.png "$work/scenes/"
 mkdir -p "$work/scenes/player"
 cp scenes/player/*.glb "$work/scenes/player/"
 cp scenes/empty.nawah "$work/scenes/"
+# The manifest the store writes and the engine reads. One file, on the page, so
+# Add-to-project fetches from the same list the store edits.
+mkdir -p "$work/assets"
+cp assets/manifest.json "$work/assets/"
 # The scenes the people and traffic work ships: a scene that names a file the
 # site does not carry opens on a 404 and looks like an engine fault.
 cp scenes/street-life.nawah scenes/street-varied.nawah "$work/scenes/"
