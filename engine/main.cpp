@@ -2553,6 +2553,13 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
     }
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    // The collision world follows at once: an inactive piece loses its body, so
+    // nothing collides with it and nothing falls on it. Without this the toggle
+    // only took effect the next time the physics world was rebuilt, which in a
+    // quiet editor session is never.
+#if NAWAH_PHYSICS
+    if (g_physicsOn) SyncPhysicsComponents();
+#endif
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
     g_nodeError.clear();
     return 1;
