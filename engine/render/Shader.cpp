@@ -87,6 +87,12 @@ void Shader::SetMat4Array(const char* name, const float* values, int count) cons
     if (location >= 0) glUniformMatrix4fv(location, count, GL_FALSE, values);
 }
 
+void Shader::BindUniformBlock(const char* name, int binding) const {
+    if (program_ == 0) return;
+    const GLuint index = glGetUniformBlockIndex(program_, name);
+    if (index != GL_INVALID_INDEX) glUniformBlockBinding(program_, index, static_cast<GLuint>(binding));
+}
+
 void Shader::SetMat3(const char* name, const Mat3& value) const {
     const GLint location = Location(name);
     if (location >= 0) glUniformMatrix3fv(location, 1, GL_FALSE, value.m);

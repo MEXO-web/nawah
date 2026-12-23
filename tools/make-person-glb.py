@@ -20,6 +20,7 @@ weighted to the right forearm, so it is in the hand in every clip.
 import argparse
 import json
 import math
+import os
 import struct
 
 # ---- the skeleton -----------------------------------------------------------
@@ -39,6 +40,10 @@ BONES = [
     ("lowerLeg.L", 8, (0.10, 0.52, 0.0)),
     ("upperLeg.R", 0, (-0.10, 0.92, 0.0)),
     ("lowerLeg.R", 10, (-0.10, 0.52, 0.0)),
+    # An ankle each. Without one the foot is welded to the shin, and a foot that
+    # cannot roll can only slide: heel strike and toe-off are the ankle's job.
+    ("foot.L", 9, (0.10, 0.09, 0.0)),
+    ("foot.R", 11, (-0.10, 0.09, 0.0)),
 ]
 BONE_INDEX = {name: index for index, (name, _, _) in enumerate(BONES)}
 
@@ -162,7 +167,7 @@ def parts():
                     limb((sign * 0.10, 0.94, 0.0), (sign * 0.10, 0.54, 0.0), 0.088, 0.062)))
         out.append(("lowerLeg." + side, TROUSER,
                     limb((sign * 0.10, 0.54, 0.0), (sign * 0.10, 0.09, 0.0), 0.060, 0.043)))
-        out.append(("lowerLeg." + side, SHOE, box((sign * 0.10, 0.045, 0.045), (0.052, 0.045, 0.115))))
+        out.append(("foot." + side, SHOE, box((sign * 0.10, 0.045, 0.045), (0.052, 0.045, 0.115))))
     # The cigarette: a two-centimetre box in the right hand, held in every clip.
     out.append(("lowerArm.R", PAPER, box((-0.245, 0.755, 0.075), (0.008, 0.008, 0.042))))
     return out
@@ -219,29 +224,124 @@ def clip(name, duration, rotation_tracks, translation_tracks=None):
     return {"name": name, "duration": duration, "samplers": samplers, "channels": channels}
 
 
+HIP_LIFT = float(os.environ.get("HIP_LIFT", "0.22"))
+
+
 def walk_clip():
-    # One second a cycle: the left leg forward at t=0, the right at t=0.5, the
-    # arms opposite the legs, the hips dropping as the weight lands.
-    swing, knee, arm = 24.0, 36.0, 18.0
-    rotations = [
-        ("upperLeg.L", [(0.0, quat_x(swing)), (0.5, quat_x(-swing)), (1.0, quat_x(swing))], "rotation"),
-        ("upperLeg.R", [(0.0, quat_x(-swing)), (0.5, quat_x(swing)), (1.0, quat_x(-swing))], "rotation"),
-        ("lowerLeg.L", [(0.0, quat_x(-4.0)), (0.25, quat_x(-knee)), (0.5, quat_x(-4.0)),
-                        (0.75, quat_x(-knee * 0.2)), (1.0, quat_x(-4.0))], "rotation"),
-        ("lowerLeg.R", [(0.0, quat_x(-4.0)), (0.25, quat_x(-knee * 0.2)), (0.5, quat_x(-4.0)),
-                        (0.75, quat_x(-knee)), (1.0, quat_x(-4.0))], "rotation"),
-        ("upperArm.L", [(0.0, quat_x(-arm)), (0.5, quat_x(arm)), (1.0, quat_x(-arm))], "rotation"),
-        ("upperArm.R", [(0.0, quat_x(arm)), (0.5, quat_x(-arm)), (1.0, quat_x(arm))], "rotation"),
-        ("lowerArm.L", [(0.0, quat_x(-14.0)), (0.5, quat_x(-26.0)), (1.0, quat_x(-14.0))], "rotation"),
-        ("lowerArm.R", [(0.0, quat_x(-26.0)), (0.5, quat_x(-14.0)), (1.0, quat_x(-26.0))], "rotation"),
-        ("chest", [(0.0, quat_y(6.0)), (0.5, quat_y(-6.0)), (1.0, quat_y(6.0))], "rotation"),
-        ("spine", [(0.0, quat_x(5.0)), (1.0, quat_x(5.0))], "rotation"),
-        ("head", [(0.0, quat_x(-4.0)), (1.0, quat_x(-4.0))], "rotation"),
+    """A walk cycle solved from the foot, not posed by eye.
+
+    The problem with posing a walk out of angles is that the foot goes wherever
+    the angles put it, and the ground does not care: a planted foot that drifts
+    is a skate, and no amount of tweaking hides it. So the foot is the input.
+    During stance it travels backwards at a constant rate - exactly the ground
+    the body covers - and during swing it arcs forward. The hip and the knee are
+    then solved from where the foot has to be, which is a two-bone problem with
+    one answer.
+
+    Stance is 60% of the cycle, which is what a walk is: two feet on the ground
+    for part of it, one foot for the rest.
+    """
+    L1, L2 = 0.40, 0.43          # thigh, shin, from the skeleton
+    HIP_Y, ANKLE_Y = 0.92, 0.09
+    STEP = 0.30                  # half the ground a foot covers while planted
+    STANCE = 0.60
+
+    def solve(z_target, lift, ankle_offset, hip_y):
+        dz = z_target
+        # The swing foot has to leave the ground, or it slides forward through
+        # the pavement on its way back to the front - the skate the eye catches
+        # long before it can name it.
+        dy = (ANKLE_Y + lift) - hip_y
+        distance = math.sqrt(dz * dz + dy * dy)
+        distance = max(0.08, min(distance, L1 + L2 - 0.002))
+        cos_hip = (L1 * L1 + distance * distance - L2 * L2) / (2.0 * L1 * distance)
+        cos_hip = max(-1.0, min(1.0, cos_hip))
+        hip_offset = math.acos(cos_hip)
+        cos_knee = (L1 * L1 + L2 * L2 - distance * distance) / (2.0 * L1 * L2)
+        cos_knee = max(-1.0, min(1.0, cos_knee))
+        knee = math.pi - math.acos(cos_knee)
+        # Two solutions put the ankle where it is asked for: knee forward or knee
+        # back. A person's knee goes forward, which is the one where the thigh is
+        # rotated *towards* the target rather than past it.
+        line = math.atan2(dz, -dy)
+        hip = line - hip_offset
+        # Mat4::RotationX turns a downward limb towards -z, so a leg swung
+        # forward is a negative angle here. The knee bends the other way, and the
+        # ankle points the toe down on a positive angle.
+        return -math.degrees(hip), math.degrees(knee), -ankle_offset
+
+    def foot_path(phase):
+        """Where the ankle is, and what the ankle is doing, at this phase."""
+        if phase < STANCE:
+            blend = phase / STANCE
+            z = STEP * (1.0 - 2.0 * blend)
+            if blend < 0.12:
+                ankle = 8.0 - 30.0 * (blend / 0.12)
+            elif blend > 0.80:
+                ankle = -18.0 * ((blend - 0.80) / 0.20)
+            else:
+                ankle = 0.0
+            return z, 0.0, ankle
+        blend = (phase - STANCE) / (1.0 - STANCE)
+        z = -STEP + 2.0 * STEP * blend
+        lift = math.sin(math.pi * blend) * 0.11
+        return z, lift, -6.0 + 14.0 * blend
+
+    def hip_height(phase):
+        # The same curve the hips translation uses below: the leg can only reach
+        # the ground from the height the hips are actually at.
+        HL = float(os.environ.get("HIP_LIFT", "0.22"))
+        table = [(0.0, 0.80 + HL), (0.15, 0.79 + HL), (0.30, 0.833 + HL), (0.5, 0.80 + HL),
+                 (0.65, 0.79 + HL), (0.80, 0.833 + HL), (1.0, 0.80 + HL)]
+        for i in range(len(table) - 1):
+            t0, y0 = table[i]
+            t1, y1 = table[i + 1]
+            if t0 <= phase <= t1:
+                blend = 0.0 if t1 == t0 else (phase - t0) / (t1 - t0)
+                return y0 + (y1 - y0) * blend
+        return table[-1][1]
+
+    keys = []
+    steps = 12
+    for i in range(steps + 1):
+        phase = i / steps
+        z, lift, ankle = foot_path(phase % 1.0)
+        hip, knee, ankle_angle = solve(z, lift, ankle, hip_height(phase % 1.0))
+        keys.append((round(phase, 4), hip, knee, ankle_angle))
+
+    rotations, translations = [], []
+    for side, offset in (("L", 0.0), ("R", 0.5)):
+        shifted = []
+        for phase, hip, knee, ankle_angle in keys:
+            if phase >= 1.0:
+                continue
+            shifted.append(((phase + offset) % 1.0, hip, knee, ankle_angle))
+        shifted.sort()
+        shifted.append((1.0, shifted[0][1], shifted[0][2], shifted[0][3]))
+        rotations.append(("upperLeg." + side, [(p, quat_x(hip)) for p, hip, _, _ in shifted], "rotation"))
+        rotations.append(("lowerLeg." + side, [(p, quat_x(knee)) for p, _, knee, _ in shifted], "rotation"))
+        rotations.append(("foot." + side, [(p, quat_x(ankle)) for p, _, _, ankle in shifted], "rotation"))
+
+    rotations += [
+        ("upperArm.L", [(0.0, quat_x(22.0)), (0.5, quat_x(-22.0)), (1.0, quat_x(22.0))], "rotation"),
+        ("upperArm.R", [(0.0, quat_x(-22.0)), (0.5, quat_x(22.0)), (1.0, quat_x(-22.0))], "rotation"),
+        ("lowerArm.L", [(0.0, quat_x(16.0)), (0.5, quat_x(30.0)), (1.0, quat_x(16.0))], "rotation"),
+        ("lowerArm.R", [(0.0, quat_x(30.0)), (0.5, quat_x(16.0)), (1.0, quat_x(30.0))], "rotation"),
+        ("chest", [(0.0, quat_y(7.0)), (0.5, quat_y(-7.0)), (1.0, quat_y(7.0))], "rotation"),
+        ("head", [(0.0, quat_y(-5.0)), (0.5, quat_y(5.0)), (1.0, quat_y(-5.0))], "rotation"),
         ("hips", [(0.0, quat_z(3.0)), (0.5, quat_z(-3.0)), (1.0, quat_z(3.0))], "rotation"),
+        ("spine", [(0.0, quat_x(-4.0)), (1.0, quat_x(-4.0))], "rotation"),
     ]
     translations = [
-        ("hips", [(0.0, (0.0, 0.95, 0.0)), (0.25, (0.0, 0.925, 0.0)), (0.5, (0.0, 0.95, 0.0)),
-                  (0.75, (0.0, 0.925, 0.0)), (1.0, (0.0, 0.95, 0.0))], "translation"),
+        # The hips dip where the foot lands, because that is the only way the
+        # leg reaches the ground out in front of it: at contact the hip is 0.78 m
+        # over the ankle and the leg is 0.83 m long, so 0.30 m of step is what
+        # the geometry allows.
+        ("hips", [(0.0, (0.0, 0.80 + HIP_LIFT, 0.0)), (0.15, (0.0, 0.79 + HIP_LIFT, 0.0)),
+                  (0.30, (0.0, 0.833 + HIP_LIFT, 0.0)), (0.5, (0.0, 0.80 + HIP_LIFT, 0.0)),
+                  (0.65, (0.0, 0.79 + HIP_LIFT, 0.0)), (0.80, (0.0, 0.833 + HIP_LIFT, 0.0)),
+                  (1.0, (0.0, 0.80 + HIP_LIFT, 0.0))],
+         "translation"),
     ]
     return clip("walk", 1.0, rotations, translations)
 

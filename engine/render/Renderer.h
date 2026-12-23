@@ -166,6 +166,8 @@ private:
     void ApplySkin(const Shader& shader, const Model& model, const DrawCall& call) const;
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
+    // The joint palette for the draw in flight, as a buffer object: see kMaxJoints.
+    GLuint jointBuffer_ = 0;
     Shader meshShader_;
     Shader skyShader_;
     Shader shadowShader_;

@@ -22,11 +22,14 @@ QualitySettings g_quality;
 
 namespace {
 
-// How many joints one draw may pose. GLES 3 guarantees 256 vertex uniform
-// vectors and a palette of 32 matrices is 128 of them, which leaves room for
-// every other uniform the mesh program carries. A file with more joints keeps
-// its first 32 and the rest stay in the bind pose, with one line in the log.
-const int kMaxJoints = 32;
+// How many joints one draw may pose. A palette in the vertex uniform array runs
+// out at 32 matrices, which is one hand-built body; a scanned human rig carries
+// 89 joints before anything is even added to it. So the palette lives in a
+// uniform block instead: GLES 3 guarantees 16 KB of block space, which is 128
+// matrices, and a file with more joints than that keeps its first 128 and says
+// so once in the log.
+const int kMaxJoints = 128;
+const int kJointBlockBinding = 0;
 
 // GLSL ES 3.00: the first version worth writing an engine on.
 const char* kMeshVertexShader = R"(#version 300 es
@@ -44,7 +47,9 @@ uniform mat3 uNormalMatrix;
 // The joint palette for this draw, in model space, rebuilt on the CPU every
 // frame. A draw with no skin reads uHasSkin == 0 and skips the blend, so one
 // program draws a building and a person walking past it.
-uniform mat4 uJoints[32];
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
 uniform int uHasSkin;
 
 out vec3 vWorldPos;
@@ -517,7 +522,9 @@ in vec4 aJoints;
 in vec4 aWeights;
 uniform mat4 uModel;
 uniform mat4 uLightViewProjection;
-uniform mat4 uJoints[32];
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
 uniform int uHasSkin;
 out vec2 vUv;
 void main() {
@@ -551,7 +558,9 @@ in vec4 aJoints;
 in vec4 aWeights;
 uniform mat4 uModel;
 uniform mat4 uViewProjection;
-uniform mat4 uJoints[32];
+layout(std140) uniform JointBlock {
+    mat4 uJoints[128];
+};
 uniform int uHasSkin;
 out float vDepth;
 void main() {
@@ -620,6 +629,16 @@ bool Renderer::Init() {
         std::fprintf(stderr, "renderer: shadow shader build failed\n");
         return false;
     }
+    // One buffer holds the joint palette for the draw in flight, and every
+    // program that poses a skin reads it from the same slot.
+    glGenBuffers(1, &jointBuffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, jointBuffer_);
+    glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 16 * kMaxJoints), nullptr, GL_STREAM_DRAW);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
+    meshShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+    depthShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+    shadowShader_.BindUniformBlock("JointBlock", kJointBlockBinding);
+
     if (!InitShadowMap(EnvInt("NAWAH_SHADOW", g_quality.shadowSize, 256, 8192))) {
         std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
@@ -1089,7 +1108,10 @@ void Renderer::ApplySkin(const Shader& shader, const Model& model, const DrawCal
         }
         uploaded = kMaxJoints;
     }
-    shader.SetMat4Array("uJoints", palette, uploaded);
+    glBindBuffer(GL_UNIFORM_BUFFER, jointBuffer_);
+    glBufferSubData(GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(sizeof(float) * 16 * uploaded), palette);
+    glBindBufferBase(GL_UNIFORM_BUFFER, kJointBlockBinding, jointBuffer_);
+    glBindBuffer(GL_UNIFORM_BUFFER, 0);
     shader.SetInt("uHasSkin", 1);
 }
 

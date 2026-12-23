@@ -30,6 +30,10 @@ public:
     void SetVec4(const char* name, const Vec4& value) const;
     void SetFloat(const char* name, float value) const;
     void SetInt(const char* name, int value) const;
+    // Point a named uniform block at a binding slot. A scanned human rig carries
+    // far more joints than the vertex uniform budget holds, so its palette goes
+    // through a buffer object and the shader reads it as a block.
+    void BindUniformBlock(const char* name, int binding) const;
 
     GLuint Program() const { return program_; }
 

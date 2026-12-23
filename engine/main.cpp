@@ -828,11 +828,11 @@ struct Pedestrian {
 std::vector<Pedestrian> g_pedestrians;
 // How close two people have to stand to be talking to each other.
 const float kTalkDistance = 2.2f;
-// How much ground one cycle of the walk clip covers: two steps of a 0.87 m leg
-// swung 24 degrees. The clip is played faster or slower than its own one second
-// so that the feet land where the body is, which is the difference between a
-// person walking and a person skating.
-const float kWalkStrideMetres = 0.71f;
+// How much ground one cycle of the walk clip covers: two steps of 0.85 m,
+// measured off the skeleton with tools/check-walk.py rather than guessed from the
+// leg length. Playing the clip at speed / this is what keeps the planted foot
+// planted - get it wrong, as this did at first, and the whole pavement skates.
+const float kWalkStrideMetres = 1.13f;
 
 int SpawnPerson(const char* path, double x, double z) {
     return SpawnActor(path, x, z, false);
@@ -853,7 +853,28 @@ int SpawnActor(const char* path, double x, double z, bool vehicle) {
     ped.vehicle = vehicle;
     ped.node = static_cast<int>(g_nodes.size()) - 1;
     ped.model = g_models.back();
+    // A scanned rig is authored in whatever unit the scanner worked in - one of
+    // them is 186 units tall because it is in centimetres - so the person is put
+    // at a human height rather than trusting the file's own scale.
+    {
+        const float height = ped.model->BoundsMax().y - ped.model->BoundsMin().y;
+        if (height > 2.6f || height < 0.9f) {
+            SceneNode& placed = g_nodes.back();
+            placed.placement.scale = 1.75f / height;
+            RebuildNodeMatrix(placed);
+            std::fprintf(stderr, "nawah: '%s' measures %.2f in its own units; scaled to a 1.75 m person\n",
+                         path, static_cast<double>(height));
+        }
+    }
     ped.clipWalk = ped.model->FindClip("walk");
+    // A scanned rig names its clip whatever the tool that exported it called it,
+    // and a walking scan is usually the only clip it has: take it by position
+    // when the name does not match, and say which clip the person is walking on.
+    if (ped.clipWalk < 0 && ped.model->ClipCount() > 0) {
+        ped.clipWalk = 0;
+        std::fprintf(stderr, "nawah: %s has no 'walk' clip; walking on clip 0 ('%s')\n",
+                     path, ped.model->ClipName(0));
+    }
     ped.clipIdle = ped.model->FindClip("idle");
     ped.clipTalk = ped.model->FindClip("talk");
     ped.clipSmoke = ped.model->FindClip("smoke");
