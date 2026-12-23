@@ -4,6 +4,8 @@ name: people preview
 # that runs the people, not a source tree. Kept separate from web.yml so this
 # branch can produce a build without touching the pipeline main depends on.
 on:
+  push:
+    branches: [feat/people-walking]
   workflow_dispatch:
 
 jobs:
