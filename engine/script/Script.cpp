@@ -241,6 +241,25 @@ int l_people_car(lua_State* L) {
     return 1;
 }
 
+// people.do_(index, "smoke", seconds): stage a moment for one person instead of
+// waiting for the street to roll it. Named do_ because "do" is a Lua keyword.
+int l_people_behaviour(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const char* behaviour = luaL_checkstring(L, 2);
+    const double seconds = luaL_optnumber(L, 3, 8.0);
+    if (g_context == nullptr || g_context->personBehaviour == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personBehaviour(index, behaviour, seconds));
+    return 1;
+}
+
+// people.load(path) -> how many actors the crowd file put in the scene, or -1.
+int l_people_load(lua_State* L) {
+    const char* path = luaL_checkstring(L, 1);
+    if (g_context == nullptr || g_context->crowdLoad == nullptr) { lua_pushinteger(L, -1); return 1; }
+    lua_pushinteger(L, g_context->crowdLoad(path));
+    return 1;
+}
+
 int l_people_count(lua_State* L) {
     lua_pushinteger(L, (g_context != nullptr && g_context->personCount != nullptr) ? g_context->personCount() : 0);
     return 1;
@@ -434,6 +453,8 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "pause", l_people_pause);
     RegisterTableFunction(L, "people", "count", l_people_count);
     RegisterTableFunction(L, "people", "car", l_people_car);
+    RegisterTableFunction(L, "people", "do_", l_people_behaviour);
+    RegisterTableFunction(L, "people", "load", l_people_load);
 
     lua_newtable(L); lua_setglobal(L, "collide");
     RegisterTableFunction(L, "collide", "box", l_collide_box);

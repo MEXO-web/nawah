@@ -60,6 +60,11 @@ public:
         // A car: the same route walker with no skeleton, so it is drawn moving
         // and its wheels do not turn. Traffic, not animation.
         int (*vehicleSpawn)(const char* path, double x, double z) = nullptr;
+        // Stage a moment: "smoke", "talk", "idle" or "walk" for N seconds.
+        bool (*personBehaviour)(int index, const char* behaviour, double seconds) = nullptr;
+        // Read a crowd file written by whoever built the map: spawn points, routes
+        // and cars, so the people are not baked into this engine's scene.
+        int (*crowdLoad)(const char* path) = nullptr;
         int (*overlapCount)(double x0, double y0, double z0, double x1, double y1, double z1) = nullptr;
     };
 

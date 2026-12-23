@@ -22,6 +22,7 @@
 #include "scene/CameraPath.h"
 #include "render/Environment.h"
 #include "script/Script.h"
+#include "asset/Json.h"
 #include "place/Placer.h"
 #include "place/PieceCatalogue.h"
 #include "place/SelectionLabel.h"
@@ -884,6 +885,104 @@ bool SetPersonRoute(int index, const double* points, int count, double speed) {
     return true;
 }
 
+// Put somebody into a behaviour now, whatever they were doing: a script can stage
+// a moment - a man stopping for a cigarette on the corner - instead of waiting
+// for the roll to come up.
+bool SetPersonBehaviour(int index, const char* behaviour, double seconds) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    const std::string name = behaviour != nullptr ? behaviour : "";
+    if (name == "smoke" && ped.clipSmoke < 0) return false;
+    if (name == "smoke") ped.behaviour = 2;
+    else if (name == "talk") ped.behaviour = 3;
+    else if (name == "walk") ped.behaviour = 0;
+    else ped.behaviour = 1;
+    ped.behaviourLeft = seconds > 0.0 ? static_cast<float>(seconds) : 0.0f;
+    ped.partner = -1;
+    return true;
+}
+
+// Read a crowd file: where people stand, where they walk, and where the cars go.
+//
+// The city is built by another track, and the people cannot be written into this
+// engine's own scene file: the map hands over a list of points and routes and
+// this reads it.
+//
+//   { "models": ["scenes/player/person-a.glb", ...],
+//     "walkers": [ {"speed": 1.25, "points": [[3.9, 92], [3.9, 134]]}, ... ],
+//     "standing": [ [5.6, 104], [6.3, 104.6] ],
+//     "cars": [ {"model": "scenes/player/car-a.glb", "speed": 7,
+//                "points": [[-1.4, 90], [-1.4, 150]]}, ... ] }
+int LoadCrowd(const char* path) {
+    if (g_platform == nullptr || path == nullptr || *path == '\0') return -1;
+    std::vector<unsigned char> bytes;
+    if (!g_platform->LoadFile(path, &bytes)) {
+        g_nodeError = std::string("'") + path + "' could not be read";
+        return -1;
+    }
+    std::string error;
+    const nawah::json::Value document =
+        nawah::json::Value::Parse(std::string(bytes.begin(), bytes.end()), &error);
+    if (document.IsNull()) {
+        g_nodeError = std::string(path) + ": " + error;
+        return -1;
+    }
+
+    std::vector<std::string> models;
+    if (const nawah::json::Value* list = document.Find("models")) {
+        for (size_t i = 0; i < list->Size(); ++i) models.push_back((*list)[i].String());
+    }
+    if (models.empty()) models.push_back("scenes/player/person-a.glb");
+
+    int spawned = 0;
+    auto readPoints = [](const nawah::json::Value& route, std::vector<double>* flat) {
+        const nawah::json::Value* points = route.Find("points");
+        if (points == nullptr) return false;
+        for (size_t p = 0; p < points->Size(); ++p) {
+            const nawah::json::Value& pair = (*points)[p];
+            if (pair.Size() < 2) continue;
+            flat->push_back(pair[0].Number());
+            flat->push_back(pair[1].Number());
+        }
+        return flat->size() >= 4;
+    };
+
+    if (const nawah::json::Value* walkers = document.Find("walkers")) {
+        for (size_t i = 0; i < walkers->Size(); ++i) {
+            const nawah::json::Value& walker = (*walkers)[i];
+            std::vector<double> points;
+            if (!readPoints(walker, &points)) continue;
+            const std::string& model = models[i % models.size()];
+            const int index = SpawnPerson(model.c_str(), points[0], points[1]);
+            if (index < 0) continue;
+            SetPersonRoute(index, points.data(), static_cast<int>(points.size()), walker.MemberNumber("speed", 1.25));
+            ++spawned;
+        }
+    }
+    if (const nawah::json::Value* standing = document.Find("standing")) {
+        for (size_t i = 0; i < standing->Size(); ++i) {
+            const nawah::json::Value& point = (*standing)[i];
+            if (point.Size() < 2) continue;
+            const std::string& model = models[i % models.size()];
+            if (SpawnPerson(model.c_str(), point[0].Number(), point[1].Number()) >= 0) ++spawned;
+        }
+    }
+    if (const nawah::json::Value* cars = document.Find("cars")) {
+        for (size_t i = 0; i < cars->Size(); ++i) {
+            const nawah::json::Value& car = (*cars)[i];
+            std::vector<double> points;
+            if (!readPoints(car, &points)) continue;
+            const std::string model = car.MemberString("model", "scenes/player/car-a.glb");
+            const int index = SpawnVehicle(model.c_str(), points[0], points[1]);
+            if (index < 0) continue;
+            SetPersonRoute(index, points.data(), static_cast<int>(points.size()), car.MemberNumber("speed", 6.0));
+            ++spawned;
+        }
+    }
+    std::fprintf(stderr, "nawah: crowd '%s': %d actor(s)\n", path, spawned);
+    return spawned;
+}
+
 bool SetPersonPause(int index, double seconds) {
     if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
     g_pedestrians[static_cast<size_t>(index)].pauseSeconds = seconds > 0.0 ? static_cast<float>(seconds) : 0.0f;
@@ -905,6 +1004,18 @@ void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
 
 // A chance in [0, 1). xorshift: the whole random system for a street, and it
 // needs no library, no state beyond one word per person, and no allocation.
+// An angle folded into (-180, 180]: the shortest way round from one facing to
+// another, so a turn of 350 degrees is a turn of -10 and not the long way.
+float WrapDegrees(float degrees) {
+    while (degrees > 180.0f) degrees -= 360.0f;
+    while (degrees <= -180.0f) degrees += 360.0f;
+    return degrees;
+}
+
+// How fast a person turns on the spot. Nobody pivots: they slow down, the body
+// comes round over about half a second, and only then do they walk on at speed.
+const float kTurnDegreesPerSecond = 210.0f;
+
 float NextChance(unsigned int* state) {
     unsigned int value = *state;
     value ^= value << 13;
@@ -951,7 +1062,11 @@ void UpdatePeople(float dt) {
                     nawah::Vec3 between = g_nodes[static_cast<size_t>(other.node)].placement.position - here;
                     between.y = 0.0f;
                     if (nawah::Length(between) > 0.01f) {
-                        PlacePerson(ped, here, std::atan2(between.x, between.z) * 180.0f / 3.14159265358979323846f);
+                        const float wanted = std::atan2(between.x, between.z) * 180.0f / 3.14159265358979323846f;
+                        const float error = WrapDegrees(wanted - ped.yaw);
+                        const float maxTurn = kTurnDegreesPerSecond * dt;
+                        ped.yaw = WrapDegrees(ped.yaw + (error > maxTurn ? maxTurn : (error < -maxTurn ? -maxTurn : error)));
+                        PlacePerson(ped, here, ped.yaw);
                     }
                 }
             }
@@ -977,10 +1092,19 @@ void UpdatePeople(float dt) {
                 }
             } else {
                 const nawah::Vec3 direction = delta / distance;
-                const float travel = ped.speed * dt < distance ? ped.speed * dt : distance;
-                ped.yaw = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                const float wanted = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                const float error = WrapDegrees(wanted - ped.yaw);
+                const float maxTurn = kTurnDegreesPerSecond * dt;
+                ped.yaw = WrapDegrees(ped.yaw + (error > maxTurn ? maxTurn : (error < -maxTurn ? -maxTurn : error)));
+                // Walking round a corner is slower than walking straight: the
+                // further the body still has to come round, the more it eases off,
+                // and a person who is not facing the way they are going barely
+                // moves at all.
+                const float alignment = 1.0f - std::min(1.0f, std::fabs(error) / 90.0f);
+                const float speed = ped.speed * (0.2f + 0.8f * alignment);
+                const float travel = speed * dt < distance ? speed * dt : distance;
                 PlacePerson(ped, here + direction * travel, ped.yaw);
-                ped.walking = true;
+                ped.walking = alignment > 0.35f;
                 here = here + direction * travel;
             }
         }
@@ -1640,6 +1764,10 @@ int RunEngine(nawah::Platform& platform) {
         scriptContext.vehicleSpawn = [](const char* path, double x, double z) -> int {
             return SpawnVehicle(path, x, z);
         };
+        scriptContext.personBehaviour = [](int index, const char* behaviour, double seconds) -> bool {
+            return SetPersonBehaviour(index, behaviour, seconds);
+        };
+        scriptContext.crowdLoad = [](const char* path) -> int { return LoadCrowd(path); };
         scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
             return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
                                    nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),

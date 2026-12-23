@@ -196,6 +196,11 @@ def quat_y(degrees):
     return (0.0, math.sin(half), 0.0, math.cos(half))
 
 
+def quat_z(degrees):
+    half = math.radians(degrees) * 0.5
+    return (0.0, 0.0, math.sin(half), math.cos(half))
+
+
 def clip(name, duration, rotation_tracks, translation_tracks=None):
     samplers, channels = [], []
 
@@ -229,8 +234,10 @@ def walk_clip():
         ("upperArm.R", [(0.0, quat_x(arm)), (0.5, quat_x(-arm)), (1.0, quat_x(arm))], "rotation"),
         ("lowerArm.L", [(0.0, quat_x(-14.0)), (0.5, quat_x(-26.0)), (1.0, quat_x(-14.0))], "rotation"),
         ("lowerArm.R", [(0.0, quat_x(-26.0)), (0.5, quat_x(-14.0)), (1.0, quat_x(-26.0))], "rotation"),
-        ("chest", [(0.0, quat_y(5.0)), (0.5, quat_y(-5.0)), (1.0, quat_y(5.0))], "rotation"),
-        ("head", [(0.0, quat_y(-2.0)), (0.5, quat_y(2.0)), (1.0, quat_y(-2.0))], "rotation"),
+        ("chest", [(0.0, quat_y(6.0)), (0.5, quat_y(-6.0)), (1.0, quat_y(6.0))], "rotation"),
+        ("spine", [(0.0, quat_x(5.0)), (1.0, quat_x(5.0))], "rotation"),
+        ("head", [(0.0, quat_x(-4.0)), (1.0, quat_x(-4.0))], "rotation"),
+        ("hips", [(0.0, quat_z(3.0)), (0.5, quat_z(-3.0)), (1.0, quat_z(3.0))], "rotation"),
     ]
     translations = [
         ("hips", [(0.0, (0.0, 0.95, 0.0)), (0.25, (0.0, 0.925, 0.0)), (0.5, (0.0, 0.95, 0.0)),
@@ -240,15 +247,27 @@ def walk_clip():
 
 
 def idle_clip():
+    # Standing is not standing to attention: the weight is on one leg, the hip
+    # drops on the other side, one knee is soft, the head drifts and the arms hang
+    # a little away from the body.
     rotations = [
+        ("hips", [(0.0, quat_z(3.5)), (3.0, quat_z(3.5))], "rotation"),
+        ("spine", [(0.0, quat_x(2.0)), (1.5, quat_x(0.5)), (3.0, quat_x(2.0))], "rotation"),
         ("chest", [(0.0, quat_x(1.5)), (1.5, quat_x(-1.0)), (3.0, quat_x(1.5))], "rotation"),
-        ("head", [(0.0, quat_y(6.0)), (1.0, quat_y(-4.0)), (2.0, quat_y(7.0)), (3.0, quat_y(6.0))], "rotation"),
-        ("upperArm.L", [(0.0, quat_x(-2.0)), (1.5, quat_x(2.0)), (3.0, quat_x(-2.0))], "rotation"),
-        ("upperArm.R", [(0.0, quat_x(2.0)), (1.5, quat_x(-2.0)), (3.0, quat_x(2.0))], "rotation"),
-        ("lowerLeg.L", [(0.0, quat_x(0.0)), (3.0, quat_x(0.0))], "rotation"),
-        ("lowerLeg.R", [(0.0, quat_x(0.0)), (3.0, quat_x(0.0))], "rotation"),
+        ("head", [(0.0, quat_y(9.0)), (1.0, quat_y(-5.0)), (2.0, quat_y(8.0)), (3.0, quat_y(9.0))], "rotation"),
+        ("upperArm.L", [(0.0, quat_x(-3.0)), (1.5, quat_x(1.0)), (3.0, quat_x(-3.0))], "rotation"),
+        ("upperArm.R", [(0.0, quat_x(3.0)), (1.5, quat_x(-1.0)), (3.0, quat_x(3.0))], "rotation"),
+        ("lowerArm.L", [(0.0, quat_x(-10.0)), (3.0, quat_x(-10.0))], "rotation"),
+        ("lowerArm.R", [(0.0, quat_x(-8.0)), (3.0, quat_x(-8.0))], "rotation"),
+        ("upperLeg.L", [(0.0, quat_x(-2.0)), (3.0, quat_x(-2.0))], "rotation"),
+        ("upperLeg.R", [(0.0, quat_x(3.0)), (3.0, quat_x(3.0))], "rotation"),
+        ("lowerLeg.R", [(0.0, quat_x(-8.0)), (1.5, quat_x(-11.0)), (3.0, quat_x(-8.0))], "rotation"),
+        ("lowerLeg.L", [(0.0, quat_x(-2.0)), (3.0, quat_x(-2.0))], "rotation"),
     ]
-    return clip("idle", 3.0, rotations)
+    translations = [
+        ("hips", [(0.0, (0.0, 0.935, 0.0)), (3.0, (0.0, 0.935, 0.0))], "translation"),
+    ]
+    return clip("idle", 3.0, rotations, translations)
 
 
 def talk_clip():
