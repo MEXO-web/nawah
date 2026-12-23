@@ -1409,8 +1409,15 @@ int RunEngine(nawah::Platform& platform) {
 #if NAWAH_PHYSICS
         if (g_physicsOn) {
             SyncPhysicsComponents();
-            g_physics.Step(static_cast<float>(dt));
-            UpdatePhysicalNodes();
+            // The world only moves while the simulation is running. In edit mode
+            // the bodies exist - so a piece really is physical, and the body count
+            // is honest - but nothing is stepped: a piece put down stays where it
+            // was put until Play is pressed. Stepping in edit mode was physics
+            // running before anyone asked for it.
+            if (g_playing) {
+                g_physics.Step(static_cast<float>(dt));
+                UpdatePhysicalNodes();
+            }
         }
 #endif
         if (g_walker.enabled) {
@@ -1503,7 +1510,9 @@ int RunEngine(nawah::Platform& platform) {
                               key.pitch == g_lastFrameKey.pitch && key.nodes == g_lastFrameKey.nodes &&
                               key.applied == g_lastFrameKey.applied && key.requests == g_lastFrameKey.requests &&
                               key.serial == g_lastFrameKey.serial;
-            if (same) {
+            // A running simulation is never "unchanged": the loop draws every
+            // frame while play is on, because the next frame is the point.
+            if (same && !g_playing) {
                 emscripten_sleep(16);
                 continue;
             }
