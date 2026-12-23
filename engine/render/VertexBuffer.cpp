@@ -59,6 +59,31 @@ void BuildNormals(const VertexSet& set, const IndexSet* indices, std::vector<flo
     }
 }
 
+// Four components of one vertex, as floats. JOINTS_0 and WEIGHTS_0 are allowed to
+// be bytes, shorts or floats, and weights are allowed to be normalised integers;
+// both are turned into floats here so the shader reads one shape. memcpy, not a
+// cast: a glTF buffer view is four-byte aligned as a whole, and a single vertex
+// inside it is not.
+void ReadFour(const VertexStream& stream, int index, bool normalise, float* out) {
+    const unsigned char* base = stream.data + static_cast<size_t>(index) * stream.stride;
+    for (int c = 0; c < 4; ++c) {
+        float value = 0.0f;
+        switch (stream.componentType) {
+            case 5120: { signed char v = 0; std::memcpy(&v, base + c, 1); value = static_cast<float>(v);
+                         if (normalise) value = value < -1.0f ? -1.0f : value / 127.0f; break; }
+            case 5121: { unsigned char v = 0; std::memcpy(&v, base + c, 1); value = static_cast<float>(v);
+                         if (normalise) value /= 255.0f; break; }
+            case 5122: { short v = 0; std::memcpy(&v, base + c * 2, 2); value = static_cast<float>(v);
+                         if (normalise) value = value < -1.0f ? -1.0f : value / 32767.0f; break; }
+            case 5123: { unsigned short v = 0; std::memcpy(&v, base + c * 2, 2); value = static_cast<float>(v);
+                         if (normalise) value /= 65535.0f; break; }
+            case 5126: { float v = 0.0f; std::memcpy(&v, base + c * 4, 4); value = v; break; }
+            default: break;
+        }
+        out[c] = value;
+    }
+}
+
 } // namespace
 
 VertexBuffer::~VertexBuffer() { Destroy(); }
@@ -146,17 +171,39 @@ bool VertexBuffer::Upload(const VertexSet& set, const IndexSet* indicesForNormal
         hasUv1_ = true;
     }
 
+    // Skinning inputs. Only when both are present and as long as the positions:
+    // half a skin is worse than none, because the shader would blend every vertex
+    // towards joint 0 and the model would collapse to a point.
+    if (set.hasSkin && set.joints.data != nullptr && set.weights.data != nullptr &&
+        set.joints.count == count_ && set.weights.count == count_) {
+        std::vector<float> jointData(static_cast<size_t>(count_) * 4);
+        std::vector<float> weightData(static_cast<size_t>(count_) * 4);
+        for (int i = 0; i < count_; ++i) {
+            ReadFour(set.joints, i, false, jointData.data() + static_cast<size_t>(i) * 4);
+            ReadFour(set.weights, i, true, weightData.data() + static_cast<size_t>(i) * 4);
+        }
+        glGenBuffers(1, &joints_);
+        glBindBuffer(GL_ARRAY_BUFFER, joints_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 4) * count_, jointData.data(), GL_STATIC_DRAW);
+        glGenBuffers(1, &weights_);
+        glBindBuffer(GL_ARRAY_BUFFER, weights_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 4) * count_, weightData.data(), GL_STATIC_DRAW);
+        hasSkin_ = true;
+    }
+
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     return true;
 }
 
 VertexBuffer::VertexBuffer(VertexBuffer&& other) noexcept
     : position_(other.position_), normal_(other.normal_), uv_(other.uv_), uv1_(other.uv1_),
-      count_(other.count_), hasUv_(other.hasUv_), hasUv1_(other.hasUv1_) {
-    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+      joints_(other.joints_), weights_(other.weights_),
+      count_(other.count_), hasUv_(other.hasUv_), hasUv1_(other.hasUv1_), hasSkin_(other.hasSkin_) {
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = other.joints_ = other.weights_ = 0;
     other.count_ = 0;
     other.hasUv_ = false;
     other.hasUv1_ = false;
+    other.hasSkin_ = false;
 }
 
 VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
@@ -166,13 +213,17 @@ VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
     normal_ = other.normal_;
     uv_ = other.uv_;
     uv1_ = other.uv1_;
+    joints_ = other.joints_;
+    weights_ = other.weights_;
     count_ = other.count_;
     hasUv_ = other.hasUv_;
     hasUv1_ = other.hasUv1_;
-    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+    hasSkin_ = other.hasSkin_;
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = other.joints_ = other.weights_ = 0;
     other.count_ = 0;
     other.hasUv_ = false;
     other.hasUv1_ = false;
+    other.hasSkin_ = false;
     return *this;
 }
 
@@ -181,9 +232,12 @@ void VertexBuffer::Destroy() {
     if (normal_ != 0) { glDeleteBuffers(1, &normal_); normal_ = 0; }
     if (uv_ != 0) { glDeleteBuffers(1, &uv_); uv_ = 0; }
     if (uv1_ != 0) { glDeleteBuffers(1, &uv1_); uv1_ = 0; }
+    if (joints_ != 0) { glDeleteBuffers(1, &joints_); joints_ = 0; }
+    if (weights_ != 0) { glDeleteBuffers(1, &weights_); weights_ = 0; }
     count_ = 0;
     hasUv_ = false;
     hasUv1_ = false;
+    hasSkin_ = false;
 }
 
 } // namespace nawah

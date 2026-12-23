@@ -161,6 +161,9 @@ private:
                                       const Vec3& boundsMax, bool shadowPass);
     void DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
                                    const DirectionalLight& light);
+    // Upload this draw's joint palette, or say it has none. Called from all three
+    // passes so the colour, the shadow and the occlusion prepass agree.
+    void ApplySkin(const Shader& shader, const Model& model, const DrawCall& call) const;
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
 
     Shader meshShader_;

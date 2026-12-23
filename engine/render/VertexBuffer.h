@@ -11,8 +11,8 @@ namespace nawah {
 // city with one vertex array and six material parts does.
 class VertexBuffer {
 public:
-    VertexBuffer() : count_(0), hasUv_(false), hasUv1_(false) {
-        position_ = normal_ = uv_ = uv1_ = 0;
+    VertexBuffer() : count_(0), hasUv_(false), hasUv1_(false), hasSkin_(false) {
+        position_ = normal_ = uv_ = uv1_ = joints_ = weights_ = 0;
     }
     ~VertexBuffer();
 
@@ -31,18 +31,28 @@ public:
     GLuint NormalBuffer() const { return normal_; }
     GLuint UvBuffer() const { return uv_; }
     GLuint Uv1Buffer() const { return uv1_; }
+    // Skinning inputs, converted to float on the way in: the file may write joint
+    // indices as bytes or shorts and weights as normalised integers, and a shader
+    // that has to know which is which is a shader that gets it wrong once per
+    // exporter.
+    GLuint JointsBuffer() const { return joints_; }
+    GLuint WeightsBuffer() const { return weights_; }
     int Count() const { return count_; }
     bool HasUv() const { return hasUv_; }
     bool HasUv1() const { return hasUv1_; }
+    bool HasSkin() const { return hasSkin_; }
 
 private:
     GLuint position_;
     GLuint normal_;
     GLuint uv_;
     GLuint uv1_;
+    GLuint joints_;
+    GLuint weights_;
     int count_;
     bool hasUv_;
     bool hasUv1_;
+    bool hasSkin_;
 };
 
 } // namespace nawah

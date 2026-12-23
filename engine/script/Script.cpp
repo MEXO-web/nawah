@@ -191,6 +191,61 @@ int l_player_position(lua_State* L) {
     return 4;
 }
 
+// people.spawn(path, x, z) -> index, or -1 when the file will not load. The
+// model is placed where it is asked to stand and its walk clip starts.
+int l_people_spawn(lua_State* L) {
+    const char* path = luaL_checkstring(L, 1);
+    const double x = luaL_optnumber(L, 2, 0.0);
+    const double z = luaL_optnumber(L, 3, 0.0);
+    if (g_context == nullptr || g_context->personSpawn == nullptr) { lua_pushinteger(L, -1); return 1; }
+    lua_pushinteger(L, g_context->personSpawn(path, x, z));
+    return 1;
+}
+
+// people.route(index, {x, z, x, z, ...}, speed): a loop of points on the
+// pavement. The person walks to each in turn and starts again at the first.
+int l_people_route(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    const int count = static_cast<int>(lua_rawlen(L, 2));
+    std::vector<double> points(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        lua_rawgeti(L, 2, i + 1);
+        points[static_cast<size_t>(i)] = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+    const double speed = luaL_optnumber(L, 3, 1.35);
+    if (g_context == nullptr || g_context->personRoute == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personRoute(index, points.data(), count, speed));
+    return 1;
+}
+
+// people.pause(index, seconds): how long this person stands at each point of the
+// route before walking on. Two people standing close together talk.
+int l_people_pause(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const double seconds = luaL_optnumber(L, 2, 0.0);
+    if (g_context == nullptr || g_context->personPause == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personPause(index, seconds));
+    return 1;
+}
+
+// people.car(path, x, z) -> index. A vehicle drives a route and is drawn
+// moving; it has no skeleton and no clips.
+int l_people_car(lua_State* L) {
+    const char* path = luaL_checkstring(L, 1);
+    const double x = luaL_optnumber(L, 2, 0.0);
+    const double z = luaL_optnumber(L, 3, 0.0);
+    if (g_context == nullptr || g_context->vehicleSpawn == nullptr) { lua_pushinteger(L, -1); return 1; }
+    lua_pushinteger(L, g_context->vehicleSpawn(path, x, z));
+    return 1;
+}
+
+int l_people_count(lua_State* L) {
+    lua_pushinteger(L, (g_context != nullptr && g_context->personCount != nullptr) ? g_context->personCount() : 0);
+    return 1;
+}
+
 // player.follow(on): whether the camera rides on the walker. Off lets a scene
 // camera watch the body instead, which is how a capture shows a person stopped
 // by a wall rather than the wall filling the frame.
@@ -372,6 +427,13 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "player", "drive", l_player_drive);
     RegisterTableFunction(L, "player", "position", l_player_position);
     RegisterTableFunction(L, "player", "follow", l_player_follow);
+
+    lua_newtable(L); lua_setglobal(L, "people");
+    RegisterTableFunction(L, "people", "spawn", l_people_spawn);
+    RegisterTableFunction(L, "people", "route", l_people_route);
+    RegisterTableFunction(L, "people", "pause", l_people_pause);
+    RegisterTableFunction(L, "people", "count", l_people_count);
+    RegisterTableFunction(L, "people", "car", l_people_car);
 
     lua_newtable(L); lua_setglobal(L, "collide");
     RegisterTableFunction(L, "collide", "box", l_collide_box);

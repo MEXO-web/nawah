@@ -1,4 +1,3 @@
-#include "api/NawahCamera.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -787,6 +786,248 @@ void WalkerStep(float dt) {
 
 // The shadow volume is fitted to the placed bounds, so a piece that moves has to
 // move the bounds with it or it walks out of its own shadow.
+// ---- people on the pavement -------------------------------------------------
+//
+// A pedestrian is a placed model with a skeleton and a route. It walks from one
+// point to the next, turns to face the way it is going, and stands still for a
+// while at the points the scene marks as stops. Two people standing within a
+// couple of metres of each other turn to face each other and talk. That is the
+// whole behaviour: no steering, no pathfinding, no crowds. A scene that wants
+// more writes it in the script, because the engine's job here is to walk a body
+// and play a clip, and the script's job is to decide who goes where.
+int SpawnActor(const char* path, double x, double z, bool vehicle);
+
+struct Pedestrian {
+    nawah::Model* model = nullptr;
+    int node = -1;
+    std::vector<nawah::Vec3> route;
+    size_t target = 0;
+    float speed = 1.35f;      // metres per second, matched to the walk clip's stride
+    float pauseSeconds = 0.0f;
+    float pauseLeft = 0.0f;
+    float yaw = 0.0f;
+    bool vehicle = false;
+    bool walking = false;
+    bool talking = false;
+    int clipWalk = -1;
+    int clipIdle = -1;
+    int clipTalk = -1;
+    int clipSmoke = -1;
+    // What this person is doing right now, and for how much longer. A city is not
+    // a loop of walking: somebody stops for a cigarette, somebody meets somebody
+    // and stands talking before walking on. All of it comes from a chance rolled
+    // at the moment it can happen, seeded per person, so the same street plays out
+    // the same way twice and a fault in the behaviour can be seen again.
+    int behaviour = 0;          // 0 walk, 1 stand, 2 smoke, 3 greet
+    float behaviourLeft = 0.0f;
+    int partner = -1;
+    float greetChance = 0.45f;
+    unsigned int seed = 1u;
+};
+std::vector<Pedestrian> g_pedestrians;
+// How close two people have to stand to be talking to each other.
+const float kTalkDistance = 2.2f;
+// How much ground one cycle of the walk clip covers: two steps of a 0.87 m leg
+// swung 24 degrees. The clip is played faster or slower than its own one second
+// so that the feet land where the body is, which is the difference between a
+// person walking and a person skating.
+const float kWalkStrideMetres = 0.71f;
+
+int SpawnPerson(const char* path, double x, double z) {
+    return SpawnActor(path, x, z, false);
+}
+
+int SpawnVehicle(const char* path, double x, double z) {
+    return SpawnActor(path, x, z, true);
+}
+
+int SpawnActor(const char* path, double x, double z, bool vehicle) {
+    if (g_platform == nullptr || path == nullptr || *path == '\0') return -1;
+    std::string placeError;
+    if (!PlaceModel(path, nawah::Vec3(static_cast<float>(x), 0.0f, static_cast<float>(z)), 0.0f, &placeError)) {
+        g_nodeError = placeError;
+        return -1;
+    }
+    Pedestrian ped;
+    ped.vehicle = vehicle;
+    ped.node = static_cast<int>(g_nodes.size()) - 1;
+    ped.model = g_models.back();
+    ped.clipWalk = ped.model->FindClip("walk");
+    ped.clipIdle = ped.model->FindClip("idle");
+    ped.clipTalk = ped.model->FindClip("talk");
+    ped.clipSmoke = ped.model->FindClip("smoke");
+    // A seed from where they are standing, so two people on the same pavement do
+    // not roll the same numbers in step with each other.
+    ped.seed = static_cast<unsigned int>((static_cast<int>(x * 97.0) << 16) ^
+                                         static_cast<int>(z * 131.0)) ^ 0x9E3779B9u;
+    if (ped.seed == 0u) ped.seed = 1u;
+    if (ped.clipIdle < 0) ped.clipIdle = ped.clipWalk;
+    if (ped.clipTalk < 0) ped.clipTalk = ped.clipIdle;
+    if (ped.clipWalk >= 0) ped.model->PlayClip(ped.clipWalk, true);
+    g_pedestrians.push_back(ped);
+    std::fprintf(stderr, "nawah: %s %d is '%s' at %.2f %.2f, clips walk %d idle %d talk %d\n",
+                 vehicle ? "vehicle" : "person", static_cast<int>(g_pedestrians.size()) - 1,
+                 path, x, z, ped.clipWalk, ped.clipIdle, ped.clipTalk);
+    return static_cast<int>(g_pedestrians.size()) - 1;
+}
+
+bool SetPersonRoute(int index, const double* points, int count, double speed) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (points == nullptr || count < 4 || (count % 2) != 0) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    ped.route.clear();
+    for (int i = 0; i + 1 < count; i += 2) {
+        ped.route.push_back(nawah::Vec3(static_cast<float>(points[i]), 0.0f, static_cast<float>(points[i + 1])));
+    }
+    ped.target = 0;
+    ped.speed = speed > 0.05 ? static_cast<float>(speed) : 1.35f;
+    return true;
+}
+
+bool SetPersonPause(int index, double seconds) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    g_pedestrians[static_cast<size_t>(index)].pauseSeconds = seconds > 0.0 ? static_cast<float>(seconds) : 0.0f;
+    return true;
+}
+
+// Where a person stands, and which way they look. Written straight to the node
+// and the model rather than through RebuildNodeMatrix, which would also say the
+// geometry changed: a pavement full of people would then rebuild the shadow map
+// and the occlusion term every single frame for a body that is a metre tall.
+void PlacePerson(Pedestrian& ped, const nawah::Vec3& feet, float yawDegrees) {
+    if (ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) return;
+    SceneNode& node = g_nodes[static_cast<size_t>(ped.node)];
+    node.placement.position = feet;
+    node.placement.rotationYDegrees = yawDegrees;
+    node.matrix = nawah::Mat4::Translation(feet) * nawah::Mat4::RotationY(yawDegrees * 3.14159265358979323846f / 180.0f);
+    if (ped.model != nullptr) ped.model->SetPlacement(node.matrix);
+}
+
+// A chance in [0, 1). xorshift: the whole random system for a street, and it
+// needs no library, no state beyond one word per person, and no allocation.
+float NextChance(unsigned int* state) {
+    unsigned int value = *state;
+    value ^= value << 13;
+    value ^= value >> 17;
+    value ^= value << 5;
+    *state = value;
+    return static_cast<float>(value & 0xFFFFFFu) / 16777216.0f;
+}
+
+void UpdatePeople(float dt) {
+    if (g_pedestrians.empty()) return;
+    if (dt < 0.0f) dt = 0.0f;
+
+    for (size_t i = 0; i < g_pedestrians.size(); ++i) {
+        Pedestrian& ped = g_pedestrians[i];
+        if (ped.model == nullptr || ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) continue;
+        nawah::Vec3 here = g_nodes[static_cast<size_t>(ped.node)].placement.position;
+
+        // A car has no behaviour: it drives its route and nothing else.
+        if (ped.vehicle) {
+            if (ped.route.size() >= 2) {
+                const nawah::Vec3& target = ped.route[ped.target];
+                nawah::Vec3 delta = target - here;
+                delta.y = 0.0f;
+                const float distance = nawah::Length(delta);
+                if (distance < 0.2f) {
+                    ped.target = (ped.target + 1) % ped.route.size();
+                } else {
+                    const nawah::Vec3 direction = delta / distance;
+                    const float travel = ped.speed * dt < distance ? ped.speed * dt : distance;
+                    const float yaw = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                    PlacePerson(ped, here + direction * travel, yaw);
+                }
+            }
+            continue;
+        }
+
+        ped.walking = false;
+        if (ped.behaviour != 0) {
+            ped.behaviourLeft -= dt;
+            if (ped.behaviour == 3 && ped.partner >= 0 && static_cast<size_t>(ped.partner) < g_pedestrians.size()) {
+                const Pedestrian& other = g_pedestrians[static_cast<size_t>(ped.partner)];
+                if (other.node >= 0 && static_cast<size_t>(other.node) < g_nodes.size()) {
+                    nawah::Vec3 between = g_nodes[static_cast<size_t>(other.node)].placement.position - here;
+                    between.y = 0.0f;
+                    if (nawah::Length(between) > 0.01f) {
+                        PlacePerson(ped, here, std::atan2(between.x, between.z) * 180.0f / 3.14159265358979323846f);
+                    }
+                }
+            }
+            if (ped.behaviourLeft <= 0.0f) {
+                ped.behaviour = 0;
+                ped.partner = -1;
+            }
+        } else if (ped.route.size() >= 2) {
+            const nawah::Vec3& target = ped.route[ped.target];
+            nawah::Vec3 delta = target - here;
+            delta.y = 0.0f;
+            const float distance = nawah::Length(delta);
+            if (distance < 0.12f) {
+                ped.target = (ped.target + 1) % ped.route.size();
+                // At a corner, a chance of doing something other than walking on.
+                const float roll = NextChance(&ped.seed);
+                if (roll < 0.22f) {
+                    ped.behaviour = 1;                       // stand and look around
+                    ped.behaviourLeft = 2.0f + NextChance(&ped.seed) * 4.0f;
+                } else if (roll < 0.40f && ped.clipSmoke >= 0) {
+                    ped.behaviour = 2;                       // stop for a cigarette
+                    ped.behaviourLeft = 6.0f + NextChance(&ped.seed) * 6.0f;
+                }
+            } else {
+                const nawah::Vec3 direction = delta / distance;
+                const float travel = ped.speed * dt < distance ? ped.speed * dt : distance;
+                ped.yaw = std::atan2(direction.x, direction.z) * 180.0f / 3.14159265358979323846f;
+                PlacePerson(ped, here + direction * travel, ped.yaw);
+                ped.walking = true;
+                here = here + direction * travel;
+            }
+        }
+
+        // Meeting somebody. Two people walking towards each other and close
+        // enough roll for it; when it lands they both stop, turn to each other and
+        // talk for a few seconds, then walk on. This is the whole of the social
+        // behaviour, and it is what stops a pavement reading as a conveyor belt.
+        if (ped.behaviour == 0 && ped.walking && ped.partner < 0) {
+            for (size_t j = 0; j < g_pedestrians.size(); ++j) {
+                if (j == i) continue;
+                Pedestrian& other = g_pedestrians[j];
+                if (other.vehicle || other.behaviour != 0 || other.partner >= 0) continue;
+                if (other.node < 0 || static_cast<size_t>(other.node) >= g_nodes.size()) continue;
+                nawah::Vec3 between = g_nodes[static_cast<size_t>(other.node)].placement.position - here;
+                between.y = 0.0f;
+                const float gap = nawah::Length(between);
+                if (gap < 0.4f || gap > 3.2f) continue;
+                const float yawRadians = ped.yaw * 3.14159265358979323846f / 180.0f;
+                const nawah::Vec3 heading(std::sin(yawRadians), 0.0f, std::cos(yawRadians));
+                if (nawah::Dot(heading, between / gap) < 0.55f) continue;   // walking towards each other
+                if (NextChance(&ped.seed) > ped.greetChance) continue;
+                ped.behaviour = 3;
+                ped.partner = static_cast<int>(j);
+                ped.behaviourLeft = 3.5f + NextChance(&ped.seed) * 3.0f;
+                other.behaviour = 3;
+                other.partner = static_cast<int>(i);
+                other.behaviourLeft = ped.behaviourLeft;
+                std::fprintf(stderr, "nawah: %zu and %zu stop to talk\n", i, j);
+                break;
+            }
+        }
+
+        const bool walking = ped.behaviour == 0;
+        ped.talking = ped.behaviour == 3;
+        int wanted = ped.clipIdle;
+        if (ped.behaviour == 3) wanted = ped.clipTalk;
+        else if (ped.behaviour == 2) wanted = ped.clipSmoke;
+        else if (walking) wanted = ped.clipWalk;
+        if (wanted >= 0) ped.model->PlayClip(wanted, true);
+        ped.model->SetAnimationSpeed(walking ? ped.speed / kWalkStrideMetres : 1.0f);
+        // The pose is rebuilt every frame whether the person moved or not: an idle
+        // clip breathes, and a body that stops updating freezes mid-stride.
+        ped.model->UpdateAnimation(dt);
+    }
+}
+
 void UpdateNodeBounds() {
     nawah::Vec3 low(1e30f, 1e30f, 1e30f);
     nawah::Vec3 high(-1e30f, -1e30f, -1e30f);
@@ -1386,6 +1627,19 @@ int RunEngine(nawah::Platform& platform) {
             if (!ok) g_nodeError = placeError;
             return ok;
         };
+        scriptContext.personSpawn = [](const char* path, double x, double z) -> int {
+            return SpawnPerson(path, x, z);
+        };
+        scriptContext.personRoute = [](int index, const double* points, int count, double speed) -> bool {
+            return SetPersonRoute(index, points, count, speed);
+        };
+        scriptContext.personPause = [](int index, double seconds) -> bool {
+            return SetPersonPause(index, seconds);
+        };
+        scriptContext.personCount = []() -> int { return static_cast<int>(g_pedestrians.size()); };
+        scriptContext.vehicleSpawn = [](const char* path, double x, double z) -> int {
+            return SpawnVehicle(path, x, z);
+        };
         scriptContext.overlapCount = [](double x0, double y0, double z0, double x1, double y1, double z1) -> int {
             return CollectOverlaps(nawah::Vec3(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(z0)),
                                    nawah::Vec3(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(z1)),
@@ -1490,6 +1744,8 @@ int RunEngine(nawah::Platform& platform) {
             }
         }
 #endif
+        UpdatePeople(static_cast<float>(dt));
+
         if (g_walker.enabled) {
             // Fixed timestep, with a cap on how much of a stall one frame may
             // replay: a two-second hitch must not turn into a two-second fall.
@@ -1582,8 +1838,13 @@ int RunEngine(nawah::Platform& platform) {
                               key.serial == g_lastFrameKey.serial;
             // A running simulation is never "unchanged": the loop draws every
             // frame while play is on, because the next frame is the point.
-            if (same && !g_playing) {
+            if (same && !g_playing && g_pedestrians.empty()) {
+                // Only the browser needs to be handed back to; the offscreen build
+                // is driven by its own frame count, and emscripten_sleep does not
+                // exist there - which is why the native build stopped compiling.
+#if defined(__EMSCRIPTEN__)
                 emscripten_sleep(16);
+#endif
                 continue;
             }
             g_lastFrameKey = key;
@@ -1595,41 +1856,6 @@ int RunEngine(nawah::Platform& platform) {
 
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
-
-        // The camera for this frame is settled before anything is drawn, so the
-        // sky and the geometry are shot from the same place.
-        //
-        // One owner. While the walker is shown and following, the camera is at
-        // its eye; a walk position left over from an arrow chip used to be
-        // applied afterwards, which snapped the camera away from the person and
-        // stopped the follow dead.
-        if (g_walkCamera && !(g_walker.enabled && g_playerFollow) && !NawahCameraOverrideActive()) {
-            scene.GetCamera().SetPosition(g_walkPosition);
-        }
-        // A camera override is a platform asking for a particular shot. The
-        // walker keeps walking underneath it - its own state, unseen - so the
-        // pose handed back on Clear is asked for at that moment, not captured
-        // when the override began.
-        static nawah::Vec3 walkerViewForward(0.0f, 0.0f, 1.0f);
-        static bool overrideAttached = false;
-        if (!overrideAttached) {
-            overrideAttached = true;
-            nawah::CameraOverrideAttach(&scene.GetCamera());
-            nawah::CameraOverrideAttachWalkerPose([](nawah::Vec3& eye, nawah::Vec3& look) {
-                if (g_walker.enabled && g_playerFollow) {
-                    eye = nawah::Vec3(g_walker.feet.x, g_walker.feet.y + g_walker.eye, g_walker.feet.z);
-                } else {
-                    eye = g_walkPosition;
-                }
-                look = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
-            });
-        }
-        if (!NawahCameraOverrideActive()) {
-            walkerViewForward = scene.GetCamera().Forward();
-            const nawah::Vec3 eye = scene.GetCamera().Position();
-            nawah::CameraOverrideRemember(eye, nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z));
-        }
-        nawah::CameraOverrideApply();
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         g_cameraPosition = scene.GetCamera().Position();
         g_cameraForward = scene.GetCamera().Forward();
@@ -1637,6 +1863,15 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraUp = nawah::Normalize(nawah::Cross(g_cameraRight, g_cameraForward));
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+
+        // One owner. While the walker is shown and following, the camera is at
+        // its eye (set above, every frame); a walk position left over from an
+        // arrow chip used to be applied here afterwards, which snapped the
+        // camera away from the person and stopped the follow dead.
+        if (g_walkCamera && !(g_walker.enabled && g_playerFollow)) {
+            scene.GetCamera().SetPosition(g_walkPosition);
+            g_cameraPosition = g_walkPosition;
+        }
 
         // Every click waiting is applied in this frame, not one of them: a queue
         // drained one request per frame is a click that never lands on a slow
