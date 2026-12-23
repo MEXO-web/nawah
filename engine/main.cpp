@@ -206,6 +206,15 @@ bool IsModeWord(const std::string& mode) {
 
 void ApplyNodeLook(SceneNode& node);
 
+// A piece can only fall if the collision world is running, and the world is off
+// until someone asks for it. Asking for a physical piece is that request: the
+// mode is the person saying "this one should fall", so the world comes up with
+// it. Without this, "physical" tinted the piece and created no body at all, and
+// the piece hung in the air where it was put.
+// Turns the collision world on when a piece is asked to be physical. Defined
+// below, where the physics globals live.
+void EnsurePhysicsForMode(const std::string& mode);
+
 // Change how a placed instance behaves without touching where it is: the
 // transform is left exactly as it was, because this is a behaviour change.
 int SetNodeModeByName(const std::string& name, const char* mode) {
@@ -222,6 +231,7 @@ int SetNodeModeByName(const std::string& name, const char* mode) {
         g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
         return 0;
     }
+    EnsurePhysicsForMode(wanted);
     SceneNode& node = g_nodes[static_cast<size_t>(index)];
     node.placement.mode = wanted;
     ApplyNodeLook(node);
@@ -359,6 +369,19 @@ bool g_bodyVisible = false;
 nawah::PhysicsWorld g_physics;
 bool g_physicsReady = false;
 bool g_physicsOn = false;
+
+// A piece can only fall if the collision world is running, and the world is off
+// until someone asks for it. Asking for a physical piece is that request: the
+// mode is the person saying "this one should fall", so the world comes up with
+// it. Without this, "physical" tinted the piece and created no body at all, and
+// the piece hung in the air where it was put.
+extern "C" void NawahSetPhysics(int on);
+
+void EnsurePhysicsForMode(const std::string& mode) {
+    if (mode != "physical") return;
+    if (g_physicsOn) return;
+    NawahSetPhysics(1);
+}
 
 // The pieces are entities, and what a piece is made of lives in components: a
 // Collider says how it behaves, a Body is the world's body for it. A piece with
@@ -2164,6 +2187,9 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceAt(const char* path, double x, double z, doub
 EMSCRIPTEN_KEEPALIVE int NawahPlaceAtHeight(const char* path, double x, double y, double z,
                                             double turn, double scale, const char* mode) {
     if (path == nullptr || path[0] == '\0') return 0;
+    // A piece placed as physical is a piece that should fall, so the collision
+    // world comes up with it.
+    if (mode != nullptr) EnsurePhysicsForMode(std::string(mode));
     PlacementRequest request;
     request.action = 5;
     request.path = path;
@@ -2338,6 +2364,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
         g_nodeError = "'" + wanted + "' is not solid, ghost or physical";
         return 0;
     }
+    EnsurePhysicsForMode(wanted);
     SceneNode& node = g_nodes[static_cast<size_t>(real)];
     node.placement.mode = wanted;
     ApplyNodeLook(node);
