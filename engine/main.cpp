@@ -808,6 +808,13 @@ struct Pedestrian {
     // and a hand-built one are not the same length, and the clip has to be played
     // at speed / stride or the feet slide: measured, never guessed.
     float stride = 1.13f;
+    // A scan is one person; a street of them is a crowd of clones unless the
+    // height and the cloth colour can be moved away from the original.
+    float scale = 1.0f;
+    // What the file itself needed (a scan in centimetres is 0.0094), kept apart
+    // from the person's own height so the two multiply instead of replacing.
+    float baseScale = 1.0f;
+    nawah::Vec3 tint = nawah::Vec3(1.0f, 1.0f, 1.0f);
     float pauseSeconds = 0.0f;
     float pauseLeft = 0.0f;
     float yaw = 0.0f;
@@ -865,6 +872,7 @@ int SpawnActor(const char* path, double x, double z, bool vehicle) {
         if (height > 2.6f || height < 0.9f) {
             SceneNode& placed = g_nodes.back();
             placed.placement.scale = 1.75f / height;
+            ped.baseScale = placed.placement.scale;
             RebuildNodeMatrix(placed);
             std::fprintf(stderr, "nawah: '%s' measures %.2f in its own units; scaled to a 1.75 m person\n",
                          path, static_cast<double>(height));
@@ -895,6 +903,27 @@ int SpawnActor(const char* path, double x, double z, bool vehicle) {
                  vehicle ? "vehicle" : "person", static_cast<int>(g_pedestrians.size()) - 1,
                  path, x, z, ped.clipWalk, ped.clipIdle, ped.clipTalk);
     return static_cast<int>(g_pedestrians.size()) - 1;
+}
+
+bool SetPersonScale(int index, double metres) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    if (!(metres > 0.5 && metres < 1.6)) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    if (ped.node < 0 || static_cast<size_t>(ped.node) >= g_nodes.size()) return false;
+    ped.scale = static_cast<float>(metres);
+    SceneNode& node = g_nodes[static_cast<size_t>(ped.node)];
+    node.placement.scale = ped.baseScale * ped.scale;
+    RebuildNodeMatrix(node);
+    return true;
+}
+
+bool SetPersonTint(int index, double r, double g, double b) {
+    if (index < 0 || static_cast<size_t>(index) >= g_pedestrians.size()) return false;
+    Pedestrian& ped = g_pedestrians[static_cast<size_t>(index)];
+    if (ped.model == nullptr) return false;
+    ped.tint = nawah::Vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b));
+    ped.model->SetLook(ped.tint, 1.0f);
+    return true;
 }
 
 bool SetPersonStride(int index, double metres) {
@@ -1813,6 +1842,12 @@ int RunEngine(nawah::Platform& platform) {
         };
         scriptContext.personRoute = [](int index, const double* points, int count, double speed) -> bool {
             return SetPersonRoute(index, points, count, speed);
+        };
+        scriptContext.personScale = [](int index, double metres) -> bool {
+            return SetPersonScale(index, metres);
+        };
+        scriptContext.personTint = [](int index, double r, double g, double b) -> bool {
+            return SetPersonTint(index, r, g, b);
         };
         scriptContext.personStride = [](int index, double metres) -> bool {
             return SetPersonStride(index, metres);

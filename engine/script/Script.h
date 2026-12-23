@@ -58,6 +58,9 @@ public:
         // people.stride(index, metres): how far this person's walk clip carries
         // them in one cycle, which is what stops the feet sliding.
         bool (*personStride)(int index, double metres) = nullptr;
+        // people.scale / people.tint: one scan, a street of different people.
+        bool (*personScale)(int index, double metres) = nullptr;
+        bool (*personTint)(int index, double r, double g, double b) = nullptr;
         bool (*personPause)(int index, double seconds) = nullptr;
         int (*personCount)() = nullptr;
         // A car: the same route walker with no skeleton, so it is drawn moving

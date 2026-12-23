@@ -241,6 +241,26 @@ int l_people_car(lua_State* L) {
     return 1;
 }
 
+// people.scale(index, metres) and people.tint(index, r, g, b): the scan is one
+// person, so a street of them needs a height and a colour that are not all the same.
+int l_people_scale(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const double metres = luaL_checknumber(L, 2);
+    if (g_context == nullptr || g_context->personScale == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personScale(index, metres));
+    return 1;
+}
+
+int l_people_tint(lua_State* L) {
+    const int index = static_cast<int>(luaL_checkinteger(L, 1));
+    const double r = luaL_checknumber(L, 2);
+    const double g = luaL_checknumber(L, 3);
+    const double b = luaL_checknumber(L, 4);
+    if (g_context == nullptr || g_context->personTint == nullptr) { lua_pushboolean(L, 0); return 1; }
+    lua_pushboolean(L, g_context->personTint(index, r, g, b));
+    return 1;
+}
+
 // people.stride(index, metres): how far this person's walk clip carries them in
 // one cycle. The clip is then played at speed / stride, so the feet stay planted.
 int l_people_stride(lua_State* L) {
@@ -464,6 +484,8 @@ void OpenLibraries(lua_State* L) {
     RegisterTableFunction(L, "people", "count", l_people_count);
     RegisterTableFunction(L, "people", "car", l_people_car);
     RegisterTableFunction(L, "people", "stride", l_people_stride);
+    RegisterTableFunction(L, "people", "scale", l_people_scale);
+    RegisterTableFunction(L, "people", "tint", l_people_tint);
     RegisterTableFunction(L, "people", "do_", l_people_behaviour);
     RegisterTableFunction(L, "people", "load", l_people_load);
 
