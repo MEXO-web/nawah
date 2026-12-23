@@ -293,7 +293,7 @@ def junction_paint(scene, street, others, y):
                     scene.place(STOP, stop, y, street.pos, rot=90)
 
 
-def street_furniture(scene, rng, street, crossings, lamps, drains, bollards):
+def street_furniture(scene, rng, street, crossings, lamps, drains, bollards, cam):
     """Lamps on a cadence, drains at the kerb, bollards at the corners."""
     if street.axis == "x":
         for begin, finish in runs(crossings, -HALF, HALF):
@@ -302,8 +302,10 @@ def street_furniture(scene, rng, street, crossings, lamps, drains, bollards):
                 if rng.random() < 0.75:
                     side = 1.0 if rng.random() < 0.5 else -1.0
                     rot = 270 if side > 0 else 90
-                    scene.place(LAMP, street.pos + side * (street.half + 1.15), 0.0, centre, rot=rot)
-                    lamps.append((street.pos + side * (street.half + 1.15), centre))
+                    lx = street.pos + side * (street.half + 1.15)
+                    if not near_camera(lx, centre, cam):
+                        scene.place(LAMP, lx, 0.0, centre, rot=rot)
+                        lamps.append((lx, centre))
                 if rng.random() < 0.45:
                     side = 1.0 if rng.random() < 0.5 else -1.0
                     scene.place(DRAIN, street.pos + side * (street.half - 0.35), 0.03, centre + 3.0)
@@ -316,8 +318,10 @@ def street_furniture(scene, rng, street, crossings, lamps, drains, bollards):
                 if rng.random() < 0.75:
                     side = 1.0 if rng.random() < 0.5 else -1.0
                     rot = 0 if side > 0 else 180
-                    scene.place(LAMP, centre, 0.0, street.pos + side * (street.half + 1.15), rot=rot)
-                    lamps.append((centre, street.pos + side * (street.half + 1.15)))
+                    lz = street.pos + side * (street.half + 1.15)
+                    if not near_camera(centre, lz, cam):
+                        scene.place(LAMP, centre, 0.0, lz, rot=rot)
+                        lamps.append((centre, lz))
                 if rng.random() < 0.45:
                     side = 1.0 if rng.random() < 0.5 else -1.0
                     scene.place(DRAIN, centre + 3.0, 0.03, street.pos + side * (street.half - 0.35))
@@ -330,8 +334,15 @@ def street_furniture(scene, rng, street, crossings, lamps, drains, bollards):
             for sz in (-1.0, 1.0):
                 bx = street.pos + sx * (street.half + 0.55)
                 bz = crossing.pos + sz * (crossing.half + 0.55)
+                if near_camera(bx, bz, cam, 3.0):
+                    continue
                 scene.place(BOLLARD, bx, 0.0, bz)
                 bollards.append((bx, bz))
+
+
+def near_camera(x, z, cam, radius=4.5):
+    """True where the default camera stands: nothing goes there."""
+    return (x - cam[0]) ** 2 + (z - cam[1]) ** 2 < radius * radius
 
 
 def district_height(rng, x, z):
@@ -439,7 +450,7 @@ def blocks(scene, rng, streets_x, streets_z, catalogue, crowd_buildings):
     return built
 
 
-def pavement_props(scene, rng, street, crossings, bench, plants):
+def pavement_props(scene, rng, street, crossings, bench, plants, cam):
     """A bench, a planter, a shrub: the small things that make a pavement read."""
     if True:
         if not street.avenue:
@@ -449,6 +460,10 @@ def pavement_props(scene, rng, street, crossings, bench, plants):
             while centre < finish - 4.0:
                 side = 1.0 if rng.random() < 0.5 else -1.0
                 offset = street.half + 2.9
+                if near_camera(street.pos + side * offset if street.axis == "x" else centre,
+                               centre if street.axis == "x" else street.pos + side * offset, cam, 10.0):
+                    centre += TILE * 2.0
+                    continue
                 if rng.random() < 0.5:
                     if street.axis == "x":
                         scene.place(BENCH, street.pos + side * offset, PAVE_TOP, centre,
@@ -565,6 +580,10 @@ def main():
     streets_x = lay_axis(rng)
     streets_z = lay_axis(rng)
 
+    avenues = [s for s in streets_x if s.avenue] or streets_x
+    hero = min(avenues, key=lambda s: abs(s.pos))
+    cam = (hero.pos - hero.half - 2.6, -HALF + 12.0)
+
     catalogue = list(BUILDINGS)
     if rng.random() < 0.7:
         catalogue.append(CORNER_SHOP)
@@ -612,9 +631,9 @@ def main():
     scene.lines.append("")
     scene.comment("Lamps, drains, bollards.")
     for street in streets_x:
-        street_furniture(scene, rng, street, crossings_of(streets_z), lamps, drains, bollards)
+        street_furniture(scene, rng, street, crossings_of(streets_z), lamps, drains, bollards, cam)
     for street in streets_z:
-        street_furniture(scene, rng, street, crossings_of(streets_x), lamps, drains, bollards)
+        street_furniture(scene, rng, street, crossings_of(streets_x), lamps, drains, bollards, cam)
 
     scene.lines.append("")
     scene.comment("The blocks.")
@@ -623,9 +642,9 @@ def main():
     scene.lines.append("")
     scene.comment("The small things on the pavement.")
     for street in streets_x:
-        pavement_props(scene, rng, street, crossings_of(streets_z), bench, plants)
+        pavement_props(scene, rng, street, crossings_of(streets_z), bench, plants, cam)
     for street in streets_z:
-        pavement_props(scene, rng, street, crossings_of(streets_x), bench, plants)
+        pavement_props(scene, rng, street, crossings_of(streets_x), bench, plants, cam)
 
     scene.lines.append("")
     scene.comment("Cars.")
@@ -633,8 +652,6 @@ def main():
 
     # A camera on the pavement of the widest street, looking along it toward
     # the middle of the map, where the buildings are tallest.
-    avenues = [s for s in streets_x if s.avenue] or streets_x
-    hero = min(avenues, key=lambda s: abs(s.pos))
     scene.lines.append("")
     if args.camera == "air":
         scene.lines.append("camera.position 0 152 108")
