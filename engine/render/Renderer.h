@@ -151,6 +151,13 @@ private:
     void BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
                                const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
     bool InitProbe(int size);
+    // The frame as a whole: a half-float scene target, the bloom that reads its
+    // highlights, and one composite that puts the picture on the platform's
+    // framebuffer through a filmic curve.
+    bool InitPost();
+    bool EnsureSceneTarget(int width, int height);
+    bool EnsureBloomTarget(int width, int height);
+    void RunPost();
     void RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                          const Vec3& boundsMin, const Vec3& boundsMax);
     // The draw loop with the camera taken out of it: a view-projection and an
@@ -227,6 +234,33 @@ private:
     // and the map used to be kept: the new piece stood there casting nothing.
     int shadowGeneration_ = -1;
     Stats stats_;
+    // Post chain. Every object here is created on demand and freed in Shutdown;
+    // a device that cannot hold the targets turns the chain off and the frame
+    // is drawn exactly as it was before.
+    Shader brightShader_;
+    Shader blurShader_;
+    Shader postShader_;
+    GLuint sceneFramebuffer_ = 0;
+    GLuint sceneColor_ = 0;
+    GLuint sceneDepth_ = 0;
+    int sceneWidth_ = 0;
+    int sceneHeight_ = 0;
+    bool sceneHdr_ = true;
+    GLuint bloomFramebuffer_ = 0;
+    GLuint bloomTexture_[2] = {0, 0};
+    int bloomWidth_ = 0;
+    int bloomHeight_ = 0;
+    GLint targetFramebuffer_ = 0;
+    bool postReady_ = false;
+    bool postEnabled_ = true;
+    bool postTimed_ = false;
+    bool postFxaa_ = true;
+    bool postGrade_ = true;
+    float postExposure_ = 1.10f;
+    float postBloom_ = 0.80f;
+    float postVignette_ = 0.30f;
+    float postSaturation_ = 1.12f;
+    float postContrast_ = 1.05f;
 };
 
 } // namespace nawah
