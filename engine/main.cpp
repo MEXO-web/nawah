@@ -893,6 +893,7 @@ struct FrameKey {
     int applied = -1;
     unsigned long long requests = 0;
     bool valid = false;
+    unsigned long long serial = 0;
 };
 FrameKey g_lastFrameKey;
 // One frame on request while paused: the Step button. Cleared by the frame that
@@ -1485,6 +1486,11 @@ int RunEngine(nawah::Platform& platform) {
             key.pitch = scene.GetCamera().Pitch();
             key.applied = g_appliedSerial;
             key.requests = g_frameRequests;
+            // A placement, a transform or a mode change sitting in the queue is
+            // work this frame has to do. Without it the loop could decide the
+            // picture was unchanged and skip forever, leaving the request
+            // unapplied - a piece that was placed and never appeared.
+            key.serial = static_cast<unsigned long long>(g_requestSerial);
             for (const SceneNode& node : g_nodes) {
                 key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.position.x * 1000.0f);
                 key.nodes = key.nodes * 1099511628211ull + static_cast<unsigned long long>(node.placement.position.y * 1000.0f);
@@ -1495,7 +1501,8 @@ int RunEngine(nawah::Platform& platform) {
             const bool same = g_lastFrameKey.valid && key.x == g_lastFrameKey.x && key.y == g_lastFrameKey.y &&
                               key.z == g_lastFrameKey.z && key.yaw == g_lastFrameKey.yaw &&
                               key.pitch == g_lastFrameKey.pitch && key.nodes == g_lastFrameKey.nodes &&
-                              key.applied == g_lastFrameKey.applied && key.requests == g_lastFrameKey.requests;
+                              key.applied == g_lastFrameKey.applied && key.requests == g_lastFrameKey.requests &&
+                              key.serial == g_lastFrameKey.serial;
             if (same) {
                 emscripten_sleep(16);
                 continue;
