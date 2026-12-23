@@ -206,6 +206,59 @@ def quat_z(degrees):
     return (0.0, 0.0, math.sin(half), math.cos(half))
 
 
+def qmul(a, b):
+    """a then b, both (x, y, z, w)."""
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+            aw * bw - ax * bx - ay * by - az * bz)
+
+
+def quat_xy(x_degrees, y_degrees):
+    return qmul(quat_y(y_degrees), quat_x(x_degrees))
+
+
+# The pose the idle clip stands in at its first frame. Every talking and listening
+# clip starts and ends here, and animates every bone this list names, because a
+# clip that leaves a bone alone leaves it at the bind pose: switching from idle to
+# talk would snap the arms and the soft knee back to the file's own pose. Starting
+# and ending on the same numbers is what makes the change of clip invisible.
+STANDING = {
+    "hips": (0.0, 0.0, 3.5),
+    "spine": (2.0, 0.0, 0.0),
+    "chest": (1.5, 0.0, 0.0),
+    "head": (0.0, 9.0, 0.0),
+    "upperArm.L": (-3.0, 0.0, 0.0),
+    "lowerArm.L": (-10.0, 0.0, 0.0),
+    "upperArm.R": (3.0, 0.0, 0.0),
+    "lowerArm.R": (-8.0, 0.0, 0.0),
+    "upperLeg.L": (-2.0, 0.0, 0.0),
+    "lowerLeg.L": (-2.0, 0.0, 0.0),
+    "upperLeg.R": (3.0, 0.0, 0.0),
+    "lowerLeg.R": (-8.0, 0.0, 0.0),
+}
+STANDING_HIPS_Y = 0.935
+
+
+def pose(name, duration, moves):
+    """A clip that leaves and returns to the standing pose.
+
+    moves maps a bone to [(seconds, (x, y, z) degrees)], the middle of the
+    gesture. The first and last key of every bone are the standing pose, so a
+    switch to or from idle has nothing to pop.
+    """
+    rotations = []
+    for bone, base in STANDING.items():
+        keys = [(0.0, base)] + list(moves.get(bone, [])) + [(duration, base)]
+        rotations.append((bone, [(t, qmul(qmul(quat_z(z), quat_y(y)), quat_x(x)))
+                                 for t, (x, y, z) in keys], "rotation"))
+    translations = [("hips", [(0.0, (0.0, STANDING_HIPS_Y, 0.0)),
+                              (duration, (0.0, STANDING_HIPS_Y, 0.0))], "translation")]
+    return clip(name, duration, rotations, translations)
+
+
 def clip(name, duration, rotation_tracks, translation_tracks=None):
     samplers, channels = [], []
 
@@ -370,16 +423,70 @@ def idle_clip():
     return clip("idle", 3.0, rotations, translations)
 
 
-def talk_clip():
-    rotations = [
-        ("head", [(0.0, quat_x(6.0)), (0.4, quat_x(-4.0)), (0.8, quat_x(5.0)),
-                  (1.2, quat_x(-2.0)), (1.6, quat_x(7.0)), (2.0, quat_x(0.0)), (2.4, quat_x(6.0))], "rotation"),
-        ("upperArm.R", [(0.0, quat_x(-34.0)), (0.8, quat_x(-20.0)), (1.6, quat_x(-40.0)), (2.4, quat_x(-34.0))], "rotation"),
-        ("lowerArm.R", [(0.0, quat_x(-52.0)), (0.8, quat_x(-30.0)), (1.6, quat_x(-60.0)), (2.4, quat_x(-52.0))], "rotation"),
-        ("upperArm.L", [(0.0, quat_x(-6.0)), (1.2, quat_x(4.0)), (2.4, quat_x(-6.0))], "rotation"),
-        ("chest", [(0.0, quat_y(3.0)), (1.2, quat_y(-4.0)), (2.4, quat_y(3.0))], "rotation"),
-    ]
-    return clip("talk", 2.4, rotations)
+def talk_clip(variant="a"):
+    """Talking, three ways, so two people in one conversation are not one motion.
+
+    a: one hand, small and quick, the head nodding with the hand.
+    b: both hands, faster nods, the chest turning with the words.
+    c: slower and wider, one long sweep of the left arm, weight moving across.
+    """
+    if variant == "b":
+        moves = {
+            "head": [(0.3, (4.0, 9.0, 0.0)), (0.7, (-3.0, 6.0, 0.0)), (1.1, (6.0, 10.0, 0.0)),
+                     (1.6, (0.0, 8.0, 0.0)), (2.1, (5.0, 11.0, 0.0)), (2.5, (-1.0, 7.0, 0.0))],
+            "chest": [(0.3, (1.5, -3.0, 0.0)), (1.1, (1.5, 2.0, 0.0)), (2.1, (1.5, -2.0, 0.0))],
+            "upperArm.L": [(0.3, (-24.0, 0.0, -10.0)), (1.1, (-30.0, 0.0, -12.0)), (1.6, (-12.0, 0.0, -5.0)), (2.1, (-22.0, 0.0, -9.0))],
+            "lowerArm.L": [(0.3, (-92.0, 0.0, 0.0)), (1.1, (-108.0, 0.0, 0.0)), (1.6, (-52.0, 0.0, 0.0)), (2.1, (-86.0, 0.0, 0.0))],
+            "upperArm.R": [(0.3, (-20.0, 0.0, 9.0)), (1.1, (-27.0, 0.0, 11.0)), (1.6, (-10.0, 0.0, 4.0)), (2.1, (-21.0, 0.0, 8.0))],
+            "lowerArm.R": [(0.3, (-84.0, 0.0, 0.0)), (1.1, (-102.0, 0.0, 0.0)), (1.6, (-46.0, 0.0, 0.0)), (2.1, (-80.0, 0.0, 0.0))],
+        }
+        return pose("talk", 2.8, moves)
+    if variant == "c":
+        moves = {
+            "head": [(0.6, (3.0, 7.0, 0.0)), (1.4, (-2.0, 5.0, 0.0)), (2.2, (4.0, 8.0, 0.0))],
+            "chest": [(0.6, (1.5, 4.0, 0.0)), (1.4, (1.5, -3.0, 0.0)), (2.2, (1.5, 2.0, 0.0))],
+            "hips": [(0.6, (0.0, 0.0, 5.0)), (1.4, (0.0, 0.0, 2.0)), (2.2, (0.0, 0.0, 4.5))],
+            "upperArm.L": [(0.6, (-30.0, 0.0, -22.0)), (1.4, (-38.0, 0.0, -30.0)), (2.2, (-16.0, 0.0, -14.0))],
+            "lowerArm.L": [(0.6, (-108.0, 0.0, 0.0)), (1.4, (-126.0, 0.0, 0.0)), (2.2, (-80.0, 0.0, 0.0))],
+        }
+        return pose("talk", 3.2, moves)
+    moves = {
+        "head": [(0.35, (6.0, 9.0, 0.0)), (0.9, (-2.0, 7.0, 0.0)), (1.5, (5.0, 10.0, 0.0)), (2.0, (0.0, 8.0, 0.0))],
+        "chest": [(0.35, (1.5, 2.0, 0.0)), (1.5, (1.5, -2.0, 0.0))],
+        "upperArm.R": [(0.35, (-26.0, 0.0, 10.0)), (0.9, (-14.0, 0.0, 6.0)), (1.5, (-32.0, 0.0, 13.0)), (2.0, (-8.0, 0.0, 3.0))],
+        "lowerArm.R": [(0.35, (-104.0, 0.0, 0.0)), (0.9, (-74.0, 0.0, 0.0)), (1.5, (-120.0, 0.0, 0.0)), (2.0, (-40.0, 0.0, 0.0))],
+        "upperArm.L": [(0.9, (-10.0, 0.0, -4.0)), (1.5, (2.0, 0.0, 0.0))],
+    }
+    return pose("talk", 2.4, moves)
+
+
+def listen_clip(variant="a"):
+    """Listening: the head does the work, the body only shifts its weight.
+
+    a: two short nods.
+    b: one slow nod, the weight moving from one leg to the other.
+    c: a nod, a glance away and back.
+    """
+    if variant == "b":
+        moves = {
+            "head": [(0.8, (7.0, 9.0, 0.0)), (1.6, (1.0, 7.0, 0.0)), (2.2, (4.0, 9.0, 0.0))],
+            "hips": [(0.8, (0.0, 0.0, 4.5)), (1.6, (0.0, 0.0, 2.5)), (2.2, (0.0, 0.0, 4.0))],
+            "chest": [(0.8, (2.5, 0.0, 0.0)), (1.6, (1.0, 0.0, 0.0))],
+        }
+        return pose("listen", 3.0, moves)
+    if variant == "c":
+        moves = {
+            "head": [(0.4, (6.0, 9.0, 0.0)), (0.8, (1.0, 0.0, 0.0)), (1.4, (5.0, 3.0, 0.0))],
+            "chest": [(0.4, (2.0, 0.0, 0.0)), (1.4, (1.0, -1.0, 0.0))],
+            "upperArm.L": [(1.0, (-4.0, 0.0, 0.0))],
+        }
+        return pose("listen", 2.2, moves)
+    moves = {
+        "head": [(0.5, (5.0, 9.0, 0.0)), (0.9, (0.0, 7.0, 0.0)), (1.3, (6.0, 8.0, 0.0)),
+                 (1.7, (0.0, 6.0, 0.0)), (2.1, (3.0, 8.0, 0.0))],
+        "chest": [(0.5, (2.0, 0.0, 0.0)), (1.7, (1.0, 0.0, 0.0))],
+    }
+    return pose("listen", 2.6, moves)
 
 
 def smoke_clip():
@@ -421,6 +528,11 @@ def main():
     parser.add_argument("--shirt", nargs=3, type=float, default=[0.24, 0.31, 0.52])
     parser.add_argument("--trousers", nargs=3, type=float, default=[0.16, 0.17, 0.21])
     parser.add_argument("--skin", nargs=3, type=float, default=[0.62, 0.46, 0.36])
+    # Which talking and listening style this body gets. The clip inside the file is
+    # still called "talk" and "listen", so the engine asks for it by name and
+    # every body answers with its own motion.
+    parser.add_argument("--talk", choices=["a", "b", "c"], default="a")
+    parser.add_argument("--listen", choices=["a", "b", "c"], default="a")
     args = parser.parse_args()
 
     positions, normals, uvs, joints, weights, indices = build()
@@ -498,7 +610,7 @@ def main():
     nodes.append({"name": "body", "mesh": 0, "skin": 0})
 
     gltf_animations = []
-    for animation in [walk_clip(), idle_clip(), talk_clip(), smoke_clip()]:
+    for animation in [walk_clip(), idle_clip(), talk_clip(args.talk), listen_clip(args.listen), smoke_clip()]:
         samplers = []
         for sampler in animation["samplers"]:
             times = sampler["times"]
