@@ -7,6 +7,7 @@
 #include <emscripten/emscripten.h>
 #include <emscripten/fetch.h>
 #include <emscripten/html5.h>
+#include <GLES3/gl3.h>
 
 namespace nawah {
 
@@ -87,6 +88,14 @@ bool WebPlatform::Init() {
         std::fprintf(stderr, "web: could not make the WebGL2 context current\n");
         return false;
     }
+    // What the context actually got, from the context itself. Asking the canvas
+    // for its context a second time from JavaScript reported the attributes of
+    // the ask rather than of the context, which made the sample count look like
+    // 4 on a build that had asked for none.
+    GLint samples = 0;
+    glGetIntegerv(GL_SAMPLES, &samples);
+    std::fprintf(stderr, "web: context %d samples (antialias %s), tier %s\n", static_cast<int>(samples),
+                 attributes.antialias ? "asked on" : "asked off", nawah::g_quality.tier);
     return true;
 }
 
