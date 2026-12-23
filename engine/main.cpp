@@ -1,3 +1,4 @@
+#include "api/NawahCamera.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1594,6 +1595,41 @@ int RunEngine(nawah::Platform& platform) {
 
         renderer.SetTime(now - loopStart);
         renderer.BeginFrame(width, height);
+
+        // The camera for this frame is settled before anything is drawn, so the
+        // sky and the geometry are shot from the same place.
+        //
+        // One owner. While the walker is shown and following, the camera is at
+        // its eye; a walk position left over from an arrow chip used to be
+        // applied afterwards, which snapped the camera away from the person and
+        // stopped the follow dead.
+        if (g_walkCamera && !(g_walker.enabled && g_playerFollow) && !NawahCameraOverrideActive()) {
+            scene.GetCamera().SetPosition(g_walkPosition);
+        }
+        // A camera override is a platform asking for a particular shot. The
+        // walker keeps walking underneath it - its own state, unseen - so the
+        // pose handed back on Clear is asked for at that moment, not captured
+        // when the override began.
+        static nawah::Vec3 walkerViewForward(0.0f, 0.0f, 1.0f);
+        static bool overrideAttached = false;
+        if (!overrideAttached) {
+            overrideAttached = true;
+            nawah::CameraOverrideAttach(&scene.GetCamera());
+            nawah::CameraOverrideAttachWalkerPose([](nawah::Vec3& eye, nawah::Vec3& look) {
+                if (g_walker.enabled && g_playerFollow) {
+                    eye = nawah::Vec3(g_walker.feet.x, g_walker.feet.y + g_walker.eye, g_walker.feet.z);
+                } else {
+                    eye = g_walkPosition;
+                }
+                look = nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z);
+            });
+        }
+        if (!NawahCameraOverrideActive()) {
+            walkerViewForward = scene.GetCamera().Forward();
+            const nawah::Vec3 eye = scene.GetCamera().Position();
+            nawah::CameraOverrideRemember(eye, nawah::Vec3(eye.x + walkerViewForward.x, eye.y + walkerViewForward.y, eye.z + walkerViewForward.z));
+        }
+        nawah::CameraOverrideApply();
         renderer.DrawSky(scene.GetCamera(), scene.GetSky(), scene.GetLight());
         g_cameraPosition = scene.GetCamera().Position();
         g_cameraForward = scene.GetCamera().Forward();
@@ -1601,15 +1637,6 @@ int RunEngine(nawah::Platform& platform) {
         g_cameraUp = nawah::Normalize(nawah::Cross(g_cameraRight, g_cameraForward));
         g_cameraFovY = scene.GetCamera().FovY();
         g_cameraAspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
-
-        // One owner. While the walker is shown and following, the camera is at
-        // its eye (set above, every frame); a walk position left over from an
-        // arrow chip used to be applied here afterwards, which snapped the
-        // camera away from the person and stopped the follow dead.
-        if (g_walkCamera && !(g_walker.enabled && g_playerFollow)) {
-            scene.GetCamera().SetPosition(g_walkPosition);
-            g_cameraPosition = g_walkPosition;
-        }
 
         // Every click waiting is applied in this frame, not one of them: a queue
         // drained one request per frame is a click that never lands on a slow
