@@ -66,9 +66,27 @@ void LabelFollowsThePiece() {
           "a model outside the catalogue is named by its file");
 }
 
+// A piece is named, not counted. The bar's contents change as the kit grows,
+// and a test that pins the number breaks every time a piece is added while
+// saying nothing about which piece went missing. This asks for the pieces by
+// path, so a piece that is dropped or renamed fails by name.
+static bool HasPiece(const char* path) {
+    for (int i = 0; i < nawah::PieceKindCount(); ++i) {
+        if (std::string(nawah::PieceKindAt(i).path) == path) return true;
+    }
+    return false;
+}
+
 void Catalogue() {
     std::printf("the catalogue is the one list the bar is built from\n");
-    Check(nawah::PieceKindCount() == 6, "six pieces");
+    Check(HasPiece("scenes/city/road-20.glb"), "the road is a piece");
+    Check(HasPiece("scenes/city/pavement-20.glb"), "the pavement is a piece");
+    Check(HasPiece("scenes/street/markings-centre-20.glb"), "the lane marking is a piece");
+    Check(HasPiece("Assets/Library/Models/Vehicles/CarKit/sedan.glb"), "the car is a piece");
+    Check(HasPiece("../nawah-store/models/poly-farmhouse.glb"), "the building is a piece");
+    Check(HasPiece("scenes/street/lamp-american.glb"), "the lamp post is a piece");
+    Check(HasPiece("scenes/city/box.glb"), "the plain box is a piece");
+    Check(HasPiece("scenes/city/car-neutral.glb"), "the uncoloured car is a piece");
     for (int i = 0; i < nawah::PieceKindCount(); ++i) {
         Check(nawah::PieceKindAt(i).label[0] != '\0', "every piece has a label");
         Check(nawah::PieceKindAt(i).path[0] != '\0', "every piece has a path");
