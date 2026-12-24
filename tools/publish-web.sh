@@ -47,7 +47,7 @@ cp assets/manifest.json "$work/assets/"
 # site does not carry opens on a 404 and looks like an engine fault.
 cp scenes/street-life.nawah scenes/street-varied.nawah "$work/scenes/"
 cp scenes/street-life.lua scenes/street-varied.lua "$work/scenes/"
-cp scenes/probe-car.nawah scenes/probe-person.nawah "$work/scenes/"
+cp scenes/probe-car.nawah scenes/probe-person.nawah scenes/probe-facade.nawah "$work/scenes/"
 cp scenes/street/*.glb "$work/scenes/street/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
