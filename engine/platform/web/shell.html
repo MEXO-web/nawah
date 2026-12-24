@@ -1865,14 +1865,31 @@ window.nawahStartEngine = function () {
         if (last) {
           try { await app.openProject(last); } catch (error) { console.warn('nawah: last project did not open: ' + (error && error.message ? error.message : error)); }
         }
-        const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
-        if (!stats || !stats.triangles) {
-          const banner = document.createElement('div');
-          banner.id = 'engineError';
-          banner.textContent = 'لم يُرسم شيء في هذا المشهد. افتح مشروعًا أو ضع قطعة من الشريط.';
-          banner.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
-          document.body.appendChild(banner);
-        }
+        // The check waits for the scene to arrive. A scene that names models
+        // spends a second or two loading them, and reading the triangle count in
+        // the same tick as openWorkspace() reported an empty street over a street
+        // that was drawing - the banner said "nothing was drawn" across a picture
+        // full of buildings. So: give it a few seconds, and take the banner down
+        // again if the count comes up.
+        let waited = 0;
+        const watch = () => {
+          const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
+          const drawn = !!(stats && stats.triangles);
+          const banner = document.getElementById('engineError');
+          if (drawn) {
+            if (banner && banner.dataset.drawn === 'late') banner.remove();
+            return;
+          }
+          if (waited < 6000) { waited += 400; setTimeout(watch, 400); return; }
+          if (banner) return;
+          const el = document.createElement('div');
+          el.id = 'engineError';
+          el.dataset.drawn = 'late';
+          el.textContent = 'لم يُرسم شيء في هذا المشهد. افتح مشروعًا أو ضع قطعة من الشريط.';
+          el.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
+          document.body.appendChild(el);
+        };
+        watch();
       }
     } catch (error) {
       const reason = error && error.message ? error.message : String(error);
