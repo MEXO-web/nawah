@@ -2286,6 +2286,24 @@ int RunEngine(nawah::Platform& platform) {
                         placed.placement.position.x = g_placeCursor.x + (kKerbLine + kCarClearance - halfWidth);
                         RebuildNodeMatrix(placed);
                     }
+                    // A model arrives with whatever origin its maker chose. The
+                    // street kit puts the origin at the contact point, so a kit
+                    // piece sits on the road as authored; a model from elsewhere
+                    // is often authored around its centre or its own idea of the
+                    // floor, and the Rolls Royce came in with its lowest wheel
+                    // point 0.747 m below its origin, which is a car sunk to the
+                    // axles. The ground is the contract here, not the origin, so
+                    // a placed piece is seated by its bounds: the lowest point
+                    // goes to y = 0. A piece whose origin is already there does
+                    // not move.
+                    {
+                        SceneNode& seated = g_nodes.back();
+                        nawah::Vec3 low, high;
+                        if (NodeWorldBox(seated, &low, &high) && std::fabs(low.y) > 0.001f) {
+                            seated.placement.position.y -= low.y;
+                            RebuildNodeMatrix(seated);
+                        }
+                    }
                     // Walk the cursor past the piece just placed, along the way
                     // the camera is facing, so the next one sits beside it.
                     nawah::Vec3 low, high;
@@ -2904,6 +2922,15 @@ EMSCRIPTEN_KEEPALIVE const char* NawahPieceMode(int index) {
 }
 EMSCRIPTEN_KEEPALIVE double NawahPieceX(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.position.x : 0.0; }
 EMSCRIPTEN_KEEPALIVE double NawahPieceZ(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.position.z : 0.0; }
+// Where the piece's lowest point actually sits, which is the number that says
+// whether it is standing on the ground or buried in it.
+EMSCRIPTEN_KEEPALIVE double NawahPieceLowY(int index) {
+    if (index < 0 || index >= NawahPieceCount()) return 0.0;
+    const SceneNode& node = g_nodes[static_cast<size_t>(g_sceneNodeCount + index)];
+    nawah::Vec3 low, high;
+    if (!NodeWorldBox(node, &low, &high)) return 0.0;
+    return static_cast<double>(low.y);
+}
 EMSCRIPTEN_KEEPALIVE double NawahPieceTurn(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.rotationYDegrees : 0.0; }
 EMSCRIPTEN_KEEPALIVE double NawahPieceScale(int index) { const SceneNode* n = PieceAt(index); return n ? n->placement.scale : 1.0; }
 
