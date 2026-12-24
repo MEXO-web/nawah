@@ -204,8 +204,19 @@ vec3 FresnelSchlick(float cosTheta, vec3 F0) {
     return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
+// Exposure, the ACES fit, then a gentle split: highlights lean warm and
+// shadows lean cool, which is what a late-afternoon photograph does and what a
+// neutral tone curve cannot. The split is deliberately small - a colour shift
+// big enough to notice is a colour shift, not a better picture.
+const float kExposure = 1.25;
+
 vec3 ToneMap(vec3 x) {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    x *= kExposure;
+    vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 cool = c * vec3(0.97, 1.00, 1.045);
+    vec3 warm = c * vec3(1.045, 1.005, 0.955);
+    return clamp(mix(cool, warm, smoothstep(0.22, 0.78, luma)), 0.0, 1.0);
 }
 
 // Three by three taps. A city is full of long straight edges, and one tap makes
@@ -486,8 +497,19 @@ uniform float uSkyEnvStrength;
 
 out vec4 fragColor;
 
+// Exposure, the ACES fit, then a gentle split: highlights lean warm and
+// shadows lean cool, which is what a late-afternoon photograph does and what a
+// neutral tone curve cannot. The split is deliberately small - a colour shift
+// big enough to notice is a colour shift, not a better picture.
+const float kExposure = 1.25;
+
 vec3 ToneMap(vec3 x) {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    x *= kExposure;
+    vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 cool = c * vec3(0.97, 1.00, 1.045);
+    vec3 warm = c * vec3(1.045, 1.005, 0.955);
+    return clamp(mix(cool, warm, smoothstep(0.22, 0.78, luma)), 0.0, 1.0);
 }
 
 void main() {
