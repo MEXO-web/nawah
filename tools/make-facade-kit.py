@@ -35,7 +35,11 @@ Piece = streetkit.Piece
 # uses a wall map at the size the library authored it at.
 streetkit.SETS.update({
     "brick": ("Brick/PolyHaven/red_brick", "red_brick", True),
-    "plaster": ("Plaster/PolyHaven/painted_plaster_wall", "painted_plaster_wall", True),
+    # The library plaster is a smooth painted wall: four levels of luminance
+    # spread, so it reads as one flat value however large it is drawn. This
+    # set is that photograph with trowel mottling and a height-derived
+    # normal added, built by tools/make-plaster-maps.py.
+    "plaster": ("Plaster/PolyHaven/nawah_plaster", "nawah_plaster", True),
     "stone": ("Concrete/PolyHaven/concrete_wall_008", "concrete_wall_008", True),
 })
 SETS = streetkit.SETS
@@ -56,12 +60,23 @@ FAMILY = {
 DEBUG = bool(os.environ.get("NAWAH_FACADE_DEBUG"))
 
 PLINTH_H = 0.35
+GRIME_H = 1.75
 WALL_T = 0.30
 DEPTH = 8.0
 SILL_Y = 0.90
 WIN_H = 1.45
 REVEAL = 0.22
 
+
+
+def face_normal(corners):
+    """The outward normal of a quad, from its winding."""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = corners[0], corners[1], corners[2]
+    ux, uy, uz = bx - ax, by - ay, bz - az
+    vx, vy, vz = cx - ax, cy - ay, cz - az
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    length = (nx * nx + ny * ny + nz * nz) ** 0.5 or 1.0
+    return (nx / length, ny / length, nz / length)
 
 def h(*parts):
     """A stable 32-bit hash of a few integers, so a choice made per opening is
@@ -523,6 +538,27 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
     # shop is what the pavement does here anyway.
     plinth = piece.material("plinth", "stone", roughness=0.92)
     acc.box(plinth, (-half - 0.06, -0.15, -DEPTH - 0.06), (half + 0.06, PLINTH_H, 0.06), 0.9)
+
+    # Splash and drip. No plaster map in the library carries staining - all
+    # three are smooth painted plaster, four levels of luminance spread out of
+    # 255 - so the wall gets its dirt from geometry instead: a band of coverage
+    # standing 12 mm proud of the wall, dense at the ground and gone by 1.75 m,
+    # with blotches and the drips that run down from every sill. The colour is
+    # the material's own, so the same map darkens brick, stone and plaster.
+    grime = piece.material("grime", None, colour=[0.30, 0.27, 0.23, 1.0], roughness=0.96,
+                           image="tex/wall-grime.png")
+    gx, gz = half + 0.012, 0.012
+    def grime_band(corners, horizontals):
+        uvs = [(u / 3.0, 1.0 - c[1] / GRIME_H) for c, u in zip(corners, horizontals)]
+        acc.quad_uv(grime, corners, face_normal(corners), uvs)
+    y0, y1 = 0.0, GRIME_H
+    grime_band([(-gx, y0, gz), (gx, y0, gz), (gx, y1, gz), (-gx, y1, gz)], [-gx, gx, gx, -gx])
+    grime_band([(gx, y0, -DEPTH - gz), (-gx, y0, -DEPTH - gz), (-gx, y1, -DEPTH - gz), (gx, y1, -DEPTH - gz)],
+               [gx, -gx, -gx, gx])
+    grime_band([(gx, y0, -DEPTH - gz), (gx, y0, gz), (gx, y1, gz), (gx, y1, -DEPTH - gz)],
+               [-DEPTH - gz, gz, gz, -DEPTH - gz])
+    grime_band([(-gx, y0, gz), (-gx, y0, -DEPTH - gz), (-gx, y1, -DEPTH - gz), (-gx, y1, gz)],
+               [gz, -DEPTH - gz, -DEPTH - gz, gz])
 
     # The room behind the frontage, seen through the openings.
     room = DEPTH - 1.0
