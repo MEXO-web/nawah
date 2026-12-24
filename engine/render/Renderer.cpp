@@ -240,14 +240,31 @@ float ShadowFactor(vec3 worldPos, vec3 N) {
     float nDotL = max(dot(N, uLightDirection), 0.0);
     float slope = sqrt(max(1.0 - nDotL * nDotL, 0.0)) / max(nDotL, 0.15);
     float bias = 0.0004 + 0.0022 * slope;
+    // A rotated Poisson disk instead of a three by three box. The box gives a
+    // penumbra the width of one texel, which at a 45 m radius and a 1024 map is
+    // about four centimetres of soft edge and then a stair-step: that hard,
+    // blocky edge is the loudest tell that this is not a modern renderer. Twelve
+    // taps on a disk two texels across, rotated per pixel so the pattern never
+    // repeats as a grid, cost three more lookups than the box did.
+    const vec2 kPoisson[12] = vec2[12](
+        vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696,  0.457),
+        vec2(-0.203,  0.621), vec2( 0.962, -0.195), vec2( 0.473, -0.480),
+        vec2( 0.519,  0.767), vec2( 0.185, -0.893), vec2( 0.507,  0.064),
+        vec2( 0.896,  0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
+    // Interleaved gradient noise: a cheap per-pixel rotation that keeps the disk
+    // from printing the same twelve dots on every surface.
+    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float angle = noise * 6.2831853;
+    float cs = cos(angle);
+    float sn = sin(angle);
+    mat2 spin = mat2(cs, sn, -sn, cs);
     float lit = 0.0;
-    for (int x = -1; x <= 1; ++x) {
-        for (int y = -1; y <= 1; ++y) {
-            float depth = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel).r;
-            lit += (proj.z - bias > depth) ? 0.0 : 1.0;
-        }
+    for (int i = 0; i < 12; ++i) {
+        vec2 offset = spin * kPoisson[i] * texel * 2.0;
+        float depth = texture(uShadowMap, proj.xy + offset).r;
+        lit += (proj.z - bias > depth) ? 0.0 : 1.0;
     }
-    return lit / 9.0;
+    return lit / 12.0;
 }
 
 // Diffuse irradiance from the environment's nine coefficients. The constants
