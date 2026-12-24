@@ -70,7 +70,15 @@ def build(paint):
         add(normal, quad, 0)
     for normal, quad in box((0.0, 1.16, -0.15), (0.78, 0.28, 1.05)):    # cabin
         add(normal, quad, 0)
-    # The dark parts: windscreen, wheels.
+    # The dark parts: the glasshouse, the windscreen and the wheels.
+    #
+    # Without a glasshouse the car is two painted boxes, and at four metres a
+    # two-box car is a pale slab: that is what the traffic car looked like from
+    # the pavement, a low wall standing in the road. A dark band wrapped round
+    # the cabin, with painted roof above it, is what makes the same silhouette
+    # read as a car.
+    for normal, quad in box((0.0, 1.14, -0.15), (0.795, 0.17, 1.07)):   # glasshouse
+        add(normal, quad, 1)
     for normal, quad in box((0.0, 1.16, 0.95), (0.74, 0.22, 0.10)):     # windscreen
         add(normal, quad, 1)
     for x in (-0.86, 0.86):
@@ -83,7 +91,7 @@ def build(paint):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="scenes/player/car-a.glb")
-    parser.add_argument("--colour", nargs=3, type=float, default=[0.72, 0.72, 0.75])
+    parser.add_argument("--colour", nargs=3, type=float, default=[0.32, 0.34, 0.38])
     args = parser.parse_args()
 
     positions, normals, uvs, groups = build(args.colour)
