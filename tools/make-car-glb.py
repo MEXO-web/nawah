@@ -142,7 +142,7 @@ def main():
         "materials": [
             {"name": "paint", "pbrMetallicRoughness": {
                 "baseColorFactor": [args.colour[0], args.colour[1], args.colour[2], 1.0],
-                "metallicFactor": 0.35, "roughnessFactor": 0.35}},
+                "metallicFactor": 0.0, "roughnessFactor": 0.55}},
             {"name": "dark", "pbrMetallicRoughness": {
                 "baseColorFactor": [0.06, 0.07, 0.08, 1.0],
                 "metallicFactor": 0.1, "roughnessFactor": 0.7}},
