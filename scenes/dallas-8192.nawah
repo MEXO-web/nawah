@@ -2,7 +2,11 @@
 # six 2048px textures in one .glb. It lives in models/ and is not committed: see
 # models/README.md for where it comes from.
 name Dallas City
-model models/dallas_city_8192.glb
+# The scan is not in this repository: models/*.glb is ignored, so a scene
+# that named it opened on a file the engine could not read. The line stays
+# here, commented, because the camera, the light and the sky below are what
+# the street is built on, and the scan comes back when it is re-exported.
+# model models/dallas_city_8192.glb
 
 # Start above downtown, looking across it.
 camera.position 1200 380 1500
