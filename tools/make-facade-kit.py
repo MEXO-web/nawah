@@ -55,6 +55,7 @@ FAMILY = {
 # is reflecting something from a pane that is a different material entirely.
 DEBUG = bool(os.environ.get("NAWAH_FACADE_DEBUG"))
 
+PLINTH_H = 0.35
 WALL_T = 0.30
 DEPTH = 8.0
 SILL_Y = 0.90
@@ -513,6 +514,15 @@ def building(name, family, bays, storeys, ground, acc_note="", width=None, store
             window_room(acc, window_mats, x0, x1, sill, top, h(seed, s, b))
 
     height = gh + (storeys - 1) * storey
+
+    # A plinth. The wall used to meet the pavement as a bare edge, which is the
+    # first thing the eye catches at street level: nothing at the base to catch
+    # the light and nothing to stop the pavement at. 35 cm of stone, 6 cm proud
+    # of the wall on every side, so the base has a shadow line and a change of
+    # material. It runs through the door openings on purpose - a step up into a
+    # shop is what the pavement does here anyway.
+    plinth = piece.material("plinth", "stone", roughness=0.92)
+    acc.box(plinth, (-half - 0.06, -0.15, -DEPTH - 0.06), (half + 0.06, PLINTH_H, 0.06), 0.9)
 
     # The room behind the frontage, seen through the openings.
     room = DEPTH - 1.0

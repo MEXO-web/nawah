@@ -104,6 +104,7 @@ uniform int uNodeReplace;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform float uSkyAmbient;   // the sky's share of the light on a surface out of the sun
+uniform float uGroundBounce; // how much of the ground's own colour comes back up
 
 uniform sampler2D uAlbedo;
 uniform bool uHasAlbedo;
@@ -428,6 +429,18 @@ void main() {
         float upness = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
         ambient = base.rgb * mix(uGroundColor, uSkyColor, upness) * uSkyAmbient;
     }
+
+    // Ground bounce. The pavement and the road throw sunlight back up, and that
+    // is the light a wall standing in shadow actually lives on: a wall out of
+    // the sun is dim, but it is not black, and what colours it is the ground at
+    // its feet. This is a hemisphere term and not a flat lift on purpose - a
+    // floor facing up sees none of it, a wall sees half, an overhang looking
+    // down sees all of it - so it cannot wash out the shadows the sun casts,
+    // which is exactly what a constant ambient lift does. The colour is the
+    // scene's own ground colour, so a wall over warm pavers picks up the pavers
+    // and a wall over dirt picks up the dirt.
+    float seesGround = clamp(0.5 - 0.5 * N.y, 0.0, 1.0);
+    ambient += base.rgb * uGroundColor * (uGroundBounce * seesGround);
 
     // Specular image-based lighting: the reflection direction samples the
     // prefiltered cube, and the mip is chosen by roughness, so a mirror takes
@@ -1255,6 +1268,10 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetVec3("uFogColor", sky.horizon);
     meshShader_.SetFloat("uFogDensity", sky.fogDensity);
     meshShader_.SetFloat("uSkyAmbient", sky.ambient);
+    // The bounce is the same share of the ground colour as the sky ambient is
+    // of the sky, weighted up: the ground is close to the wall and the sky is
+    // not, so a shaded wall gets more of the street than it gets of the dome.
+    meshShader_.SetFloat("uGroundBounce", sky.ambient * 1.8f);
     meshShader_.SetInt("uAlbedo", 0);
 
     glActiveTexture(GL_TEXTURE1);
