@@ -54,8 +54,12 @@ cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Text
 cp scenes/street/tex/pavement.png "$work/scenes/street/tex/"
 # The pieces the placement bar offers, and the car it can place: a list that
 # names a file the site does not carry is a button that does nothing.
-mkdir -p "$work/scenes/city" "$work/Assets/Library/Models/Vehicles/CarKit/Textures"
+mkdir -p "$work/scenes/city/tex" "$work/Assets/Library/Models/Vehicles/CarKit/Textures"
 cp scenes/city/*.glb "$work/scenes/city/"
+# The ground tiles name their maps beside them: road, pavement, dirt and sand
+# each carry a colour, a normal and a roughness map. A tile that ships without
+# them loads as a flat colour, which is exactly what this replaced.
+cp scenes/city/tex/*.jpg "$work/scenes/city/tex/"
 cp Assets/Library/Models/Vehicles/CarKit/*.glb "$work/Assets/Library/Models/Vehicles/CarKit/"
 cp Assets/Library/Models/Vehicles/CarKit/Textures/colormap.png "$work/Assets/Library/Models/Vehicles/CarKit/Textures/"
 # The piece bar offers a building, and a button that names a file the site does
