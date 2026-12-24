@@ -945,6 +945,18 @@ Module.onAbort = function(what){
       return r.json();
     }).then(function (d) {
       if (!d || d.schemaVersion !== 1 || !Array.isArray(d.entries)) throw new Error('manifest shape');
+      // A github.com/<owner>/<repo>/raw/<ref>/<path> link redirects to
+      // raw.githubusercontent.com, and the redirecting hop carries no
+      // Access-Control-Allow-Origin, so the browser refuses the whole fetch:
+      // the entry is refused by name and nothing is placed. The files are the
+      // same bytes, so the entry is pointed at the host that answers with CORS
+      // before anything fetches it. One place, so the check and the engine's
+      // own load of the model cannot disagree about the URL.
+      d.entries.forEach(function (entry) {
+        if (!entry || typeof entry.url !== 'string') return;
+        var m = entry.url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/raw\/([^/]+)\/(.+)$/);
+        if (m) entry.url = 'https://raw.githubusercontent.com/' + m[1] + '/' + m[2] + '/' + m[3] + '/' + m[4];
+      });
       manifest = d.entries;
       manifestError = '';
       renderManifest(manifest);
