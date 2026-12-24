@@ -149,7 +149,8 @@ private:
     // frame's resolution and applied during the main pass.
     bool InitAmbientOcclusion(int width, int height);
     void BuildAmbientOcclusion(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
-                               const DirectionalLight& light, const Vec3& boundsMin, const Vec3& boundsMax);
+                               const Vec3& forward, const DirectionalLight& light, const Vec3& boundsMin,
+                               const Vec3& boundsMax);
     bool InitProbe(int size);
     void RenderShadowMap(const std::vector<Model*>& models, const Vec3& viewer, const DirectionalLight& light,
                          const Vec3& boundsMin, const Vec3& boundsMax);
@@ -157,8 +158,8 @@ private:
     // eye point, which is what a cube face needs and what Camera cannot express
     // for a straight-up or straight-down view.
     void DrawModelsWithViewProjection(const std::vector<Model*>& models, const Mat4& viewProjection, const Vec3& eye,
-                                      const DirectionalLight& light, const Sky& sky, const Vec3& boundsMin,
-                                      const Vec3& boundsMax, bool shadowPass);
+                                      const Vec3& forward, const DirectionalLight& light, const Sky& sky,
+                                      const Vec3& boundsMin, const Vec3& boundsMax, bool shadowPass);
     void DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3& eye, const Sky& sky,
                                    const DirectionalLight& light);
     int LevelFor(const Model& model, const Vec3& center, const Vec3& eye, float worldScale) const;
@@ -180,8 +181,8 @@ private:
     // generation is the part that makes this correct rather than hopeful: a node
     // that moves without the camera moving still has to rebuild.
     struct AmbientOcclusionKey {
-        float viewProjection[16] = {0.0f};
         float eye[3] = {0.0f, 0.0f, 0.0f};
+        float forward[3] = {0.0f, 0.0f, -1.0f};
         int width = 0;
         int height = 0;
         unsigned long long generation = 0;
@@ -189,6 +190,13 @@ private:
     };
     AmbientOcclusionKey aoKey_;
     bool aoKeyValid_ = false;
+    // How far the camera may move, and how far it may turn, before the
+    // occlusion is rebuilt. Occlusion is a low-frequency term - the sky being
+    // blocked by a wall, not a highlight that follows the eye - so rebuilding
+    // it per frame bought nothing and cost a depth pass, a readback and a CPU
+    // loop every frame the camera moved at all.
+    float aoMoveMetres_ = 1.5f;
+    float aoTurnDegrees_ = 4.0f;
     unsigned long long geometryGeneration_ = 0;
     int aoRebuilds_ = 0;
     int aoReuses_ = 0;
@@ -226,6 +234,11 @@ private:
     // camera holds still changes the geometry but not the centre or the light,
     // and the map used to be kept: the new piece stood there casting nothing.
     int shadowGeneration_ = -1;
+    // How many times the map has actually been redrawn, and how many frames
+    // reused it. The two numbers together are the proof of which behaviour the
+    // frame loop has, which a draw count in the pass summary cannot show.
+    int shadowRebuilds_ = 0;
+    int shadowReuses_ = 0;
     Stats stats_;
 };
 
