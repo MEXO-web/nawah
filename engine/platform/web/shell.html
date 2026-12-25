@@ -423,6 +423,37 @@
     errorBox.classList.remove('on');
   }
   window.nawahClearFatal = clearFatal;
+  // An average frame rate hides the stutter a person actually feels: 60 fps with
+  // one 200 ms hitch every two seconds reads as 60 and feels broken. This keeps
+  // the last 180 frame times and reports the worst 1% beside the average, which
+  // is the pair the review asked for. It samples requestAnimationFrame, so it
+  // measures what the browser presented, not what the engine hoped to draw.
+  var frameTimes = [];
+  var lastFrameAt = 0;
+  (function sampleFrames(){
+    var tick = function(now){
+      if (lastFrameAt) {
+        var delta = now - lastFrameAt;
+        if (delta > 0 && delta < 2000) {
+          frameTimes.push(delta);
+          if (frameTimes.length > 180) frameTimes.shift();
+        }
+      }
+      lastFrameAt = now;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+  window.__nawahFrameStats = function(){
+    if (frameTimes.length < 10) return '';
+    var sorted = frameTimes.slice().sort(function(a, b){ return a - b; });
+    var worst = sorted[Math.max(0, Math.floor(sorted.length * 0.99) - 1)];
+    var sum = 0;
+    for (var i = 0; i < frameTimes.length; i++) sum += frameTimes[i];
+    var avg = sum / frameTimes.length;
+    return 'avg ' + avg.toFixed(1) + ' ms  1% worst ' + worst.toFixed(1) + ' ms';
+  };
+
   function showFatal(heading, text){
     if (fatalShown) return;
     fatalShown = true;
@@ -516,7 +547,8 @@
       // measurement the whole quality question turns on.
       var badge = document.getElementById('fpsBadge');
       if (badge) {
-        badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws';
+        badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws'
+          + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '');
         badge.style.display = 'block';
       }
       document.getElementById('hudTris').textContent = fmt(tris);
