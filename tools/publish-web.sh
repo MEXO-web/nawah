@@ -14,6 +14,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 repo=$(pwd)
+# Where inside gh-pages this build lands. A review build goes to nawah-test so it
+# can be measured in a real browser without the live page changing under anyone.
+dest="${NAWAH_PUBLISH_DIR:-nawah}"
 
 . ~/emsdk/emsdk_env.sh >/dev/null 2>&1
 cmake --build build-web -j4
@@ -98,13 +101,13 @@ du -sh "$work"
 site=$(mktemp -d)
 trap 'rm -rf "$work" "$site"' EXIT
 git clone -q --depth 1 -b gh-pages https://github.com/MEXO-web/isla-web.git "$site"
-rm -rf "$site/nawah"
-mkdir -p "$site/nawah"
-cp -r "$work/." "$site/nawah/"
+rm -rf "${site:?}/$dest"
+mkdir -p "$site/$dest"
+cp -r "$work/." "$site/$dest/"
 cd "$site"
-git add -A nawah
+git add -A "$dest"
 git -c user.email=agent@instinct.com -c user.name="Instinct Agent" \
     commit -q -m "nawah web build: $(date +%Y-%m-%d\ %H:%M)"
 git push -q origin gh-pages
 
-echo "published: https://mexo-web.github.io/isla-web/nawah/"
+echo "published: https://mexo-web.github.io/isla-web/$dest/"
