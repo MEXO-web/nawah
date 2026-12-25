@@ -859,9 +859,16 @@
         return call.then(function(response){
           // A fetch promise resolves when the headers land, not when the body
           // has arrived: the 56 MB car's promise settles in a second and its
-          // bytes keep coming for another hundred. So the body is read through
-          // a clone - one reader for the engine, one here - and the request is
-          // not settled until the last chunk has.
+          // bytes keep coming for another hundred. So the body is read through a
+          // clone - one reader for the engine, one here - and the request stays
+          // in flight until the last chunk.
+          //
+          // The response goes back to the caller IMMEDIATELY. Handing it over
+          // only when the pump finished deadlocked the page: the engine did not
+          // start reading its branch until the promise resolved, the tee's
+          // buffer filled with the branch nobody was reading, and the pump
+          // blocked on a full buffer waiting for a reader that was waiting for
+          // the pump. A 56 MB car that rendered in 105 s never rendered at all.
           try {
             if (response && response.body && response.clone) {
               var copy = response.clone();
@@ -873,10 +880,11 @@
                   return pump();
                 }, function(){ settled(); });
               };
-              return pump().then(function(){ return response; });
+              pump();
+            } else {
+              settled();
             }
-          } catch (error) {}
-          settled();
+          } catch (error) { settled(); }
           return response;
         }, function(error){ settled(); throw error; });
       };
