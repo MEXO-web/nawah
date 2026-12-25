@@ -461,7 +461,10 @@
     var sum = 0;
     for (var i = 0; i < frameTimes.length; i++) sum += frameTimes[i];
     var avg = sum / frameTimes.length;
-    return 'avg ' + avg.toFixed(1) + ' ms  p99(' + sorted.length + ') ' + worst.toFixed(1) + ' ms  floor ' + floor.toFixed(1) + ' ms';
+    // Under a hundred frames a "99th percentile" is the second-worst frame
+    // wearing a statistic's name, so it is labelled as the maximum it is.
+    var label = sorted.length >= 100 ? 'p99(' + sorted.length + ')' : 'max(' + sorted.length + ')';
+    return 'avg ' + avg.toFixed(1) + ' ms  ' + label + ' ' + worst.toFixed(1) + ' ms  floor ' + floor.toFixed(1) + ' ms';
   };
 
   function showFatal(heading, text){
@@ -832,6 +835,7 @@
   var netInFlight = 0;
   var lastProgressAt = 0;
   var largestQuietGap = 0;
+  var lastBootLine = '';
   var netMeasurable = !!(window.fetch || (window.XMLHttpRequest && window.XMLHttpRequest.prototype && window.XMLHttpRequest.prototype.send));
   (function watchNetwork(){
     var progress = function(){
@@ -852,8 +856,29 @@
         try { call = originalFetch.apply(this, arguments); }
         catch (error) { settled(); throw error; }
         if (!call || !call.then) { settled(); return call; }
-        return call.then(function(response){ settled(); return response; },
-                         function(error){ settled(); throw error; });
+        return call.then(function(response){
+          // A fetch promise resolves when the headers land, not when the body
+          // has arrived: the 56 MB car's promise settles in a second and its
+          // bytes keep coming for another hundred. So the body is read through
+          // a clone - one reader for the engine, one here - and the request is
+          // not settled until the last chunk has.
+          try {
+            if (response && response.body && response.clone) {
+              var copy = response.clone();
+              var reader = copy.body.getReader();
+              var pump = function(){
+                return reader.read().then(function(chunk){
+                  if (chunk.done) { settled(); return; }
+                  progress();
+                  return pump();
+                }, function(){ settled(); });
+              };
+              return pump().then(function(){ return response; });
+            }
+          } catch (error) {}
+          settled();
+          return response;
+        }, function(error){ settled(); throw error; });
       };
     }
     var XHR = window.XMLHttpRequest;
@@ -862,8 +887,16 @@
       XHR.prototype.send = function(){
         netInFlight += 1;
         progress();
-        try { this.addEventListener('loadend', settled, { once: true }); } catch (error) {}
-        return originalSend.apply(this, arguments);
+        var self = this;
+        try {
+          self.addEventListener('loadend', settled, { once: true });
+          return originalSend.apply(self, arguments);
+        } catch (error) {
+          // A send that throws never fires loadend. Left counted, it would hold
+          // the watchdog quiet for the life of the page.
+          settled();
+          throw error;
+        }
       };
     }
   })();
@@ -876,6 +909,12 @@
     if (!lastProgressAt) lastProgressAt = bootStarted;
     var now = Date.now();
     var waited = Math.round((now - bootStarted) / 1000);
+    // index.js and index.wasm arrive through <script src> and a stream the page
+    // does not see, so the request count alone would call a working boot silent.
+    // The boot line is the engine saying where it is: while it changes, the load
+    // is moving.
+    var bootLine = document.getElementById('bootLabel').textContent + '|' + document.getElementById('bootSub').textContent;
+    if (bootLine !== lastBootLine) { lastBootLine = bootLine; lastProgressAt = now; }
     if (netInFlight > 0) lastProgressAt = now;
     var quietFor = Math.round((now - lastProgressAt) / 1000);
     var stallLimit = Math.max(30, largestQuietGap * 2);
@@ -2020,9 +2059,9 @@ window.nawahStartEngine = function () {
         const watch = () => {
           const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
           const drawn = !!(stats && stats.triangles);
-          const banner = document.getElementById('engineError');
           if (drawn) {
-            if (banner && banner.dataset.drawn === 'late') banner.remove();
+            const shown = document.getElementById('engineError');
+            if (shown && shown.dataset.drawn === 'late') shown.remove();
             return;
           }
           if (waited >= 6000 && !document.getElementById('engineError')) {
