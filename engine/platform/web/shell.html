@@ -877,19 +877,32 @@
           // clone - one reader for the engine, one here - and the request stays
           // in flight until the last chunk.
           //
-          // The response goes back to the caller IMMEDIATELY. Handing it over
-          // only when the pump finished deadlocked the page: the engine did not
-          // start reading its branch until the promise resolved, the tee's
-          // buffer filled with the branch nobody was reading, and the pump
-          // blocked on a full buffer waiting for a reader that was waiting for
-          // the pump. A 56 MB car that rendered in 105 s never rendered at all.
+          // The response goes back to the caller IMMEDIATELY, and the copy is
+          // read beside it. Handing the response over only when the pump had
+          // finished is a real hazard - the engine cannot read its branch until
+          // the promise resolves, and a full tee buffer then waits on a reader
+          // that waits on the pump - though what was actually measured on the
+          // night was a slow cloud browser (121 s on the unchanged live build),
+          // not this. It is not gated for that reason, not because it was seen.
+          //
+          // The pump stops after 64 MB. A tee keeps what the slower branch has
+          // not consumed, so watching a body forever would hold the whole file
+          // in memory on a phone; past the cap the request is settled and the
+          // bytes are left to the engine, which is the only reader that matters.
           try {
             if (response && response.body && response.clone) {
               var copy = response.clone();
               var reader = copy.body.getReader();
+              var pumped = 0;
               var pump = function(){
                 return reader.read().then(function(chunk){
                   if (chunk.done) { settled(); return; }
+                  pumped += chunk.value ? chunk.value.byteLength : 0;
+                  if (pumped > 67108864) {
+                    try { reader.cancel(); } catch (error) {}
+                    settled();
+                    return;
+                  }
                   progress();
                   return pump();
                 }, function(){ settled(); });
