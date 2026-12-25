@@ -3174,6 +3174,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceMode(int index, const char* mode) {
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, wanted.c_str());
+    ++g_requestSerial;  // the mode is part of the picture; see NawahSetPieceColour
     g_nodeError.clear();
     return 1;
 }
@@ -3203,6 +3204,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceActive(int index, int on) {
     // it is switched on again. (It used to look like it leaked one; the leak was
     // a freed slot never being reused, fixed in PhysicsWorld::StoreBody.)
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.active ? "active" : "inactive");
+    ++g_requestSerial;  // active or not decides whether it is drawn at all
     g_nodeError.clear();
     return 1;
 }
@@ -3224,6 +3226,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
         if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
     }
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.visible ? "shown" : "hidden");
+    ++g_requestSerial;  // showing and hiding changes the frame, not just the file
     g_nodeError.clear();
     return 1;
 }
@@ -3280,6 +3283,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceLayer(int index, int layer) {
         return 0;
     }
     g_nodes[static_cast<size_t>(real)].placement.layer = layer;
+    ++g_requestSerial;  // a layer changes what collides and what draws
     g_nodeError.clear();
     return 1;
 }
