@@ -38,6 +38,10 @@ cp scenes/floor.glb scenes/floor-grid.png "$work/scenes/"
 # street loads with a node whose model is missing.
 mkdir -p "$work/scenes/player"
 cp scenes/player/*.glb "$work/scenes/player/"
+# The people are the Quaternius characters with the animation library's clips
+# merged in (tools/merge-clips.py); each body names its maps beside it, so the
+# whole folder travels or the person loads as a white shape.
+cp -r scenes/player/real "$work/scenes/player/"
 cp scenes/empty.nawah "$work/scenes/"
 # The manifest the store writes and the engine reads. One file, on the page, so
 # Add-to-project fetches from the same list the store edits.
