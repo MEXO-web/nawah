@@ -3257,6 +3257,11 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceColour(int index, const char* colour) {
     node.placement.colour = wanted;
     ApplyNodeLook(node);
     if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
+    // A colour is part of the picture, and the frame-skip decision keys on
+    // FrameKey, which carries positions, camera and the request serial but not
+    // colour. Without this the loop decides the frame is unchanged and a colour
+    // set while the engine is idle does not appear until something else moves.
+    ++g_requestSerial;
     g_nodeError.clear();
     return 1;
 }
