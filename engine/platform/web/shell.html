@@ -417,6 +417,12 @@
   // cannot tell a slow load from a broken one. iOS Safari rejects things
   // Chromium accepts, so this path is not hypothetical.
   var fatalShown = false;
+  function clearFatal(){
+    if (!fatalShown) return;
+    fatalShown = false;
+    errorBox.classList.remove('on');
+  }
+  window.nawahClearFatal = clearFatal;
   function showFatal(heading, text){
     if (fatalShown) return;
     fatalShown = true;
@@ -769,22 +775,38 @@
   // seconds that the engine was not running. That was true and it was alarming
   // and it was not a fault, which makes it a false alarm about a page working
   // exactly as designed.
+  // A start that is still downloading is not a start that failed. The fixed 45 s
+  // verdict fired on a 56 MB car that landed at 105 s, so a person watching a
+  // slow but working load was told the engine had given up. The clock now reads
+  // progress: bytes still arriving hold the verdict back, and only a load that
+  // has stopped moving for 30 s is called stalled.
+  var lastBytes = 0, lastProgressAt = Date.now();
+  function bytesDownloaded(){
+    var total = 0;
+    try {
+      performance.getEntriesByType('resource').forEach(function(entry){ total += entry.transferSize || 0; });
+    } catch (error) { return -1; }
+    return total;
+  }
   var watchdog = setInterval(function(){
-    if (ready) { clearInterval(watchdog); return; }
+    if (ready) { clearInterval(watchdog); clearFatal(); return; }
     var bootStarted = window.__nawahStartAskedAt || 0;
     if (!bootStarted) return;
     var waited = Math.round((Date.now() - bootStarted) / 1000);
-    if (!window.Module && waited >= 25) {
+    var bytes = bytesDownloaded();
+    if (bytes > lastBytes) { lastBytes = bytes; lastProgressAt = Date.now(); }
+    var stalledFor = Math.round((Date.now() - lastProgressAt) / 1000);
+    if (!window.Module && waited >= 25 && stalledFor >= 30) {
       showFatal('THE START ATTEMPT DID NOT GET THE ENGINE',
         'After ' + waited + ' s this page has not loaded the engine module at all.\n' +
         'That is index.js and index.wasm not arriving, or this browser refusing to run them.\n' +
         'Reload the page. If it stops at the same place, this browser cannot run the build.');
-    } else if (waited >= 45) {
-      // The attempt timed out. It says so: it does not claim the page is broken,
-      // and it does not claim anything about a launcher nobody has touched.
-      showFatal('THE START ATTEMPT TIMED OUT',
-        'The engine was asked to start ' + waited + ' s ago and has not reported ready.\n' +
-        'The start attempt timed out; the page itself is still alive.\n' +
+    } else if (waited >= 45 && stalledFor >= 30) {
+      // Nothing has arrived for half a minute: that is a stall, and the person
+      // gets told where it stopped rather than being left on a spinner.
+      showFatal('THE START ATTEMPT STALLED',
+        'The engine was asked to start ' + waited + ' s ago, and nothing has arrived for ' + stalledFor + ' s.\n' +
+        'The page itself is still alive.\n' +
         'Last thing it said: ' + document.getElementById('bootLabel').textContent +
         ' / ' + document.getElementById('bootSub').textContent);
     }
@@ -1892,6 +1914,12 @@ window.nawahStartEngine = function () {
         // that was drawing - the banner said "nothing was drawn" across a picture
         // full of buildings. So: give it a few seconds, and take the banner down
         // again if the count comes up.
+        // The banner is a statement about the picture, so it keeps checking the
+        // picture. It used to stop polling the moment it appeared, which left
+        // "nothing was drawn" sitting on top of a street that was drawing: a 56 MB
+        // car took 105 s to arrive and the banner was on screen from second six,
+        // over the finished street, saying there was nothing there. Ten minutes of
+        // watching costs one stats read a second and cannot lie.
         let waited = 0;
         const watch = () => {
           const stats = window.nawahEditor && window.nawahEditor.bridge ? window.nawahEditor.bridge.stats() : null;
@@ -1901,14 +1929,16 @@ window.nawahStartEngine = function () {
             if (banner && banner.dataset.drawn === 'late') banner.remove();
             return;
           }
-          if (waited < 6000) { waited += 400; setTimeout(watch, 400); return; }
-          if (banner) return;
-          const el = document.createElement('div');
-          el.id = 'engineError';
-          el.dataset.drawn = 'late';
-          el.textContent = 'لم يُرسم شيء في هذا المشهد. افتح مشروعًا أو ضع قطعة من الشريط.';
-          el.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
-          document.body.appendChild(el);
+          if (waited >= 6000 && !banner) {
+            const el = document.createElement('div');
+            el.id = 'engineError';
+            el.dataset.drawn = 'late';
+            el.textContent = 'لم يُرسم شيء في هذا المشهد بعد. لو المشهد فيه ملفات كبيرة، التحميل ممكن ياخد دقايق.';
+            el.style.cssText = 'position:fixed;left:12px;right:12px;top:64px;z-index:9999;background:#7a1f1f;color:#fff;padding:10px 12px;border-radius:8px;font-size:13px;direction:rtl';
+            document.body.appendChild(el);
+          }
+          waited += 1000;
+          if (waited < 600000) setTimeout(watch, 1000);
         };
         watch();
       }
