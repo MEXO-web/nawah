@@ -290,6 +290,7 @@
   <button id="errorDismiss" class="open">أظهر المشهد على أي حال</button>
 </div>
 
+<div id="fpsBadge" style="position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:2147483000;display:none;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#eaf2f8;background:#0b1118d9;border:1px solid #2b3947;border-radius:8px;padding:6px 9px;pointer-events:none;direction:ltr">--</div>
 <div id="hud">
   <div class="top">
     <button class="back" id="backBtn">&#8592; HUB</button>
@@ -504,6 +505,14 @@
       document.getElementById('sysVerts').textContent = fmt(verts);
       document.getElementById('sysFps').textContent = fps > 0 ? Math.round(fps) + ' fps' : '--';
       document.getElementById('hudFps').textContent = fps > 0 ? Math.round(fps) + ' FPS' : '-- FPS';
+      // A counter that is always on screen, not one behind a panel: the number
+      // has to be readable on a phone while the scene is moving, and it is the
+      // measurement the whole quality question turns on.
+      var badge = document.getElementById('fpsBadge');
+      if (badge) {
+        badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws';
+        badge.style.display = 'block';
+      }
       document.getElementById('hudTris').textContent = fmt(tris);
       document.getElementById('hudDraws').textContent = fmt(draws);
       document.getElementById('hudCam').textContent = s[6].toFixed(0) + ', ' + s[7].toFixed(0) + ', ' + s[8].toFixed(0);
