@@ -452,6 +452,10 @@
     };
     requestAnimationFrame(tick);
   })();
+  // The window is reset when the first geometry appears: the load stall before
+  // it is not a frame time, and including it made a 156 fps scene report an
+  // average of 139 ms.
+  window.__nawahFrameReset = function(){ frameTimes.length = 0; lastFrameAt = 0; };
   window.__nawahFrameStats = function(){
     if (frameTimes.length < 30) return '';
     var sorted = frameTimes.slice().sort(function(a, b){ return a - b; });
@@ -558,10 +562,20 @@
       // A counter that is always on screen, not one behind a panel: the number
       // has to be readable on a phone while the scene is moving, and it is the
       // measurement the whole quality question turns on.
+      if (tris > 0 && !window.__nawahSawGeometry) {
+        window.__nawahSawGeometry = true;
+        if (window.__nawahFrameReset) window.__nawahFrameReset();
+      }
       var badge = document.getElementById('fpsBadge');
       if (badge) {
+        var settings = window.__nawahTier
+          ? '  ' + window.__nawahTier.tier + ' x' + (window.__nawahTier.ratio / 100).toFixed(2)
+            + ' tex' + (window.__nawahTier.textures || 'full') + ' shadow' + window.__nawahTier.shadow
+          : '';
+        var buffer = document.getElementById('canvas');
+        if (buffer) settings += '  buf ' + buffer.width + 'x' + buffer.height + ' dpr' + (window.devicePixelRatio || 1);
         badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws'
-          + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '');
+          + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '') + settings;
         badge.style.display = 'block';
       }
       document.getElementById('hudTris').textContent = fmt(tris);
@@ -1913,6 +1927,9 @@ window.nawahQuality = function () {
   if (params.get('shadow')) shadow = parseInt(params.get('shadow'), 10) || shadow;
   if (params.has('tex')) textures = parseInt(params.get('tex'), 10) || 0;
   if (params.get('ratio')) ratio = Math.round((parseFloat(params.get('ratio')) || 1) * 100);
+  // The counter has to be able to say which settings produced the number it
+  // shows, or a bad frame rate is a number with no cause attached.
+  window.__nawahTier = { tier: tier, shadow: shadow, textures: textures, ratio: ratio };
   return { tier, shadow, textures, ratio, memory, cores, gpu };
 };
 
