@@ -425,13 +425,21 @@
   window.nawahClearFatal = clearFatal;
   // An average frame rate hides the stutter a person actually feels: 60 fps with
   // one 200 ms hitch every two seconds reads as 60 and feels broken. This keeps
-  // the last 180 frame times and reports the worst 1% beside the average, which
-  // is the pair the review asked for. It samples requestAnimationFrame, so it
-  // measures what the browser presented, not what the engine hoped to draw.
+  // the last 180 frame times and reports the 99th percentile beside the average
+  // and the fastest frame seen, which is the display's own floor - on a 120 Hz
+  // screen that floor is 8.3 ms and no number below it means anything.
+  //
+  // Two things it refuses to fake: the percentile is labelled with the sample
+  // count it was taken from, because p99 of ten frames is the second-worst
+  // frame, not a percentile; and a hidden tab stops requestAnimationFrame, so
+  // the gap across a hidden stretch is dropped instead of being reported as the
+  // worst frame the user ever saw.
   var frameTimes = [];
   var lastFrameAt = 0;
+  document.addEventListener('visibilitychange', function(){ lastFrameAt = 0; });
   (function sampleFrames(){
     var tick = function(now){
+      if (document.visibilityState !== 'visible') { lastFrameAt = 0; requestAnimationFrame(tick); return; }
       if (lastFrameAt) {
         var delta = now - lastFrameAt;
         if (delta > 0 && delta < 2000) {
@@ -445,13 +453,15 @@
     requestAnimationFrame(tick);
   })();
   window.__nawahFrameStats = function(){
-    if (frameTimes.length < 10) return '';
+    if (frameTimes.length < 30) return '';
     var sorted = frameTimes.slice().sort(function(a, b){ return a - b; });
-    var worst = sorted[Math.max(0, Math.floor(sorted.length * 0.99) - 1)];
+    var index = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99));
+    var worst = sorted[index];
+    var floor = sorted[0];
     var sum = 0;
     for (var i = 0; i < frameTimes.length; i++) sum += frameTimes[i];
     var avg = sum / frameTimes.length;
-    return 'avg ' + avg.toFixed(1) + ' ms  1% worst ' + worst.toFixed(1) + ' ms';
+    return 'avg ' + avg.toFixed(1) + ' ms  p99(' + sorted.length + ') ' + worst.toFixed(1) + ' ms  floor ' + floor.toFixed(1) + ' ms';
   };
 
   function showFatal(heading, text){
@@ -807,37 +817,91 @@
   // seconds that the engine was not running. That was true and it was alarming
   // and it was not a fault, which makes it a false alarm about a page working
   // exactly as designed.
-  // A start that is still downloading is not a start that failed. The fixed 45 s
-  // verdict fired on a 56 MB car that landed at 105 s, so a person watching a
-  // slow but working load was told the engine had given up. The clock now reads
-  // progress: bytes still arriving hold the verdict back, and only a load that
-  // has stopped moving for 30 s is called stalled.
-  var lastBytes = 0, lastProgressAt = Date.now();
-  function bytesDownloaded(){
-    var total = 0;
-    try {
-      performance.getEntriesByType('resource').forEach(function(entry){ total += entry.transferSize || 0; });
-    } catch (error) { return -1; }
-    return total;
-  }
+  // A start that is still downloading is not a start that failed. The first
+  // attempt at this counted performance.getEntriesByType('resource'), which
+  // lists only requests that have already finished: the 56 MB car was invisible
+  // for the whole 105 s it was arriving, the total sat still, and the page
+  // announced a stall while the bytes were flowing. So the signal is now the
+  // requests themselves - a request in flight is a load that is moving, and
+  // nothing else has to be true for that.
+  //
+  // It also learns this connection: the longest quiet gap the load has already
+  // shown sets the stall limit at twice that gap, floored at 30 s, because a
+  // link that pauses for 12 s while loading is a link that will pause again and
+  // calling that a failure helps nobody.
+  var netInFlight = 0;
+  var lastProgressAt = 0;
+  var largestQuietGap = 0;
+  var netMeasurable = !!(window.fetch || (window.XMLHttpRequest && window.XMLHttpRequest.prototype && window.XMLHttpRequest.prototype.send));
+  (function watchNetwork(){
+    var progress = function(){
+      var now = Date.now();
+      if (lastProgressAt) {
+        var gap = now - lastProgressAt;
+        if (gap > largestQuietGap) largestQuietGap = gap;
+      }
+      lastProgressAt = now;
+    };
+    var settled = function(){ netInFlight = Math.max(0, netInFlight - 1); progress(); };
+    if (window.fetch) {
+      var originalFetch = window.fetch;
+      window.fetch = function(){
+        netInFlight += 1;
+        progress();
+        var call;
+        try { call = originalFetch.apply(this, arguments); }
+        catch (error) { settled(); throw error; }
+        if (!call || !call.then) { settled(); return call; }
+        return call.then(function(response){ settled(); return response; },
+                         function(error){ settled(); throw error; });
+      };
+    }
+    var XHR = window.XMLHttpRequest;
+    if (XHR && XHR.prototype && XHR.prototype.send) {
+      var originalSend = XHR.prototype.send;
+      XHR.prototype.send = function(){
+        netInFlight += 1;
+        progress();
+        try { this.addEventListener('loadend', settled, { once: true }); } catch (error) {}
+        return originalSend.apply(this, arguments);
+      };
+    }
+  })();
   var watchdog = setInterval(function(){
     if (ready) { clearInterval(watchdog); clearFatal(); return; }
     var bootStarted = window.__nawahStartAskedAt || 0;
     if (!bootStarted) return;
-    var waited = Math.round((Date.now() - bootStarted) / 1000);
-    var bytes = bytesDownloaded();
-    if (bytes > lastBytes) { lastBytes = bytes; lastProgressAt = Date.now(); }
-    var stalledFor = Math.round((Date.now() - lastProgressAt) / 1000);
-    if (!window.Module && waited >= 25 && stalledFor >= 30) {
+    // The clock starts at the ask, not at page load: a person sitting on the
+    // launcher is not waiting for anything.
+    if (!lastProgressAt) lastProgressAt = bootStarted;
+    var now = Date.now();
+    var waited = Math.round((now - bootStarted) / 1000);
+    if (netInFlight > 0) lastProgressAt = now;
+    var quietFor = Math.round((now - lastProgressAt) / 1000);
+    var stallLimit = Math.max(30, largestQuietGap * 2);
+    if (!netMeasurable) {
+      // No way to see the network at all. Say that, rather than reading every
+      // load as frozen.
+      if (waited >= 120) {
+        showFatal('THE START IS TAKING A LONG TIME',
+          'The engine was asked to start ' + waited + ' s ago and has not reported ready.\n' +
+          'This browser does not let the page watch its own downloads, so there is no way to tell slow from stuck.\n' +
+          'Last thing it said: ' + document.getElementById('bootLabel').textContent +
+          ' / ' + document.getElementById('bootSub').textContent);
+      }
+      return;
+    }
+    if (!window.Module && waited >= 25 && quietFor >= stallLimit) {
       showFatal('THE START ATTEMPT DID NOT GET THE ENGINE',
-        'After ' + waited + ' s this page has not loaded the engine module at all.\n' +
+        'After ' + waited + ' s this page has not loaded the engine module at all, and nothing has arrived for ' + quietFor + ' s.\n' +
         'That is index.js and index.wasm not arriving, or this browser refusing to run them.\n' +
         'Reload the page. If it stops at the same place, this browser cannot run the build.');
-    } else if (waited >= 45 && stalledFor >= 30) {
-      // Nothing has arrived for half a minute: that is a stall, and the person
-      // gets told where it stopped rather than being left on a spinner.
+    } else if (waited >= 45 && quietFor >= stallLimit) {
+      // Nothing in flight and nothing arriving for longer than this load has
+      // ever paused before: that is a stall, and the person gets told where it
+      // stopped rather than being left on a spinner.
       showFatal('THE START ATTEMPT STALLED',
-        'The engine was asked to start ' + waited + ' s ago, and nothing has arrived for ' + stalledFor + ' s.\n' +
+        'The engine was asked to start ' + waited + ' s ago, and nothing has arrived for ' + quietFor + ' s (this load has paused for up to ' + largestQuietGap + ' s before).\n' +
         'The page itself is still alive.\n' +
         'Last thing it said: ' + document.getElementById('bootLabel').textContent +
         ' / ' + document.getElementById('bootSub').textContent);
@@ -1961,7 +2025,7 @@ window.nawahStartEngine = function () {
             if (banner && banner.dataset.drawn === 'late') banner.remove();
             return;
           }
-          if (waited >= 6000 && !banner) {
+          if (waited >= 6000 && !document.getElementById('engineError')) {
             const el = document.createElement('div');
             el.id = 'engineError';
             el.dataset.drawn = 'late';
