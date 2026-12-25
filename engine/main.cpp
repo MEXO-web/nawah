@@ -834,7 +834,7 @@ void WalkerStep(float dt) {
 // whole behaviour: no steering, no pathfinding, no crowds. A scene that wants
 // more writes it in the script, because the engine's job here is to walk a body
 // and play a clip, and the script's job is to decide who goes where.
-int SpawnActor(const char* path, double x, double z, bool vehicle);
+int SpawnActor(const char* path, double x, double y, double z, bool vehicle);
 
 struct Pedestrian {
     nawah::Model* model = nullptr;
@@ -883,18 +883,18 @@ const float kTalkDistance = 2.2f;
 // planted - get it wrong, as this did at first, and the whole pavement skates.
 const float kWalkStrideMetres = 1.13f;
 
-int SpawnPerson(const char* path, double x, double z) {
-    return SpawnActor(path, x, z, false);
+int SpawnPerson(const char* path, double x, double z, double y) {
+    return SpawnActor(path, x, y, z, false);
 }
 
 int SpawnVehicle(const char* path, double x, double z) {
-    return SpawnActor(path, x, z, true);
+    return SpawnActor(path, x, 0.0, z, true);
 }
 
-int SpawnActor(const char* path, double x, double z, bool vehicle) {
+int SpawnActor(const char* path, double x, double y, double z, bool vehicle) {
     if (g_platform == nullptr || path == nullptr || *path == '\0') return -1;
     std::string placeError;
-    if (!PlaceModel(path, nawah::Vec3(static_cast<float>(x), 0.0f, static_cast<float>(z)), 0.0f, &placeError)) {
+    if (!PlaceModel(path, nawah::Vec3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)), 0.0f, &placeError)) {
         g_nodeError = placeError;
         return -1;
     }
@@ -1060,7 +1060,7 @@ int LoadCrowd(const char* path) {
             std::vector<double> points;
             if (!readPoints(walker, &points)) continue;
             const std::string& model = models[i % models.size()];
-            const int index = SpawnPerson(model.c_str(), points[0], points[1]);
+            const int index = SpawnPerson(model.c_str(), points[0], points[1], 0.0);
             if (index < 0) continue;
             SetPersonRoute(index, points.data(), static_cast<int>(points.size()), walker.MemberNumber("speed", 1.25));
             ++spawned;
@@ -1071,7 +1071,7 @@ int LoadCrowd(const char* path) {
             const nawah::json::Value& point = (*standing)[i];
             if (point.Size() < 2) continue;
             const std::string& model = models[i % models.size()];
-            if (SpawnPerson(model.c_str(), point[0].Number(), point[1].Number()) >= 0) ++spawned;
+            if (SpawnPerson(model.c_str(), point[0].Number(), point[1].Number(), 0.0) >= 0) ++spawned;
         }
     }
     if (const nawah::json::Value* cars = document.Find("cars")) {
@@ -1875,8 +1875,8 @@ int RunEngine(nawah::Platform& platform) {
             if (!ok) g_nodeError = placeError;
             return ok;
         };
-        scriptContext.personSpawn = [](const char* path, double x, double z) -> int {
-            return SpawnPerson(path, x, z);
+        scriptContext.personSpawn = [](const char* path, double x, double z, double y) -> int {
+            return SpawnPerson(path, x, z, y);
         };
         scriptContext.personRoute = [](int index, const double* points, int count, double speed) -> bool {
             return SetPersonRoute(index, points, count, speed);

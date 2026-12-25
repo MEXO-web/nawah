@@ -191,14 +191,18 @@ int l_player_position(lua_State* L) {
     return 4;
 }
 
-// people.spawn(path, x, z) -> index, or -1 when the file will not load. The
+// people.spawn(path, x, z, y) -> index, or -1 when the file will not load. The
 // model is placed where it is asked to stand and its walk clip starts.
 int l_people_spawn(lua_State* L) {
     const char* path = luaL_checkstring(L, 1);
     const double x = luaL_optnumber(L, 2, 0.0);
     const double z = luaL_optnumber(L, 3, 0.0);
+    // y is how far above the ground the feet go: a pavement tile is 14 cm thick
+    // and its top is what a person stands on, so a body placed at 0 stands in
+    // the paving rather than on it.
+    const double y = luaL_optnumber(L, 4, 0.0);
     if (g_context == nullptr || g_context->personSpawn == nullptr) { lua_pushinteger(L, -1); return 1; }
-    lua_pushinteger(L, g_context->personSpawn(path, x, z));
+    lua_pushinteger(L, g_context->personSpawn(path, x, z, y));
     return 1;
 }
 

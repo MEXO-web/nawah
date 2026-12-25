@@ -53,7 +53,7 @@ public:
         bool (*placeModel)(const char* path, double x, double y, double z, double rotYDegrees) = nullptr;
         // The crowd. The engine walks the bodies and plays the clips; the script
         // says who is on the pavement and where they go. A person is an index.
-        int (*personSpawn)(const char* path, double x, double z) = nullptr;
+        int (*personSpawn)(const char* path, double x, double z, double y) = nullptr;
         bool (*personRoute)(int index, const double* points, int count, double speed) = nullptr;
         // people.stride(index, metres): how far this person's walk clip carries
         // them in one cycle, which is what stops the feet sliding.
