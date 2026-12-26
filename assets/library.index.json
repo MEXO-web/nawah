@@ -1,0 +1,147 @@
+{
+ "note": "Every model the scene loads, stored inside the repository. Nothing here is fetched at run time.",
+ "models": [
+  {
+   "path": "scenes/city/city-road.glb",
+   "bytes": 5187784,
+   "license": "supplied by the user",
+   "source": "the user's own road model"
+  },
+  {
+   "path": "scenes/player/Aventador-lite.glb",
+   "bytes": 8904948,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/player/PorscheTurbo-lite.glb",
+   "bytes": 4065608,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/player/PorscheCarrera-lite.glb",
+   "bytes": 3861272,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/player/Nissan240Z-lite.glb",
+   "bytes": 4275680,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/player/CopCruiser.glb",
+   "bytes": 3072888,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/player/F150Raptor-lite.glb",
+   "bytes": 15510004,
+   "license": "engine library",
+   "source": "scenes/player"
+  },
+  {
+   "path": "scenes/packed/models/b00-brick.glb",
+   "bytes": 149556,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b03-brick.glb",
+   "bytes": 114164,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b06-brick.glb",
+   "bytes": 175332,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b01-plaster.glb",
+   "bytes": 69996,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b10-plaster.glb",
+   "bytes": 131640,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b02-stone.glb",
+   "bytes": 175776,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b05-stone.glb",
+   "bytes": 87368,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b09-brick.glb",
+   "bytes": 88240,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b04-plaster.glb",
+   "bytes": 150352,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/packed/models/b11-stone.glb",
+   "bytes": 95380,
+   "license": "CC BY 4.0 (recorded with the piece library)",
+   "source": "scenes/packed/models"
+  },
+  {
+   "path": "scenes/materials/grass-strip-left.glb",
+   "bytes": 1564,
+   "license": "unknown",
+   "source": ""
+  },
+  {
+   "path": "scenes/materials/grass-strip-right.glb",
+   "bytes": 1564,
+   "license": "unknown",
+   "source": ""
+  },
+  {
+   "path": "scenes/materials/grass_ground/grass_ground_diff_1k.jpg",
+   "bytes": 876584,
+   "license": "CC0",
+   "source": "Poly Haven \u2014 https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni"
+  },
+  {
+   "path": "scenes/materials/grass_ground/grass_ground_nor_gl_1k.jpg",
+   "bytes": 1310516,
+   "license": "CC0",
+   "source": "Poly Haven \u2014 https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni"
+  },
+  {
+   "path": "scenes/materials/grass_ground/grass_ground_rough_1k.jpg",
+   "bytes": 328190,
+   "license": "CC0",
+   "source": "Poly Haven \u2014 https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni"
+  },
+  {
+   "path": "scenes/materials/grass_ground/grass_ground_arm_1k.jpg",
+   "bytes": 896135,
+   "license": "CC0",
+   "source": "Poly Haven \u2014 https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni"
+  }
+ ]
+}
