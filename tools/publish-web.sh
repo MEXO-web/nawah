@@ -68,7 +68,15 @@ mkdir -p "$work/scenes/shop"
 cp scenes/shop/*.glb "$work/scenes/shop/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
-cp scenes/street/tex/pavement.png "$work/scenes/street/tex/"
+# Every texture the street pieces reach for: a model whose map 404s does not
+# draw at all, so a half-copied tex folder is a missing building.
+cp -r scenes/street/tex/. "$work/scenes/street/tex/"
+mkdir -p "$work/Assets/Library/Textures/Brick/Bricks101" \
+         "$work/Assets/Library/Textures/Plaster/Plaster001" \
+         "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers"
+cp Assets/Library/Textures/Brick/Bricks101/*.png "$work/Assets/Library/Textures/Brick/Bricks101/"
+cp Assets/Library/Textures/Plaster/Plaster001/*.png "$work/Assets/Library/Textures/Plaster/Plaster001/"
+cp Assets/Library/Textures/Stone/PolyHaven/stone_pavers/*.jpg "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers/"
 # The pieces the placement bar offers, and the car it can place: a list that
 # names a file the site does not carry is a button that does nothing.
 mkdir -p "$work/scenes/city/tex" "$work/Assets/Library/Models/Vehicles/CarKit/Textures"
@@ -94,7 +102,10 @@ cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
 # The page's default scene is scenes/street-kit.nawah (see NAWAH_DEFAULT_SCENE in
 # CMakeLists.txt); the packed copy goes there and the library copy comes out.
 mv "$work/scenes/packed/street-kit.nawah" "$work/scenes/street-kit.nawah"
-rm -rf "$work/Assets/Library/Textures" "$work/scenes/street/tex"
+# The packed kit carries its own textures, but every other scene names the
+# library maps by path. Deleting them here left shop-a..d, junction-4way and
+# contact-shadow loading and then failing to draw: a model whose map 404s is
+# a building missing from the street.
 # Keep every model that any shipped scene or the piece catalogue names. The
 # street-kit scene alone is not the whole story: the piece bar offers pieces the
 # kit scene never mentions, and a piece the site does not carry is a button that
