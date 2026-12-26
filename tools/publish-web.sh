@@ -96,6 +96,11 @@ cp -r scenes/packed/models "$work/scenes/packed/"
 [ -d scenes/packed/textures ] && cp -r scenes/packed/textures "$work/scenes/packed/"
 cp Assets/Library/HDRIs/urban_street_01_2k.hdr "$work/Assets/Library/HDRIs/"
 
+# A phone downloads the source pixels even though the engine samples them at
+# 512: stone_pavers_nor_gl_4k.png is 80 MB of a map that is drawn at a fifth
+# of that. Shrink the published copy, never the repository's originals.
+python3 tools/shrink-textures.py --root "$work" --max-px 1024
+
 # pack-scene.py writes the packed model paths relative to the directory it runs
 # in, so it runs at the top of the published tree, not at the top of the repo.
 (cd "$work" && python3 "$repo/tools/pack-scene.py" \
