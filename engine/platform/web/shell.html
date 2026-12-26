@@ -566,6 +566,7 @@
         window.__nawahSawGeometry = true;
         if (window.__nawahFrameReset) window.__nawahFrameReset();
       }
+      if (!window.__nawahSamples && window.__nawahAskSamples) { try { window.__nawahAskSamples(); } catch (error) {} }
       var badge = document.getElementById('fpsBadge');
       if (badge) {
         var settings = window.__nawahTier
@@ -1761,7 +1762,17 @@ Module.onAbort = function(what){
     if (barBuilt || !list) return;
     // The context's real sample count, read from the engine. The page asking the
     // canvas a second time answers with the ask, not the answer.
-    try { if (!window.__nawahSamples) window.__nawahSamples = String(call('NawahContextSamples', ['number'], [])); } catch (error) {}
+    // Read until it answers, and never cache a zero: the bar is built before the
+    // context exists, so the first answer is 0 and a cached 0 would say "no MSAA"
+    // for the life of the page.
+    window.__nawahAskSamples = function(){
+      var samplesNow = String(call('NawahContextSamples', ['number'], []));
+      if (samplesNow !== '0') window.__nawahSamples = samplesNow;
+    };
+    try {
+      var samplesNow = String(call('NawahContextSamples', ['number'], []));
+      if (samplesNow !== '0') window.__nawahSamples = samplesNow;
+    } catch (error) {}
     var count = call('NawahPieceKindCount', ['number'], []);
     if (!count) return;
     barBuilt = true;
