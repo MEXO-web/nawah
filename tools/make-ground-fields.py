@@ -29,9 +29,12 @@ DIRT_TILE = 3.2
 GRASS_T = float(os.environ.get('NAWAH_GRASS_T', '0.414'))
 
 # Measured from city-road.glb: the outer edge of the pavement on the left, per z.
+# Past z 120 the pavement ends and the street bends, so the last measured
+# points are the road's own far side, not a pavement edge. Held at -9.7 there:
+# the field must never reach across the kerb onto the carriageway.
 LEFT_EDGE = [(60, -26.9), (65, -26.9), (70, -25.9), (75, -24.8), (80, -23.8),
              (85, -22.7), (90, -21.3), (95, -19.4), (105, -16.9), (110, -13.5),
-             (120, -9.7), (130, -5.8), (150, -5.8)]
+             (120, -9.7), (150, -9.7)]
 LEFT_WALL = -33.5   # the building faces on the left, from the packed model boxes
 RIGHT_WALL = 9.4    # and on the right
 RIGHT_EDGE = [(60, 3.6), (150, 3.6)]
