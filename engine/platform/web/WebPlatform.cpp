@@ -236,7 +236,7 @@ void WebPlatform::PushRecenter() { input_.recenter = true; }
 // The page hands the build id in before the engine starts.
 std::string g_cacheBust;
 
-EMSCRIPTEN_KEEPALIVE void NawahSetCacheBust(const char* value) {
+extern "C" EMSCRIPTEN_KEEPALIVE void NawahSetCacheBust(const char* value) {
     g_cacheBust = value != nullptr ? value : "";
 }
 
