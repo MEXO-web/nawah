@@ -1446,7 +1446,10 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetInt("uShadowMap", 1);
     meshShader_.SetMat4("uLightViewProjection", lightViewProjection_);
     meshShader_.SetFloat("uShadowTexelWorld", shadowTexelWorld_);
-    meshShader_.SetInt("uShadowsOn", 1);
+    // A real off switch. NAWAH_SHADOW clamps to 256, so it changes the map
+    // size, not whether shadows are applied; a control that claims to disable
+    // shadows has to disable them.
+    meshShader_.SetInt("uShadowsOn", EnvInt("NAWAH_SHADOWS_ON", 1, 0, 1));
     meshShader_.SetInt("uShadowDebug", EnvInt("NAWAH_SHADOW_DEBUG", 0, 0, 2));
     meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
     meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
