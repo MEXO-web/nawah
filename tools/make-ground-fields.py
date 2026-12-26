@@ -62,25 +62,26 @@ def build(name, z0, z1, edge_fn, wall, cell=1.0, threshold=None):
         edge = edge_fn(z + 0.5) + (sg.noise(z / 2.7, 11.0) - 0.5) * 1.6
         wall_edge = wall + (sg.noise(z / 3.3, 3.0) - 0.5) * 1.4
         lo, hi = (edge, wall_edge) if edge < wall_edge else (wall_edge, edge)
-        x = math.floor(lo)
-        while x < hi:
-            x0, x1 = float(x), x + 1.0
-            cx, cz = x + 0.5, z + 0.5
-            # Break the outline: a cell on the fringe drops out now and then.
-            fringe = min(cx - lo, hi - cx)
-            if fringe < 1.2 and sg.noise(cx / 1.7 + 3.0, cz / 1.7) > 0.62:
-                x += 1
-                continue
+        # No gaps: every cell inside the band is built. The outline is broken by
+        # how far the edge reaches at each z, and the edge cells are a quarter of
+        # a metre so the break is fine instead of a staircase.
+        x = lo
+        while x < hi - 1e-6:
+            step = 0.25 if (x - lo < 1.5 or hi - x < 1.5) else 1.0
+            x1 = min(x + step, hi)
+            if x1 - x < 0.05:
+                break
+            cx, cz = (x + x1) * 0.5, z + 0.5
             kind = cell_kind(cx, cz, threshold)
             tile = GRASS_TILE if kind else DIRT_TILE
             base = len(positions)
-            for (px, pz) in ((x0, z), (x1, z), (x1, z + 1.0), (x0, z + 1.0)):
+            for (px, pz) in ((x, z), (x1, z), (x1, z + 1.0), (x, z + 1.0)):
                 positions.append((px, 0.0, pz))
                 normals.append((0.0, 1.0, 0.0))
                 uvs.append((px / tile, pz / tile))
             indices += [base, base + 2, base + 1, base, base + 3, base + 2]
             mats.append(kind)
-            x += 1
+            x = x1
         z += 1.0
     path = os.path.join(ROOT, 'scenes', 'materials', name + '.glb')
     sg.write_two_material_glb(path, positions, normals, uvs, indices, mats, 'dirt_floor')
