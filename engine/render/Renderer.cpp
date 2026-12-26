@@ -205,6 +205,7 @@ uniform sampler2D uShadowMap;
 uniform mat4 uLightViewProjection;
 uniform float uShadowTexelWorld;
 uniform bool uShadowsOn;
+uniform int uShadowDebug; // 1: show the depth the shadow map holds here, 2: show the projected z
 
 out vec4 fragColor;
 
@@ -594,6 +595,20 @@ void main() {
     // said.
     // A chosen colour has already replaced the albedo above; multiplying by it
     // again here would darken every piece that was given one.
+    if (uShadowDebug != 0) {
+        // What the shadow map holds at this fragment, against what the fragment
+        // expects. A depth of 1.0 over the whole road is an empty map; a
+        // projected coordinate outside 0..1 is a matrix that does not match the
+        // map that was drawn.
+        vec3 off = vWorldPos + N * uShadowTexelWorld * 1.5;
+        vec4 ls = uLightViewProjection * vec4(off, 1.0);
+        vec3 pr = ls.xyz / ls.w * 0.5 + 0.5;
+        bool inside = pr.x >= 0.0 && pr.x <= 1.0 && pr.y >= 0.0 && pr.y <= 1.0 && pr.z < 1.0;
+        float held = inside ? texture(uShadowMap, pr.xy).r : 1.0;
+        float shown = (uShadowDebug == 1) ? held : pr.z;
+        fragColor = vec4(vec3(shown), 1.0);
+        return;
+    }
     fragColor = vec4(color * (uNodeReplace == 1 ? vec3(1.0) : uNodeTint), base.a * uNodeAlpha);
 }
 )";
@@ -1432,6 +1447,7 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetMat4("uLightViewProjection", lightViewProjection_);
     meshShader_.SetFloat("uShadowTexelWorld", shadowTexelWorld_);
     meshShader_.SetInt("uShadowsOn", 1);
+    meshShader_.SetInt("uShadowDebug", EnvInt("NAWAH_SHADOW_DEBUG", 0, 0, 2));
     meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
     meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
     meshShader_.SetInt("uHasAo", aoReady_ ? 1 : 0);
