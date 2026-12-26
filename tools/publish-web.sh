@@ -54,7 +54,7 @@ mkdir -p "$work/assets"
 cp assets/manifest.json "$work/assets/"
 # The scenes the people and traffic work ships: a scene that names a file the
 # site does not carry opens on a 404 and looks like an engine fault.
-cp scenes/street-life.nawah scenes/street-varied.nawah scenes/street-avenue.nawah scenes/GTA-V.nawah "$work/scenes/"
+cp scenes/street-life.nawah scenes/street-varied.nawah scenes/GTA-V.nawah "$work/scenes/"
 # The avenue scene names strips and textures under scenes/materials; a scene
 # that names a file the site does not carry opens on a 404.
 mkdir -p "$work/scenes/materials"
