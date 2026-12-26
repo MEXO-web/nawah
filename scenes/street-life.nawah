@@ -98,3 +98,5 @@ sky.ground 0.42 0.35 0.27
 sky.fog 0.0026
 
 script scenes/street-life.lua
+
+material.wetness 0.85
