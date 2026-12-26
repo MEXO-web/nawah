@@ -114,7 +114,8 @@ refs=$(mktemp)
 cat "$work"/scenes/*.nawah "$work"/scenes/packed/*.nawah > "$refs" 2>/dev/null || true
 grep -o 'scenes/[A-Za-z0-9_./-]*\.glb' engine/place/PieceCatalogue.cpp >> "$refs" || true
 for model in $(ls "$work/scenes/street"); do
-    grep -q "scenes/street/$model" "$refs" || rm "$work/scenes/street/$model"
+    [ -f "$work/scenes/street/$model" ] || continue
+    grep -q "scenes/street/$model" "$refs" || rm -f "$work/scenes/street/$model"
 done
 rm -f "$refs"
 du -sh "$work"
