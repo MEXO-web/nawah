@@ -1765,6 +1765,12 @@ int RunEngine(nawah::Platform& platform) {
                      static_cast<double>(detail.roughnessFloor));
     }
 
+    if (description.materialWetness > 0.0f) {
+        renderer.SetWetness(description.materialWetness, description.materialDetailName);
+        std::fprintf(stderr, "nawah: wetness %.2f on '%s'\n",
+                     static_cast<double>(description.materialWetness), description.materialDetailName.c_str());
+    }
+
     if (description.hasWater) {
         nawah::WaterSettings water;
         water.enabled = true;

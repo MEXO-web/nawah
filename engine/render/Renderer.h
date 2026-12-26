@@ -60,6 +60,10 @@ struct MaterialDetail {
     float patchAmount = 1.0f;
     float trackOffsetMetres = 1.75f;   // centre of each lane
     float trackWidthMetres = 0.40f;
+
+    // Standing water on the matched surface: 0 dry, 1 fully mirror-smooth
+    // puddles. Procedural, so it adds no texture and no draw.
+    float wetness = 0.0f;
 };
 
 // Owns the GPU side of a frame: the programs, the shadow map, the clear, the
@@ -121,6 +125,11 @@ public:
     void SetTime(double seconds) { water_.SetTime(seconds); }
 
     void SetMaterialDetail(const MaterialDetail& detail) { materialDetail_ = detail; }
+    // Standing water on the surfaces whose material name contains `nameMatch`.
+    void SetWetness(float amount, const std::string& nameMatch) {
+        wetness_ = amount;
+        wetnessName_ = nameMatch;
+    }
     const MaterialDetail& GetMaterialDetail() const { return materialDetail_; }
     // Distance LOD thresholds as a multiple of each model's own radius, so the
     // swap distance comes from how big the model is, not from one number chosen
@@ -222,6 +231,8 @@ private:
     float shadowTexelWorld_;
     WaterSurface water_;
     MaterialDetail materialDetail_;
+    float wetness_ = 0.0f;
+    std::string wetnessName_ = "asphalt";
     int frameWidth_ = 0;
     int frameHeight_ = 0;
     Environment environment_;

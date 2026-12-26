@@ -110,6 +110,12 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
             ok = ReadVec3(line, &out->materialTint);
         } else if (key == "material.roughnessFloor") {
             ok = static_cast<bool>(line >> out->materialRoughnessFloor);
+        } else if (key == "material.wetness") {
+            ok = static_cast<bool>(line >> out->materialWetness);
+            if (ok && (out->materialWetness < 0.0f || out->materialWetness > 1.0f)) {
+                if (error != nullptr) *error = "material.wetness must be between 0 and 1";
+                return false;
+            }
         } else if (key == "water.level") {
             ok = static_cast<bool>(line >> out->waterLevel);
             if (ok) out->hasWater = true;

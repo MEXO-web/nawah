@@ -148,6 +148,13 @@ uniform float uWearPatchAmount;    // strength of the repair patches
 uniform float uWearTrackOffset;    // metres from the centre line to a lane
 uniform float uWearTrackWidth;     // metres across each track
 
+// Standing water on the matched surface. The puddle mask is procedural and
+// lives on the ground plane, so a wet road ships no extra texture and costs no
+// extra draw: where the mask is high the surface drops to water's roughness and
+// the prefiltered environment is reflected sharply, which is what puts the sky
+// in the puddle. The dry asphalt around it stays rough and keeps its colour.
+uniform float uWetness;
+
 float WearHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -398,6 +405,16 @@ void main() {
         roughness *= mix(1.0, 0.90, trackBand);
     }
     roughness = clamp(roughness, 0.04, 1.0);
+    if (uWetness > 0.0) {
+        // Two octaves, so the puddles have a big blob and a ragged edge rather
+        // than one smooth disc. 0.13 cells per metre puts the blobs a few
+        // metres across, which is the size water actually stands at on a road.
+        float wet = WearNoise(vWorldPos.xz * 0.13) * 0.6 + WearNoise(vWorldPos.xz * 0.41) * 0.4;
+        // A tight band, because a puddle has an edge. A wide one turns the whole
+        // road into a gradient and it reads as fog lying on the asphalt.
+        wet = smoothstep(0.58, 0.655, wet);
+        roughness = mix(roughness, 0.04, wet * uWetness);
+    }
     metallic = clamp(metallic, 0.0, 1.0);
     vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
 
@@ -1416,6 +1433,11 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         const bool detail = materialDetail_.enabled && material != nullptr &&
                             material->name.find(materialDetail_.nameMatch) != std::string::npos;
         meshShader_.SetInt("uDetailOn", detail ? 1 : 0);
+        // Wetness has its own name match: a road can be wet without also being
+        // given the detail texture, and the two are separate decisions.
+        const bool wetSurface = wetness_ > 0.0f && material != nullptr &&
+                                material->name.find(wetnessName_) != std::string::npos;
+        meshShader_.SetFloat("uWetness", wetSurface ? wetness_ : 0.0f);
         if (detail) {
             const float scaleA = model.UvPerMetre() * materialDetail_.repeatMetres;
             meshShader_.SetFloat("uDetailScaleA", scaleA);

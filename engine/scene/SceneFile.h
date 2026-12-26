@@ -79,6 +79,10 @@ struct SceneDescription {
     float materialDetailRotation = 0.45f;
     Vec3 materialTint = Vec3(0.62f, 0.61f, 0.59f);
     float materialRoughnessFloor = 0.55f;
+    // material.wetness f: how much of the matched surface is standing water.
+    // 0 is dry asphalt; 1 turns the puddles fully mirror-smooth. The puddles
+    // are procedural, so a wet road costs no extra texture.
+    float materialWetness = 0.0f;
 
     // Water. A scene that says water.level gets the engine's water surface at
     // that height; everything else has a default.

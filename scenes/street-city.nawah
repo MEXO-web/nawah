@@ -1,0 +1,56 @@
+name Street City
+
+model scenes/city/dirt-20.glb at -40 -0.3 40
+model scenes/city/dirt-20.glb at -40 -0.3 60
+model scenes/city/dirt-20.glb at -40 -0.3 80
+model scenes/city/dirt-20.glb at -40 -0.3 100
+model scenes/city/dirt-20.glb at -20 -0.3 40
+model scenes/city/dirt-20.glb at -20 -0.3 60
+model scenes/city/dirt-20.glb at -20 -0.3 80
+model scenes/city/dirt-20.glb at -20 -0.3 100
+model scenes/city/dirt-20.glb at 0 -0.3 40
+model scenes/city/dirt-20.glb at 0 -0.3 60
+model scenes/city/dirt-20.glb at 0 -0.3 80
+model scenes/city/dirt-20.glb at 0 -0.3 100
+model scenes/city/dirt-20.glb at 20 -0.3 40
+model scenes/city/dirt-20.glb at 20 -0.3 60
+model scenes/city/dirt-20.glb at 20 -0.3 80
+model scenes/city/dirt-20.glb at 20 -0.3 100
+model scenes/city/dirt-20.glb at 40 -0.3 40
+model scenes/city/dirt-20.glb at 40 -0.3 60
+model scenes/city/dirt-20.glb at 40 -0.3 80
+model scenes/city/dirt-20.glb at 40 -0.3 100
+
+model scenes/street/road-4lane-36.glb at 0 0 100 tex 512
+
+model scenes/player/Aventador-lite.glb at 5.0 0 94 rot 0
+model scenes/player/PorscheTurbo-lite.glb at -5.0 0 98 rot 180
+model scenes/player/PorscheCarrera-lite.glb at 5.0 0 104 rot 0
+model scenes/player/Nissan240Z-lite.glb at -5.0 0 110 rot 180
+model scenes/player/CopCruiser.glb at 5.0 0 116 rot 0
+model scenes/player/Datsun240K-lite.glb at -5.0 0 122 rot 180
+model scenes/player/F150Raptor-lite.glb at 5.0 0 128 rot 0
+model scenes/packed/models/b01-plaster.glb at -12.38 0 88 rot 90
+model scenes/packed/models/b03-brick.glb at -12.38 0 95 rot 90
+model scenes/packed/models/b05-stone.glb at -12.38 0 102 rot 90
+model scenes/packed/models/b10-plaster.glb at -12.38 0 109 rot 90
+model scenes/packed/models/b02-stone.glb at 12.38 0 88 rot -90
+model scenes/packed/models/b04-plaster.glb at 12.38 0 97 rot -90
+model scenes/packed/models/b09-brick.glb at 12.38 0 106 rot -90
+model scenes/packed/models/b11-stone.glb at 12.38 0 115 rot -90
+
+# The road network from the user's model stands well back as depth, not as the street.
+model scenes/city/city-road.glb at 70 -1.61 60
+
+camera.position 2.0 1.68 88
+camera.target 1.4 1.30 112
+camera.fov 56
+light.direction 0.42 -0.52 -0.74
+light.color 1.0 0.94 0.85
+light.intensity 2.2
+sky.ambient 1.0
+sky.zenith 0.07 0.18 0.45
+sky.horizon 0.66 0.62 0.54
+sky.ground 0.42 0.35 0.27
+sky.fog 0.0026
+script scenes/street-life.lua

@@ -121,6 +121,33 @@ void EmptySceneIsRefused() {
     Check(!error.empty(), "and it says why");
 }
 
+// A wet road is a scene setting, not a texture: the puddle mask is procedural.
+// What this pins is that the number survives the read and that a number outside
+// 0..1 is refused where the line is still known, so a scene cannot ask for
+// "twice as wet" and silently get something else.
+void WetnessIsRead() {
+    std::printf("material.wetness is read and bounded\n");
+    nawah::SceneDescription scene;
+    std::string error;
+    const bool ok = nawah::ParseSceneText(
+        SceneWith("model scenes/city/road-20.glb at 0 0 0") + "material.wetness 0.85\n", &scene, &error);
+    Check(ok, "a scene with a wetness loads");
+    Check(scene.materialWetness > 0.84f && scene.materialWetness < 0.86f, "and keeps the number");
+
+    nawah::SceneDescription dry;
+    std::string dryError;
+    Check(nawah::ParseSceneText(SceneWith("model scenes/city/road-20.glb at 0 0 0"), &dry, &dryError),
+          "a scene that says nothing about water still loads");
+    Check(dry.materialWetness == 0.0f, "and is dry");
+
+    nawah::SceneDescription tooWet;
+    std::string wetError;
+    Check(!nawah::ParseSceneText(
+              SceneWith("model scenes/city/road-20.glb at 0 0 0") + "material.wetness 2.5\n", &tooWet, &wetError),
+          "a wetness above 1 is refused");
+    Check(wetError.find("material.wetness") != std::string::npos, "and it names the setting");
+}
+
 } // namespace
 
 int main() {
@@ -130,6 +157,7 @@ int main() {
     OrdinaryScaleStillLoads();
     LongPathSurvivesTheRead();
     EmptySceneIsRefused();
+    WetnessIsRead();
     if (g_failures == 0) {
         std::printf("\nall scene file tests passed\n");
         return 0;

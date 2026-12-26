@@ -1,0 +1,16 @@
+name Street Wet
+
+model scenes/street/road-4lane-36.glb at 0 0 100 tex 512
+
+camera.position 1.2 1.62 96
+camera.target 0.6 0.05 106
+camera.fov 56
+light.direction 0.42 -0.52 -0.74
+light.color 1.0 0.94 0.85
+light.intensity 2.2
+sky.ambient 1.0
+sky.zenith 0.07 0.18 0.45
+sky.horizon 0.66 0.62 0.54
+sky.ground 0.42 0.35 0.27
+sky.fog 0.0026
+material.wetness 0.85
