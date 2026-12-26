@@ -2002,6 +2002,17 @@ window.nawahStartEngine = function () {
     if (typeof factory !== 'function') throw new Error('the engine module did not arrive');
     const instance = await factory({});
     window.Module = instance;
+    // The build id goes into every run-time file URL, so a publish is a new URL
+    // and the browser cannot answer with the previous scene. VERSION is the
+    // deploy's own record of what is being served; a sync request for four bytes
+    // is cheaper than a stale picture nobody can explain.
+    try {
+      var versionRequest = new XMLHttpRequest();
+      versionRequest.open('GET', 'VERSION?x=' + Date.now(), false);
+      versionRequest.send();
+      var buildId = String(versionRequest.responseText || '').trim().split(/\s+/)[0];
+      if (buildId) instance.ccall('NawahSetCacheBust', null, ['string'], [buildId]);
+    } catch (error) {}
     instance.ccall('NawahSetQuality', null, ['number', 'number', 'number', 'string'],
                    [quality.shadow, quality.textures, quality.ratio, quality.tier]);
     instance.callMain([]);

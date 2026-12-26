@@ -1,4 +1,5 @@
 #include "WebPlatform.h"
+#include <string>
 
 // The engine pauses when nothing changes, so a frame drawn at the old size stays
 // on screen after the canvas is resized under it - a picture drawn to a viewport
@@ -228,6 +229,17 @@ void WebPlatform::PushMove(float forward, float right, float up, bool sprint) {
 
 void WebPlatform::PushRecenter() { input_.recenter = true; }
 
+// Every file the engine loads at run time goes through LoadFile, and the browser
+// caches them by URL. Without a version on the URL a published change to a scene,
+// a model or a texture can be invisible for hours: a lighting change was served
+// correctly and the page drew the previous scene from cache, pixel for pixel.
+// The page hands the build id in before the engine starts.
+std::string g_cacheBust;
+
+EMSCRIPTEN_KEEPALIVE void NawahSetCacheBust(const char* value) {
+    g_cacheBust = value != nullptr ? value : "";
+}
+
 bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
     struct Context {
         bool done = false;
@@ -261,12 +273,20 @@ bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
     // The first fetch of a page's life can be issued before the runtime has
     // settled, and comes back as an error for a file the server served. One
     // retry, then it is a real failure and worth saying so.
+    // A path that already carries a query keeps it; everything else gets the
+    // build id appended, so a new build is a new URL and the cache cannot answer
+    // with the previous file.
+    std::string url = path != nullptr ? path : "";
+    if (!g_cacheBust.empty() && url.find('?') == std::string::npos) {
+        url += "?v=";
+        url += g_cacheBust;
+    }
     for (int attempt = 0; attempt < 2 && !context.ok; ++attempt) {
         if (attempt > 0) {
             context.done = false;
             emscripten_sleep(50);
         }
-        emscripten_fetch(&attr, path);
+        emscripten_fetch(&attr, url.c_str());
 
         // The fetch completes on a later turn of the browser's event loop, and
         // the engine's own loop is the only thing that can yield to it.
