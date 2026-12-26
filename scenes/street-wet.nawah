@@ -1,6 +1,5 @@
 name Street Wet
 
-environment scenes/sky/daylight.hdr
 
 model scenes/street/road-4lane-36.glb at 0 0 100 tex 512
 
@@ -9,8 +8,8 @@ camera.target 0.6 0.05 106
 camera.fov 56
 light.direction 0.42 -0.52 -0.74
 light.color 1.0 0.94 0.85
-light.intensity 3.6
-sky.ambient 1.6
+light.intensity 2.2
+sky.ambient 1.0
 sky.zenith 0.07 0.18 0.45
 sky.horizon 0.66 0.62 0.54
 sky.ground 0.42 0.35 0.27

@@ -154,6 +154,9 @@ uniform float uWearTrackWidth;     // metres across each track
 // the prefiltered environment is reflected sharply, which is what puts the sky
 // in the puddle. The dry asphalt around it stays rough and keeps its colour.
 uniform float uWetness;
+// What kind of surface the wetness is on: 0 not wet, 1 asphalt (water stands in
+// it), 2 paint (the markings, which sit under the water rather than holding it).
+uniform int uWetKind;
 
 float WearHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -299,7 +302,7 @@ void main() {
     // dark, and the sky arrives through the reflection alone. That is why the
     // mask has to be hard: water stops where the ground stops holding it.
     float wet = 0.0;
-    if (uWetness > 0.0) {
+    if (uWetness > 0.0 && uWetKind != 0) {
         float n = WearNoise(vWorldPos.xz * 0.09) * 0.6 + WearNoise(vWorldPos.xz * 0.30 + vec2(7.3, 3.1)) * 0.4;
         // The field does not reach the top of its range across a street, so it is
         // stretched before it is cut. Without this the threshold never fires and
@@ -347,8 +350,15 @@ void main() {
     // the asphalt's detail: it is replaced by a flat dark tint and the
     // reflection does the rest. Wet asphalt around it keeps its own colour but
     // darkens, which is the contrast the eye reads as water.
-    if (wet > 0.0) {
-        base.rgb = mix(base.rgb, vec3(0.028, 0.030, 0.034), wet);
+    if (uWetKind == 1) {
+        // A wet road is darker everywhere it is wet, not only where the water
+        // stands: the film of water stops the asphalt scattering light back.
+        base.rgb *= mix(1.0, 0.86, uWetness);
+        if (wet > 0.0) base.rgb = mix(base.rgb, vec3(0.028, 0.030, 0.034), wet);
+    } else if (uWetKind == 2 && wet > 0.0) {
+        // Paint under water: darker, and it loses its edge to the surface above
+        // it. It is not erased - the lines still have to be legible.
+        base.rgb *= mix(1.0, 0.80, wet);
     }
 
     // MASK is a hard cutout: leaf cards are either there or they are not, and a
@@ -404,6 +414,13 @@ void main() {
     // instead of scattering into the cracks' noise - which is the difference
     // between a puddle and a wet-looking patch.
     if (wet > 0.0) N = normalize(mix(N, normalize(vNormal), wet));
+    if (uWetKind == 2 && wet > 0.0) {
+        // Paint under a film of water is seen through a surface that is not
+        // quite flat, so its highlight breaks up instead of running straight
+        // down the line. A wobble on the normal is what carries that.
+        float wob = WearNoise(vWorldPos.xz * 1.7) - 0.5;
+        N = normalize(N + vec3(wob, 0.0, wob) * 0.18 * wet);
+    }
 
     vec3 V = normalize(uCameraPos - vWorldPos);
     vec3 L = normalize(uLightDirection);
@@ -439,7 +456,12 @@ void main() {
     // sharply. Fresnel does the rest: the puddle is dim where it is looked at
     // from above and bright toward the horizon, which is what a sky reflection
     // on standing water actually looks like.
-    roughness = mix(roughness, 0.04, wet);
+    if (uWetKind == 1) {
+        roughness *= mix(1.0, 0.80, uWetness);   // the whole road is damp
+        roughness = mix(roughness, 0.04, wet);
+    } else if (uWetKind == 2) {
+        roughness = mix(roughness, 0.12, wet * 0.7);
+    }
     metallic = clamp(metallic, 0.0, 1.0);
     vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
 
@@ -1460,9 +1482,13 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         meshShader_.SetInt("uDetailOn", detail ? 1 : 0);
         // Wetness has its own name match: a road can be wet without also being
         // given the detail texture, and the two are separate decisions.
-        const bool wetSurface = wetness_ > 0.0f && material != nullptr &&
-                                material->name.find(wetnessName_) != std::string::npos;
-        meshShader_.SetFloat("uWetness", wetSurface ? wetness_ : 0.0f);
+        int wetKind = 0;
+        if (wetness_ > 0.0f && material != nullptr) {
+            if (material->name.find(wetnessName_) != std::string::npos) wetKind = 1;
+            else if (material->name.find(wetnessPaintName_) != std::string::npos) wetKind = 2;
+        }
+        meshShader_.SetFloat("uWetness", wetness_);
+        meshShader_.SetInt("uWetKind", wetKind);
         if (detail) {
             const float scaleA = model.UvPerMetre() * materialDetail_.repeatMetres;
             meshShader_.SetFloat("uDetailScaleA", scaleA);

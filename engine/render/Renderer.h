@@ -126,9 +126,10 @@ public:
 
     void SetMaterialDetail(const MaterialDetail& detail) { materialDetail_ = detail; }
     // Standing water on the surfaces whose material name contains `nameMatch`.
-    void SetWetness(float amount, const std::string& nameMatch) {
+    void SetWetness(float amount, const std::string& nameMatch, const std::string& paintMatch = "marking") {
         wetness_ = amount;
         wetnessName_ = nameMatch;
+        wetnessPaintName_ = paintMatch;
     }
     const MaterialDetail& GetMaterialDetail() const { return materialDetail_; }
     // Distance LOD thresholds as a multiple of each model's own radius, so the
@@ -233,6 +234,7 @@ private:
     MaterialDetail materialDetail_;
     float wetness_ = 0.0f;
     std::string wetnessName_ = "asphalt";
+    std::string wetnessPaintName_ = "marking";
     int frameWidth_ = 0;
     int frameHeight_ = 0;
     Environment environment_;
