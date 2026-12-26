@@ -2694,7 +2694,14 @@ int RunEngine(nawah::Platform& platform) {
 #if !defined(__ANDROID__)
 // Desktop entry point. On a machine with no window it renders offscreen; on the
 // web the same loop is started by the page.
-int main() {
+int main(int argc, char** argv) {
+    // A scene named on the command line is the scene that opens. It used to be
+    // ignored: `nawah_native scenes/street-life.nawah` rendered the default
+    // scene and printed its draw and triangle counts, which reads as a
+    // measurement of the file on the line and is not one.
+    if (argc > 1 && argv[1] != nullptr && argv[1][0] != '\0') {
+        g_sceneOverride = argv[1];
+    }
     nawah::Platform* platform = nawah::CreatePlatform();
     const int result = RunEngine(*platform);
     delete platform;
