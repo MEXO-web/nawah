@@ -34,6 +34,7 @@ bool NativePlatform::Init() {
     startFrame_ = EnvInt("NAWAH_START", 0);
     step_ = EnvInt("NAWAH_STEP", 1);
     animate_ = EnvInt("NAWAH_STATIC", 0) == 0;
+    fly_ = EnvInt("NAWAH_FLY", 0) != 0;
     const char* out = std::getenv("NAWAH_OUT");
     outputPrefix_ = (out != nullptr && *out != '\0') ? out : "frame";
 
@@ -129,10 +130,16 @@ bool NativePlatform::PumpEvents() {
     if (rendered_ >= frameCount_) return false;
 
     input_ = Input();
-    if (animate_ && frame_ > 0) {
+    if (animate_ && fly_ && frame_ > 0) {
         // A short scripted flight: forward, and turning a little each frame, so
         // consecutive frames are visibly different. If they are not, the camera
         // or the matrices are wrong.
+        //
+        // It is off unless asked for. It used to be on by default, which meant
+        // every frame after the first was a different view: a still taken at
+        // frame 5 was not the scene's camera, and two stills of the same scene
+        // could not be compared at all. A picture is evidence only if the
+        // camera that took it is the one the scene asked for.
         input_.moveForward = 1.0f;
         input_.sprint = true;
         input_.lookDeltaX = 1.5f;

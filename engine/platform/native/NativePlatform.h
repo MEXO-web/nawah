@@ -55,6 +55,7 @@ private:
     int startFrame_;
     int step_;
     bool animate_;
+    bool fly_ = false;   // scripted flight: off unless NAWAH_FLY is set
     std::string outputPrefix_;
     Input input_;
 };
