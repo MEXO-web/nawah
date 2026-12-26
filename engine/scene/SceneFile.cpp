@@ -1,4 +1,5 @@
 #include "SceneFile.h"
+#include <cmath>
 
 #include <cstdlib>
 #include <sstream>
@@ -46,6 +47,18 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
                     ok = static_cast<bool>(line >> placement.rotationYDegrees);
                 } else if (word == "scale") {
                     ok = static_cast<bool>(line >> placement.scale);
+                    // A scale that is not a finite positive number is not a
+                    // transform, it is a file that will draw nothing and say
+                    // nothing: 1e400 arrives as infinity and s:-5 mirrors the
+                    // piece through itself. Refused here, where the line number
+                    // is still known.
+                    if (ok && (!std::isfinite(placement.scale) || placement.scale <= 0.0f)) {
+                        if (error) {
+                            *error = "line " + std::to_string(lineNumber) +
+                                     ": scale must be a finite number above zero";
+                        }
+                        return false;
+                    }
                 } else if (word == "tex") {
                     ok = static_cast<bool>(line >> placement.maxTextureSize);
                 } else if (word == "name") {

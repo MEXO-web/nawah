@@ -2822,16 +2822,18 @@ EMSCRIPTEN_KEEPALIVE int NawahSelected() {
 
 EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
     if (g_playing) return 0;
-    g_request.action = 2; g_request.a = dx; g_request.b = dz;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 2; request.a = dx; request.b = dz;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
 
 EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
     if (g_playing) return 0;
-    g_request.action = 3; g_request.a = degrees;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 3; request.a = degrees;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -2882,7 +2884,13 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
         const float distance = near > 0.0f ? near : 0.0f;
         if (distance < bestT) { bestT = distance; best = static_cast<int>(i); }
     }
-    if (best < 0) return 0;
+    // The street the scene file brought is not the user's piece, and a ray to the
+    // ground lands on the floor node: it was selectable here while NawahPickTest
+    // already refused it, so pressing the pavement returned 0 from the test and a
+    // hit from the pick, and the drag that followed moved the floor out from
+    // under the street. The same rule in both places, and it is the scene-node
+    // one, not the active/visible one - those are separate and both hold.
+    if (best < 0 || best < g_sceneNodeCount) return 0;
     g_selectedNode = best;
     return best + 1;
 }
@@ -2891,8 +2899,9 @@ EMSCRIPTEN_KEEPALIVE int NawahPickAt(double ndcX, double ndcY) {
 // follow the hand, and the nudge buttons are there for exact steps.
 EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
     if (g_playing) return 0;
-    g_request.action = 4; g_request.a = ndcX; g_request.b = ndcY;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 4; request.a = ndcX; request.b = ndcY;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -3087,14 +3096,15 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
         return 0;
     }
     const int real = g_sceneNodeCount + index;
-    g_request.action = 7;
-    g_request.a = static_cast<double>(real);
-    g_request.b = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.x);
-    g_request.c = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.z);
-    g_request.d = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.rotationYDegrees);
-    g_request.e = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.scale);
-    g_request.f = y;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 7;
+    request.a = static_cast<double>(real);
+    request.b = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.x);
+    request.c = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.z);
+    request.d = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.rotationYDegrees);
+    request.e = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.scale);
+    request.f = y;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -3115,9 +3125,10 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y,
 EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
     if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
-    g_request.action = 8;
-    g_request.a = static_cast<double>(g_sceneNodeCount + index);
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 8;
+    request.a = static_cast<double>(g_sceneNodeCount + index);
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -3301,11 +3312,12 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceParentKeeping(int index, int parentIndex, 
         if (parentIndex >= NawahPieceCount()) return 0;
         real = g_sceneNodeCount + parentIndex;
     }
-    g_request.action = 10;
-    g_request.a = static_cast<double>(g_sceneNodeCount + index);
-    g_request.b = static_cast<double>(real);
-    g_request.c = keepWorld != 0 ? 1.0 : 0.0;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 10;
+    request.a = static_cast<double>(g_sceneNodeCount + index);
+    request.b = static_cast<double>(real);
+    request.c = keepWorld != 0 ? 1.0 : 0.0;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -3325,8 +3337,9 @@ EMSCRIPTEN_KEEPALIVE int NawahPieceParent(int index) {
 
 EMSCRIPTEN_KEEPALIVE int NawahFocusSelected() {
     if (g_selectedNode < 0) return 0;
-    g_request.action = 9;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 9;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
@@ -3589,10 +3602,11 @@ EMSCRIPTEN_KEEPALIVE const char* NawahSelectedLabel() {
 EMSCRIPTEN_KEEPALIVE int NawahSnapSelected() {
     if (g_playing) return 0;
     if (g_selectedNode < 0 || static_cast<size_t>(g_selectedNode) >= g_nodes.size()) return 0;
-    g_request.action = 6;
-    g_request.a = 0.0;
-    g_request.b = 0.0;
-    g_haveRequest = true;
+    PlacementRequest request;
+    request.action = 6;
+    request.a = 0.0;
+    request.b = 0.0;
+    g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
 }
