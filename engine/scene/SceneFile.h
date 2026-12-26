@@ -83,6 +83,10 @@ struct SceneDescription {
     // 0 is dry asphalt; 1 turns the puddles fully mirror-smooth. The puddles
     // are procedural, so a wet road costs no extra texture.
     float materialWetness = 0.0f;
+    // The materials a scene says are road surfaces, as a comma list. Written by
+    // tools/material-registry.py from the roles it decides, so the shader acts on
+    // roles and the scene carries the result rather than a hand-typed guess.
+    std::string materialWetNames;
 
     // Water. A scene that says water.level gets the engine's water surface at
     // that height; everything else has a default.

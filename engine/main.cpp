@@ -1766,9 +1766,18 @@ int RunEngine(nawah::Platform& platform) {
     }
 
     if (description.materialWetness > 0.0f) {
-        renderer.SetWetness(description.materialWetness, description.materialDetailName);
+        // The wet match is its own list. A scene that names a detail material
+        // gets that one; a scene that does not gets every name a road surface
+        // is called in the pieces we ship and in the user's own road model,
+        // which says ROAD_NEW where ours says asphalt.
+        const std::string wetName = !description.materialWetNames.empty()
+            ? description.materialWetNames
+            : (description.hasMaterialDetail
+                ? description.materialDetailName
+                : "asphalt,asphalt_bare,road_new,road_generic,road_worned,road_weartransparent");
+        renderer.SetWetness(description.materialWetness, wetName);
         std::fprintf(stderr, "nawah: wetness %.2f on '%s'\n",
-                     static_cast<double>(description.materialWetness), description.materialDetailName.c_str());
+                     static_cast<double>(description.materialWetness), wetName.c_str());
     }
 
     if (description.hasWater) {

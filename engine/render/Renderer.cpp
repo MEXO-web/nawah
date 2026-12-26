@@ -3,6 +3,7 @@
 #include <chrono>
 #include "Quality.h"
 #include <cmath>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 
@@ -756,6 +757,29 @@ void main() {
 
 } // namespace
 
+// A material matches a comma-separated list of names, case-insensitively. A
+// single name would have to guess which word a model author used, and the
+// user's own road model says ROAD_NEW where ours says asphalt.
+static bool MatchesAnyName(const std::string& name, const std::string& list) {
+    std::string lowered;
+    lowered.reserve(name.size());
+    for (char c : name) lowered.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+    size_t start = 0;
+    while (start <= list.size()) {
+        size_t comma = list.find(',', start);
+        if (comma == std::string::npos) comma = list.size();
+        std::string token;
+        for (size_t i = start; i < comma; ++i) {
+            char c = list[i];
+            if (c == ' ') continue;
+            token.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        }
+        if (!token.empty() && lowered.find(token) != std::string::npos) return true;
+        start = comma + 1;
+    }
+    return false;
+}
+
 Renderer::~Renderer() { Shutdown(); }
 
 bool Renderer::Init() {
@@ -1500,8 +1524,11 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         // given the detail texture, and the two are separate decisions.
         int wetKind = 0;
         if (wetness_ > 0.0f && material != nullptr) {
-            if (material->name.find(wetnessName_) != std::string::npos) wetKind = 1;
-            else if (material->name.find(wetnessPaintName_) != std::string::npos) wetKind = 2;
+            if (MatchesAnyName(material->name, wetnessName_)) wetKind = 1;
+            else if (MatchesAnyName(material->name, wetnessPaintName_)) wetKind = 2;
+            if (std::getenv("NAWAH_WET_DEBUG") != nullptr) {
+                std::fprintf(stderr, "nawah: wet debug material '%s' -> kind %d\n", material->name.c_str(), wetKind);
+            }
         }
         meshShader_.SetFloat("uWetness", wetness_);
         meshShader_.SetInt("uWetKind", wetKind);

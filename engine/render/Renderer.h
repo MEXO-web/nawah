@@ -233,8 +233,11 @@ private:
     WaterSurface water_;
     MaterialDetail materialDetail_;
     float wetness_ = 0.0f;
-    std::string wetnessName_ = "asphalt";
-    std::string wetnessPaintName_ = "marking";
+    // A comma-separated list, matched case-insensitively. The default covers the
+    // engine's own pieces and the user's road model, whose materials are named
+    // ROAD_NEW, ROAD_GENERIC, ROAD_WORNED, ASPHALT_BARE and ROAD_WEAR_TRANSPARENT.
+    std::string wetnessName_ = "asphalt,asphalt_bare,road_new,road_generic,road_worned,road_weartransparent";
+    std::string wetnessPaintName_ = "marking,crossing";
     int frameWidth_ = 0;
     int frameHeight_ = 0;
     Environment environment_;

@@ -1,0 +1,78 @@
+{
+ "scene": "street-avenue.nawah",
+ "note": "Roles are decided from geometry and surface, not from the name; the name is a tie-breaker and the reason is recorded for every row.",
+ "roles": [
+  "asphalt",
+  "ground",
+  "marking",
+  "pavement"
+ ],
+ "materials": [
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ROAD_MARKINGS",
+   "role": "marking",
+   "reason": "100% of the area faces up in small triangles (median 0.338 m2), so paint on a surface"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "OLD_SIDEWALK_TRIMSHEET",
+   "role": "pavement",
+   "reason": "material named sidewalk"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "GRASS",
+   "role": "ground",
+   "reason": "the name says GRASS"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ROAD_WEAR_TRANSPARENT",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 1.96 m2)"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "GENERIC_SIDEWALKS",
+   "role": "pavement",
+   "reason": "94% of the area faces up and the name says a footway or a lane"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ROAD_WORNED",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 4.63 m2)"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "BIKE_LANES",
+   "role": "pavement",
+   "reason": "100% of the area faces up and the name says a footway or a lane"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ROAD_NEW",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 8.60 m2)"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ROAD_GENERIC",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 8.82 m2)"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "CROSSINGS",
+   "role": "marking",
+   "reason": "100% of the area faces up in small triangles (median 4.431 m2), so paint on a surface"
+  },
+  {
+   "model": "scenes/city/city-road.glb",
+   "material": "ASPHALT_BARE",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 4.74 m2)"
+  }
+ ]
+}
