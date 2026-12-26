@@ -399,6 +399,12 @@ void main() {
         vec3 bent = T * sampled.x + B * sampled.y + N * sampled.z;
         if (length(bent) > 1e-4) N = normalize(bent);
     }
+    // Standing water has no bumps. Inside a puddle the asphalt's normal map
+    // stops bending the surface, so the sun's reflection stays one sharp shape
+    // instead of scattering into the cracks' noise - which is the difference
+    // between a puddle and a wet-looking patch.
+    if (wet > 0.0) N = normalize(mix(N, normalize(vNormal), wet));
+
     vec3 V = normalize(uCameraPos - vWorldPos);
     vec3 L = normalize(uLightDirection);
     vec3 H = normalize(V + L);
