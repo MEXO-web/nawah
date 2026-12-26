@@ -232,6 +232,30 @@ void PageExportOpens() {
     }
 }
 
+// The writer had one 640 byte line buffer for a whole piece. A path long enough
+// to fill it was cut mid-string, and the file it wrote could not be read back:
+// measured at a 615 character path, refused at byte 706.
+void LongPathSurvivesTheWriter() {
+    std::printf("a piece whose path is longer than one line still opens\n");
+    nawah::Street street;
+    street.name = "long";
+    nawah::StreetPiece piece;
+    std::string deep = "scenes/";
+    while (deep.size() < 600) deep += "a-very-long-folder-name/";
+    piece.path = deep + "road.glb";
+    Check(piece.path.size() >= 600, "the path really is 600 characters or more");
+    street.pieces.push_back(piece);
+
+    const std::string json = nawah::WriteStreetJson(street);
+    nawah::Street back;
+    std::string error;
+    const bool ok = nawah::ParseStreetJson(json, &back, &error);
+    Check(ok, "the file the engine wrote reads back");
+    if (!ok) std::printf("        reason: %s\n", error.c_str());
+    Check(ok && back.pieces.size() == 1 && back.pieces[0].path == piece.path,
+          "with the path whole, not truncated");
+}
+
 void BadFiles() {
     std::printf("a file that is not a street is refused, not half-read\n");
     nawah::Street street;
@@ -249,6 +273,7 @@ int main() {
     Catalogue();
     StreetRoundTrip();
     PageExportOpens();
+    LongPathSurvivesTheWriter();
     BadFiles();
     if (g_failures == 0) {
         std::printf("\nall editor tests passed\n");

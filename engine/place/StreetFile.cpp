@@ -9,6 +9,15 @@ namespace {
 
 // A street name is whatever the person typed, in whatever language: quotes and
 // backslashes have to survive the trip or the file will not parse back.
+// A number, formatted on its own. Small buffers are fine when the value is all
+// that goes in them; the size that matters is the size of the piece, and that is
+// now built up rather than formatted into one line.
+std::string Number(double value, const char* format) {
+    char text[32];
+    std::snprintf(text, sizeof(text), format, value);
+    return std::string(text);
+}
+
 std::string Escape(const std::string& text) {
     std::string out;
     out.reserve(text.size() + 8);
@@ -39,17 +48,24 @@ std::string WriteStreetJson(const Street& street) {
     out += " \"name\": \"" + Escape(street.name) + "\",\n \"pieces\": [";
     for (size_t i = 0; i < street.pieces.size(); ++i) {
         const StreetPiece& piece = street.pieces[i];
-        char numbers[640];
-        std::snprintf(numbers, sizeof(numbers),
-                      "\n  {\"p\": \"%s\", \"x\": %.3f, \"y\": %.3f, \"z\": %.3f, \"r\": %.3f, "
-                      "\"s\": %.4f, \"m\": \"%s\", \"on\": %d, \"vis\": %d, \"c\": \"%s\", \"l\": %d}",
-                      Escape(piece.path).c_str(), static_cast<double>(piece.x),
-                      static_cast<double>(piece.y), static_cast<double>(piece.z),
-                      static_cast<double>(piece.turn), static_cast<double>(piece.scale),
-                      Escape(piece.mode).c_str(), piece.active ? 1 : 0,
-                      piece.visible ? 1 : 0, Escape(piece.colour).c_str(), piece.layer);
+        // One fixed line buffer, 640 bytes, held a whole piece: a path long
+        // enough to fill it was cut mid-string, and a cut line is not a shorter
+        // line - it is a file that will not open again. Measured: a 615 character
+        // path produced a 710 byte file that failed to read back at byte 706.
+        // The text is built in pieces now, so the size of the file follows the
+        // size of the data.
         if (i != 0) out += ",";
-        out += numbers;
+        out += "\n  {\"p\": \"" + Escape(piece.path) + "\"";
+        out += ", \"x\": " + Number(piece.x, "%.3f");
+        out += ", \"y\": " + Number(piece.y, "%.3f");
+        out += ", \"z\": " + Number(piece.z, "%.3f");
+        out += ", \"r\": " + Number(piece.turn, "%.3f");
+        out += ", \"s\": " + Number(piece.scale, "%.4f");
+        out += ", \"m\": \"" + Escape(piece.mode) + "\"";
+        out += ", \"on\": " + std::to_string(piece.active ? 1 : 0);
+        out += ", \"vis\": " + std::to_string(piece.visible ? 1 : 0);
+        out += ", \"c\": \"" + Escape(piece.colour) + "\"";
+        out += ", \"l\": " + std::to_string(piece.layer) + "}";
     }
     if (!street.pieces.empty()) out += "\n ";
     out += "]\n}\n";
