@@ -22,8 +22,8 @@ sys.argv = ['x']
 spec.loader.exec_module(side)
 sys.argv = sys.argv_saved
 
-X0, X1 = -70.0, 70.0
-Z0, Z1 = 45.0, 165.0
+X0, X1 = -110.0, 110.0
+Z0, Z1 = 35.0, 235.0
 STEP = 2.0
 TILE = side.GRASS_TILE
 

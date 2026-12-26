@@ -23,7 +23,7 @@ sys.argv_saved = list(sys.argv)
 spec.loader.exec_module(ground)
 
 DIRT_TILE = 3.2   # metres across one repeat of the dirt
-GRASS_TILE = 9.0   # metres across one repeat: fewer repeats, so distance keeps texels
+GRASS_TILE = 15.0   # metres across one repeat: fewer repeats, so distance keeps texels
 
 
 def hash2(x, z):
