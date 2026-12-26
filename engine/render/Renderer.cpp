@@ -249,7 +249,7 @@ float ShadowFactor(vec3 worldPos, vec3 N) {
     // Move the lookup off the surface along the normal by a texel and a half:
     // that removes acne without a depth bias large enough to detach the shadow
     // from the wall that casts it.
-    vec3 offsetPos = worldPos + N * uShadowTexelWorld * 1.5;
+    vec3 offsetPos = worldPos + N * uShadowTexelWorld * 3.0;
     vec4 lightSpace = uLightViewProjection * vec4(offsetPos, 1.0);
     vec3 proj = lightSpace.xyz / lightSpace.w;
     proj = proj * 0.5 + 0.5;
@@ -263,7 +263,7 @@ float ShadowFactor(vec3 worldPos, vec3 N) {
     // hair of bias and only spends depth where the shadow map is ambiguous.
     float nDotL = max(dot(N, uLightDirection), 0.0);
     float slope = sqrt(max(1.0 - nDotL * nDotL, 0.0)) / max(nDotL, 0.15);
-    float bias = 0.0004 + 0.0022 * slope;
+    float bias = 0.0025 + 0.0060 * slope;
     // A rotated Poisson disk instead of a three by three box. The box gives a
     // penumbra the width of one texel, which at a 45 m radius and a 1024 map is
     // about four centimetres of soft edge and then a stair-step: that hard,

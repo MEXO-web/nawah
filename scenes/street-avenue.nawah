@@ -18,27 +18,6 @@ model scenes/player/F150Raptor-lite.glb at -6.5 0.856 122 rot 180
 
 # Grass between the pavement and the houses: the Poly Haven grass_ground
 # material (CC0) on a 90 m strip each side, repeating at its own 2.51 m tile.
-model scenes/shop/shop-a.glb at -24.91 1.49 56.00 rot 90 scale 0.96
-model scenes/shop/shop-b.glb at -23.42 1.49 63.07 rot 90 scale 0.93
-model scenes/shop/shop-c.glb at -20.66 1.49 76.79 rot 90 scale 0.86
-model scenes/shop/shop-d.glb at 0.42 1.49 76.79 rot -90 scale 0.94
-model scenes/shop/shop-a.glb at -16.89 1.49 83.58 rot 90 scale 1.01
-model scenes/shop/shop-b.glb at -2.51 1.49 83.58 rot -90 scale 0.83
-model scenes/shop/shop-c.glb at -23.96 1.46 90.20 rot 90 scale 0.95
-model scenes/shop/shop-d.glb at -5.76 1.46 90.20 rot -90 scale 0.94
-model scenes/shop/shop-a.glb at -0.12 1.40 96.32 rot -90 scale 0.91
-model scenes/shop/shop-b.glb at -21.00 1.27 102.95 rot 90 scale 0.87
-model scenes/shop/shop-c.glb at 0.19 1.27 102.95 rot -90 scale 0.86
-model scenes/shop/shop-d.glb at -23.11 1.27 110.10 rot 90 scale 0.98
-model scenes/shop/shop-a.glb at 1.59 1.27 110.10 rot -90 scale 0.83
-model scenes/shop/shop-b.glb at -19.50 1.27 116.94 rot 90 scale 0.92
-model scenes/shop/shop-c.glb at -21.60 1.27 124.27 rot 90 scale 1.02
-model scenes/shop/shop-d.glb at 0.17 1.27 124.27 rot -90 scale 0.95
-model scenes/shop/shop-a.glb at -22.94 1.27 131.43 rot 90 scale 1.04
-model scenes/shop/shop-b.glb at 0.01 1.27 131.43 rot -90 scale 0.82
-model scenes/shop/shop-c.glb at -23.70 1.27 138.84 rot 90 scale 1.01
-model scenes/shop/shop-d.glb at -1.38 1.27 138.84 rot -90 scale 0.97
-model scenes/shop/shop-a.glb at -19.58 1.27 144.88 rot 90 scale 0.83
 model scenes/materials/ground-base.glb at 0 0.70 0
 model scenes/materials/grass-left.glb at 0 1.695 0
 model scenes/materials/grass-right.glb at 0 1.695 0
@@ -48,6 +27,13 @@ model scenes/materials/ground-left.glb at 0 1.69 0
 model scenes/materials/ground-right.glb at 0 1.69 0
 
 model scenes/player/real/man.glb at -11.5 1.45 69.5 scale 0.36 name player-body mode ghost
+model scenes/street/junction-4way.glb at -11.00 1.29 110 rot 0
+model scenes/street/contact-shadow.glb at -16.5 1.52 84
+model scenes/street/contact-shadow.glb at -6.5 1.50 90
+model scenes/street/contact-shadow.glb at -16.5 1.44 98
+model scenes/street/contact-shadow.glb at -6.5 1.12 106
+model scenes/street/contact-shadow.glb at -16.5 1.12 114
+model scenes/street/contact-shadow.glb at -6.5 0.88 122
 
 script scenes/street-life.lua
 
@@ -66,3 +52,21 @@ sky.fog 0.0022
 material.wet asphalt_bare,road_generic,road_new,road_wear_transparent,road_worned
 material.coat body_2black,body_black,body_metal,car_paint,fairheaven_lt80_bodymat,license,numberplates_misk_u,paint,plate,vehicle_generic_smallspecmap__paint_1_.005
 material.wetness 0.85
+
+# shops: walk the road edge to its measured end
+
+# shops: walk the road edge to where the carriageway actually ends (z 102)
+model scenes/shop/shop-a.glb at -24.91 1.49 56.00 rot 90 scale 0.98
+model scenes/shop/shop-b.glb at -5.75 1.49 56.00 rot -90 scale 0.92
+model scenes/shop/shop-c.glb at -23.32 1.49 62.12 rot 90 scale 0.94
+model scenes/shop/shop-d.glb at -10.34 1.49 62.12 rot -90 scale 0.93
+model scenes/shop/shop-a.glb at -28.65 1.49 69.77 rot 90 scale 0.98
+model scenes/shop/shop-b.glb at -9.22 1.49 69.77 rot -90 scale 0.93
+model scenes/shop/shop-c.glb at -24.33 1.49 77.72 rot 90 scale 0.91
+model scenes/shop/shop-d.glb at -3.73 1.49 77.72 rot -90 scale 0.91
+model scenes/shop/shop-a.glb at -27.29 1.49 85.35 rot 90 scale 0.98
+model scenes/shop/shop-b.glb at -6.22 1.49 85.35 rot -90 scale 0.86
+model scenes/shop/shop-c.glb at -26.46 1.46 91.47 rot 90 scale 0.94
+model scenes/shop/shop-d.glb at -4.70 1.46 91.47 rot -90 scale 0.94
+model scenes/shop/shop-a.glb at -19.32 1.40 98.07 rot 90 scale 0.90
+model scenes/shop/shop-b.glb at -0.90 1.40 98.07 rot -90 scale 1.03

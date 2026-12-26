@@ -24,8 +24,8 @@ ASPHALT = {'ROAD_NEW', 'ROAD_WORNED', 'ASPHALT_BARE'}
 MODELS = ['shop-a', 'shop-b', 'shop-c', 'shop-d']
 MODEL_DIR = 'scenes/shop'
 STEP = (6.0, 8.0)
-SKIP = 0.10
-Z_START, Z_END = 56.0, 150.0
+SKIP = 0.0
+Z_START, Z_END = 56.0, 104.0
 SETBACK = (5.0, 10.0)
 # Two rows: shops at the kerb line and a second, smaller row behind them.
 
@@ -103,9 +103,17 @@ def main():
     rows = road_edges()
     known = sorted(z for z in rows if Z_START - 4 <= z <= Z_END + 4 and rows[z]['x1'] > rows[z]['x0'])
 
+    # The carriageway bends east as it goes north, so a fixed x band cuts it off.
+    # Walk the run of asphalt that contains the centre we are already following.
+    centre = None
     def edge_at(z):
+        nonlocal centre
         nearest = min(known, key=lambda k: abs(k - z))
         e = rows[nearest]
+        if centre is None or not (e['x0'] - 2 <= centre <= e['x1'] + 2):
+            centre = 0.5 * (e['x0'] + e['x1'])
+        else:
+            centre = 0.5 * (max(e['x0'], centre - 6) + min(e['x1'], centre + 6))
         return e['x0'], e['x1'], e['y']
 
     random.seed(7)
@@ -120,7 +128,7 @@ def main():
             model = MODELS[index % len(MODELS)]
             index += 1
             setback = random.uniform(*SETBACK)
-            scale = random.uniform(0.80, 1.05)
+            scale = random.uniform(0.85, 1.05)
             x = edge + side * setback
             # Rotate so the facade faces the road whichever side it is on.
             rot = -90 if side > 0 else 90

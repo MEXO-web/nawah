@@ -62,6 +62,10 @@ cp -r scenes/materials/. "$work/scenes/materials/"
 cp scenes/street-life.lua scenes/street-varied.lua "$work/scenes/"
 cp scenes/probe-car.nawah scenes/probe-person.nawah scenes/probe-facade.nawah scenes/probe-cars.nawah "$work/scenes/"
 cp scenes/street/*.glb "$work/scenes/street/"
+# The shop row names scenes/shop/*.glb; without this the street loads and the
+# row is a set of nodes whose models 404.
+mkdir -p "$work/scenes/shop"
+cp scenes/shop/*.glb "$work/scenes/shop/"
 cp Assets/Library/Textures/Asphalt/Asphalt022/*.png "$work/Assets/Library/Textures/Asphalt/Asphalt022/"
 cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Textures/Concrete/Concrete040/"
 cp scenes/street/tex/pavement.png "$work/scenes/street/tex/"
