@@ -275,6 +275,41 @@ void StreetNumbersAreChecked() {
           "an ordinary piece still reads");
 }
 
+// A street is a tree, and the file says so with `par`. The rules are written
+// down here because the alternative is a file that opens into a tree nobody
+// built: a parent that is not a piece of the file, a parent ahead of its child
+// (which is a loop), or a parent that is not a whole number.
+void Hierarchy() {
+    std::printf("a piece can hang from another, and the file says which\n");
+    nawah::Street street;
+    street.name = "tree";
+    for (int i = 0; i < 64; ++i) {
+        nawah::StreetPiece piece;
+        piece.path = "scenes/city/box.glb";
+        piece.z = static_cast<float>(i);
+        piece.parent = i == 0 ? -1 : i - 1;
+        street.pieces.push_back(piece);
+    }
+    const std::string json = nawah::WriteStreetJson(street);
+    nawah::Street back;
+    std::string error;
+    Check(nawah::ParseStreetJson(json, &back, &error), "a chain of sixty-four pieces reads back");
+    Check(back.pieces.size() == 64, "with all sixty-four pieces");
+    Check(back.pieces.size() == 64 && back.pieces[63].parent == 62, "the deepest hangs from the one above it");
+    Check(back.pieces.empty() || back.pieces[0].parent == -1, "and the root still stands alone");
+
+    Check(!nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\"},{\"p\":\"b.glb\",\"par\":7}]}",
+                                  &street, &error),
+          "a parent that is not a piece of the file is refused");
+    Check(error.find("piece 1") != std::string::npos, "and the piece that asked is named");
+    Check(!nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\"},{\"p\":\"b.glb\",\"par\":1}]}",
+                                  &street, &error),
+          "a piece that hangs from itself is refused");
+    Check(!nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\"},{\"p\":\"b.glb\",\"par\":0.5}]}",
+                                  &street, &error),
+          "a parent that is not a whole number is refused");
+}
+
 void BadFiles() {
     std::printf("a file that is not a street is refused, not half-read\n");
     nawah::Street street;
@@ -294,6 +329,7 @@ int main() {
     PageExportOpens();
     LongPathSurvivesTheWriter();
     StreetNumbersAreChecked();
+    Hierarchy();
     BadFiles();
     if (g_failures == 0) {
         std::printf("\nall editor tests passed\n");

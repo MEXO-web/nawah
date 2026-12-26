@@ -66,7 +66,11 @@ std::string WriteStreetJson(const Street& street) {
         out += ", \"on\": " + std::to_string(piece.active ? 1 : 0);
         out += ", \"vis\": " + std::to_string(piece.visible ? 1 : 0);
         out += ", \"c\": \"" + Escape(piece.colour) + "\"";
-        out += ", \"l\": " + std::to_string(piece.layer) + "}";
+        out += ", \"l\": " + std::to_string(piece.layer);
+        // Only written when it means something: a file of flat pieces stays the
+        // file it was, and an older reader still opens it.
+        if (piece.parent >= 0) out += ", \"par\": " + std::to_string(piece.parent);
+        out += "}";
     }
     if (!street.pieces.empty()) out += "\n ";
     out += "]\n}\n";
@@ -116,6 +120,21 @@ bool ParseStreetJson(const std::string& text, Street* out, std::string* error) {
         piece.z = static_cast<float>(pz);
         piece.turn = static_cast<float>(pr);
         piece.scale = static_cast<float>(ps);
+        // A parent is a piece of this file, already behind this one: the file is
+        // written parent first, so an index at or ahead of this piece is either a
+        // mistake or a loop, and both are refused by name rather than repaired
+        // into a tree the person did not build.
+        const double par = item.MemberNumber("par", -1.0);
+        if (!std::isfinite(par) || par != std::floor(par) || par < -1.0 ||
+            par > static_cast<double>(i) - 1.0) {
+            if (error) {
+                *error = "piece " + std::to_string(i) + " hangs from '" +
+                         std::to_string(static_cast<long long>(par)) +
+                         "', which is not a piece before it in this file";
+            }
+            return false;
+        }
+        piece.parent = static_cast<int>(par);
         piece.mode = item.MemberString("m", "solid");
         piece.active = item.MemberNumber("on", 1.0) != 0.0;
         piece.visible = item.MemberNumber("vis", 1.0) != 0.0;

@@ -36,6 +36,11 @@ struct PlacementRequest {
     // read from a file puts back the pieces that were switched off, hidden,
     // coloured or layered. The node does not exist until the frame applies the
     // request, so the state has to travel with it.
+    // Which piece of a street file this placement came from, or -1 when it came
+    // from a person. A model that will not load moves every index after it, so
+    // the file's own numbering is the only one that survives to the end of a
+    // load, when the parent links are hung on the nodes the pieces landed in.
+    int pieceIndex = -1;
     bool hasState = false;
     bool stateActive = true;
     bool stateVisible = true;

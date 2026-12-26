@@ -1,5 +1,6 @@
 #include "api/NawahCamera.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -141,6 +142,11 @@ struct TransformRequest {
     std::string key;
 };
 std::vector<TransformRequest> g_transformQueue;
+// A street being opened: where each piece of the file landed (by file index, -1
+// when it did not), and the parent links to hang once they all have.
+std::vector<int> g_loadedNodes;
+std::vector<int> g_pendingChild;
+std::vector<int> g_pendingParent;
 std::string g_placeError;
 // The street the person is building: its name, and why a save or an open failed.
 std::string g_streetName = "شارع 1";
@@ -2238,12 +2244,52 @@ int RunEngine(nawah::Platform& platform) {
                             }
                         }
                     }
+                    // Where this piece of the file actually landed. A model that
+                    // will not load moves every index after it, so the file's own
+                    // numbering is what the parent links are hung on.
+                    if (request.pieceIndex >= 0 &&
+                        static_cast<size_t>(request.pieceIndex) < g_loadedNodes.size()) {
+                        g_loadedNodes[static_cast<size_t>(request.pieceIndex)] =
+                            static_cast<int>(g_nodes.size()) - 1;
+                    }
                     g_placeResult = 1;
                     MarkApplied(request.id);
                 } else {
                     g_placeError = placeError;
                     g_placeResult = 0;
                 }
+            } else if (request.action == 11) {
+                // The end of a street being opened: every piece that was going to
+                // land has landed, so the tree the file carried is hung on the
+                // pieces it names. A parent that did not land leaves its child
+                // standing alone rather than hanging from a piece that is not
+                // there - and the open says so instead of failing silently.
+                if (request.gen != g_streetGen) { return false; }
+                int missing = 0;
+                for (size_t i = 0; i < g_pendingChild.size() && i < g_pendingParent.size(); ++i) {
+                    const int child = g_pendingChild[i];
+                    const int parent = g_pendingParent[i];
+                    if (child < 0 || parent < 0 ||
+                        static_cast<size_t>(child) >= g_loadedNodes.size() ||
+                        static_cast<size_t>(parent) >= g_loadedNodes.size()) continue;
+                    const int childNode = g_loadedNodes[static_cast<size_t>(child)];
+                    const int parentNode = g_loadedNodes[static_cast<size_t>(parent)];
+                    if (childNode < 0 || parentNode < 0) { ++missing; continue; }
+                    if (static_cast<size_t>(childNode) >= g_nodes.size() ||
+                        static_cast<size_t>(parentNode) >= g_nodes.size()) { ++missing; continue; }
+                    g_nodes[static_cast<size_t>(childNode)].parent = parentNode;
+                }
+                // Parents before children: a child's matrix is built from its
+                // parent's, so one pass in node order is enough for a chain.
+                for (size_t i = 0; i < g_nodes.size(); ++i) RebuildNodeMatrix(g_nodes[i]);
+                if (missing > 0) {
+                    g_streetError = "the street opened, but " + std::to_string(missing) +
+                                    " piece(s) hang from a piece that is not here and stand alone";
+                }
+                g_loadedNodes.clear();
+                g_pendingChild.clear();
+                g_pendingParent.clear();
+                g_placeResult = 1;
             } else if (request.action == 1) {
                 if (!g_cursorSet) {
                     // Far enough out that the piece is readable whole: at three
@@ -3149,13 +3195,37 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y,
 EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
     if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
-    PlacementRequest request;
-    request.action = 8;
-    request.a = static_cast<double>(g_sceneNodeCount + index);
-    request.gen = g_streetGen;
-    g_placeQueue.Push(request);
-    ++g_requestSerial;
-    return 1;
+    // A piece that something hangs from takes what hangs from it. The other
+    // choices were to leave the children floating where they stood - which
+    // silently changes a building into a pile of pieces - or to refuse the
+    // delete, which is a piece nobody can remove once something is hung on it.
+    // A subtree is what "delete this" means in every editor a person has used,
+    // so it is what it means here, and the count comes back so the bar can say
+    // how many went rather than how many were asked for.
+    const int root = g_sceneNodeCount + index;
+    std::vector<int> doomed;
+    doomed.push_back(root);
+    for (size_t i = 0; i < doomed.size(); ++i) {
+        for (size_t node = 0; node < g_nodes.size(); ++node) {
+            if (g_nodes[node].parent != doomed[i]) continue;
+            if (static_cast<int>(node) < g_sceneNodeCount) continue;
+            bool seen = false;
+            for (int existing : doomed) if (existing == static_cast<int>(node)) { seen = true; break; }
+            if (!seen) doomed.push_back(static_cast<int>(node));
+        }
+    }
+    // Highest index first: the engine removes by index, and removing a low one
+    // shifts every index above it.
+    std::sort(doomed.begin(), doomed.end(), [](int a, int b) { return a > b; });
+    for (int node : doomed) {
+        PlacementRequest request;
+        request.action = 8;
+        request.a = static_cast<double>(node);
+        request.gen = g_streetGen;
+        g_placeQueue.Push(request);
+        ++g_requestSerial;
+    }
+    return static_cast<int>(doomed.size());
 }
 
 // F: frame the selection.
@@ -3650,7 +3720,7 @@ EMSCRIPTEN_KEEPALIVE const char* NawahStreetError() { return g_streetError.c_str
 
 // A saved piece goes back as it was: transform, mode, and the state that says
 // whether it was switched off, hidden, coloured or on a layer.
-static void QueuePlacementWithState(const nawah::StreetPiece& piece) {
+static void QueuePlacementWithState(const nawah::StreetPiece& piece, int pieceIndex = -1) {
     if (piece.path.empty()) return;
     EnsurePhysicsForMode(piece.mode);
     PlacementRequest request;
@@ -3663,6 +3733,7 @@ static void QueuePlacementWithState(const nawah::StreetPiece& piece) {
     request.c = piece.turn;
     request.d = piece.scale;
     request.gen = g_streetGen;
+    request.pieceIndex = pieceIndex;
     request.hasState = true;
     request.stateActive = piece.active;
     request.stateVisible = piece.visible;
@@ -3695,6 +3766,10 @@ EMSCRIPTEN_KEEPALIVE int NawahSaveStreet(const char* path) {
         piece.visible = node->placement.visible;
         piece.colour = node->placement.colour;
         piece.layer = node->placement.layer;
+        // The piece this one hangs from, counted the way the file counts: a
+        // parent that is part of the scene rather than part of the street is not
+        // in the file, so a piece hanging from it is saved as standing alone.
+        piece.parent = (node->parent >= g_sceneNodeCount) ? node->parent - g_sceneNodeCount : -1;
         street.pieces.push_back(piece);
     }
     std::string error;
@@ -3733,10 +3808,28 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     }
     NawahClearPieces();
     g_streetName = street.name;
-    for (const nawah::StreetPiece& piece : street.pieces) {
+    g_loadedNodes.assign(street.pieces.size(), -1);
+    g_pendingChild.clear();
+    g_pendingParent.clear();
+    for (size_t i = 0; i < street.pieces.size(); ++i) {
+        const nawah::StreetPiece& piece = street.pieces[i];
         // The state travels on the request: the node does not exist yet, so a
-        // write here would land on the previous piece.
-        QueuePlacementWithState(piece);
+        // write here would land on the previous piece. The file's own index goes
+        // with it, so the parent links can be hung once the load has landed.
+        QueuePlacementWithState(piece, static_cast<int>(i));
+        if (piece.parent >= 0 && piece.parent != static_cast<int>(i)) {
+            g_pendingChild.push_back(static_cast<int>(i));
+            g_pendingParent.push_back(piece.parent);
+        }
+    }
+    // One request at the end of the queue: by the time it is applied, every piece
+    // that was going to land has landed, and the tree can be hung.
+    {
+        PlacementRequest finish;
+        finish.action = 11;
+        finish.gen = g_streetGen;
+        g_placeQueue.Push(finish);
+        ++g_requestSerial;
     }
     g_streetError.clear();
     return 1;

@@ -30,6 +30,11 @@ struct StreetPiece {
     bool visible = true;
     std::string colour;
     int layer = 0;
+    // The piece this one hangs from, numbered the way the file numbers its own
+    // pieces, or -1 for a piece that stands on its own. A street is a tree:
+    // moving a parent moves everything under it. An older file has no parent and
+    // reads as standing alone, which is where every piece was before.
+    int parent = -1;
 };
 
 struct Street {
