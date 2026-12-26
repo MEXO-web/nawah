@@ -2084,13 +2084,21 @@ int RunEngine(nawah::Platform& platform) {
             const int bodyIndex = FindNode("player-body");
             if (bodyIndex >= 0) {
                 SceneNode& body = g_nodes[static_cast<size_t>(bodyIndex)];
-                body.matrix = nawah::Mat4::Translation(g_walker.feet);
+                // The placement carries the node's own scale and turn: a rig
+                // authored at 4.84 units is a 4.84 m body without them, and a
+                // translation alone threw them away every frame.
+                const float bodyScale = body.placement.scale > 0.0f ? body.placement.scale : 1.0f;
+                body.matrix = nawah::Mat4::Translation(g_walker.feet) *
+                              nawah::Mat4::RotationY(body.placement.rotationYDegrees *
+                                                     3.14159265358979323846f / 180.0f) *
+                              nawah::Mat4::Scale(nawah::Vec3(bodyScale, bodyScale, bodyScale));
                 if (body.model != nullptr) {
                     body.model->SetPlacement(body.matrix);
-                    // Opaque amber when he is walking, nothing at all when he is
-                    // not. Its scene mode stays ghost so the walker never
-                    // collides with the body it is standing in.
-                    body.model->SetLook(BodyTint(), g_bodyVisible ? 1.0f : 0.0f);
+                    // The body is the person, not a silhouette: its own maps and
+                    // its own colours. Visibility is the only thing the walker
+                    // state changes here. Its scene mode stays ghost so the
+                    // walker never collides with the body it is standing in.
+                    body.model->SetLook(nawah::Vec3(1.0f, 1.0f, 1.0f), g_bodyVisible ? 1.0f : 0.0f);
                 }
             }
         }
