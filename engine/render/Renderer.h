@@ -126,6 +126,9 @@ public:
 
     void SetMaterialDetail(const MaterialDetail& detail) { materialDetail_ = detail; }
     // Standing water on the surfaces whose material name contains `nameMatch`.
+    // Which materials carry a clear coat, as the same comma list the wetness
+    // match uses. The list comes from the material registry's roles.
+    void SetCoatNames(const std::string& names) { coatNames_ = names; }
     void SetWetness(float amount, const std::string& nameMatch, const std::string& paintMatch = "marking") {
         wetness_ = amount;
         wetnessName_ = nameMatch;
@@ -236,6 +239,7 @@ private:
     // A comma-separated list, matched case-insensitively. The default covers the
     // engine's own pieces and the user's road model, whose materials are named
     // ROAD_NEW, ROAD_GENERIC, ROAD_WORNED, ASPHALT_BARE and ROAD_WEAR_TRANSPARENT.
+    std::string coatNames_;
     std::string wetnessName_ = "asphalt,asphalt_bare,road_new,road_generic,road_worned,road_weartransparent";
     std::string wetnessPaintName_ = "marking,crossing";
     int frameWidth_ = 0;

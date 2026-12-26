@@ -142,6 +142,76 @@
    "license": "CC0",
    "source": "Poly Haven \u2014 https://polyhaven.com/a/grass_ground",
    "author": "Charlotte Baglioni"
+  },
+  {
+   "path": "scenes/materials/grass_ground/grass_ground_diff_2x2.jpg",
+   "bytes": 1005815,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/grass_ground",
+   "author": "Charlotte Baglioni"
+  },
+  {
+   "path": "scenes/materials/brick_4/brick_4_diff_1k.jpg",
+   "bytes": 331598,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brick_4",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/brick_4/brick_4_nor_gl_1k.jpg",
+   "bytes": 328125,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brick_4",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/brick_4/brick_4_rough_1k.jpg",
+   "bytes": 342151,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brick_4",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/grey_plaster/grey_plaster_diff_1k.jpg",
+   "bytes": 704079,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/grey_plaster",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/grey_plaster/grey_plaster_nor_gl_1k.jpg",
+   "bytes": 355288,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/grey_plaster",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/grey_plaster/grey_plaster_rough_1k.jpg",
+   "bytes": 635335,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/grey_plaster",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/brushed_concrete/brushed_concrete_diff_1k.jpg",
+   "bytes": 847278,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brushed_concrete",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/brushed_concrete/brushed_concrete_nor_gl_1k.jpg",
+   "bytes": 849228,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brushed_concrete",
+   "author": "Poly Haven"
+  },
+  {
+   "path": "scenes/materials/brushed_concrete/brushed_concrete_rough_1k.jpg",
+   "bytes": 701983,
+   "license": "CC0",
+   "source": "https://polyhaven.com/a/brushed_concrete",
+   "author": "Poly Haven"
   }
  ]
 }

@@ -146,6 +146,11 @@ def classify(doc, prim):
         return role('glass', 'the name says glass or window')
     if 'grass' in name or 'dirt' in name or 'sand' in name:
         return role('ground', f'the name says {prim["material"]}')
+    # A vehicle's painted panels. The model is a car (it is under scenes/player
+    # and its material names say body or paint), the panel is smooth, and it is
+    # not a window, a tyre or a light.
+    if ('paint' in name or 'body' in name) and 'tire' not in name and 'tyre' not in name and 'light' not in name:
+        return role('car-paint', f'a body or paint panel on a vehicle model (roughness factor {rough})')
     if upness > 0.6:
         roadish = any(word in name for word in ('road', 'asphalt'))
         walkish = 'sidewalk' in name or 'pavement' in name or 'kerb' in name

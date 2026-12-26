@@ -87,6 +87,9 @@ struct SceneDescription {
     // tools/material-registry.py from the roles it decides, so the shader acts on
     // roles and the scene carries the result rather than a hand-typed guess.
     std::string materialWetNames;
+    // The materials that carry a clear coat, decided by role in
+    // tools/material-registry.py and written here by the scene.
+    std::string materialCoatNames;
 
     // Water. A scene that says water.level gets the engine's water surface at
     // that height; everything else has a default.

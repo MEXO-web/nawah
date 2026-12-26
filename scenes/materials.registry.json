@@ -3,9 +3,17 @@
  "note": "Roles are decided from geometry and surface, not from the name; the name is a tie-breaker and the reason is recorded for every row.",
  "roles": [
   "asphalt",
+  "brick",
+  "car-paint",
+  "glass",
   "ground",
   "marking",
-  "pavement"
+  "metal",
+  "mixed",
+  "pavement",
+  "plaster",
+  "unknown",
+  "wall"
  ],
  "materials": [
   {
@@ -73,6 +81,2508 @@
    "material": "ASPHALT_BARE",
    "role": "asphalt",
    "reason": "100% of the area faces up in large triangles (median 4.74 m2)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "light_int_chrome",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_light_int",
+   "role": "mixed",
+   "reason": "vertical face 3.1 m tall; also unknown: no rule matched; also wall: vertical face 3.1 m tall; also wall: vertical face 3.1 m tall; also wall: vertical face 12.3 m tall; also wall: vertical face 3.1 m tall; also wall: vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_black",
+   "role": "mixed",
+   "reason": "vertical face 3.1 m tall; also unknown: no rule matched; also wall: vertical face 3.2 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "gird_2",
+   "role": "wall",
+   "reason": "vertical face 9.8 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "GRID",
+   "role": "wall",
+   "reason": "vertical face 16.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_light_fog",
+   "role": "wall",
+   "reason": "vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "light_glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_light",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "mark",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "car_paint",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.44999998807907104)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "shikuodeng",
+   "role": "wall",
+   "reason": "vertical face 54.7 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "zhegai",
+   "role": "mixed",
+   "reason": "vertical face 4.4 m tall; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "logo_metal",
+   "role": "wall",
+   "reason": "vertical face 3.2 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "body_black",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.44999998807907104)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_turn_light",
+   "role": "wall",
+   "reason": "vertical face 8.9 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_light_int",
+   "role": "wall",
+   "reason": "vertical face 26.8 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_turn_int",
+   "role": "wall",
+   "reason": "vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_turn_light",
+   "role": "mixed",
+   "reason": "vertical face 43.2 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "sanre",
+   "role": "wall",
+   "reason": "vertical face 23.9 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_light_out",
+   "role": "wall",
+   "reason": "vertical face 20.4 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "lp_7004",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "gird_engine",
+   "role": "wall",
+   "reason": "vertical face 34.5 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_bianzhi",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_mark2",
+   "role": "asphalt",
+   "reason": "60% of the area faces up in large triangles (median 0.68 m2)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_guanzi",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_zhezhou",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_mark1",
+   "role": "asphalt",
+   "reason": "61% of the area faces up in large triangles (median 1.54 m2)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wing_black",
+   "role": "mixed",
+   "reason": "no rule matched; also wall: vertical face 3.1 m tall; also unknown: no rule matched; also wall: vertical face 3.0 m tall; also unknown: no rule matched; also wall: vertical face 3.1 m tall; also wall: vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_color",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_metal",
+   "role": "mixed",
+   "reason": "metallic factor 0; also wall: vertical face 3.1 m tall; also wall: vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_carbon",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "engine_mosha",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "lambo",
+   "role": "mixed",
+   "reason": "vertical face 3.4 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_light_fanguang",
+   "role": "wall",
+   "reason": "vertical face 22.9 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "paiqi_hole",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "body_metal",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.44999998807907104)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "plate_metal",
+   "role": "wall",
+   "reason": "vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_light_hole",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_bulb",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_red_glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "plate_light",
+   "role": "wall",
+   "reason": "vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "plate",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "chuangdian",
+   "role": "wall",
+   "reason": "vertical face 1632.4 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wind_int",
+   "role": "mixed",
+   "reason": "no rule matched; also pavement: 88% of the area faces up, small triangles (median 0.15 m2)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "body_2black",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.44999998807907104)"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_plastic1",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_alcantara",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_leather",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_leather_color",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_metal2",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_plastic2",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "dash",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "stereo",
+   "role": "wall",
+   "reason": "vertical face 16.7 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "screen",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "xuanniu",
+   "role": "wall",
+   "reason": "vertical face 62.2 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_b_black",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "airbag",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "key_hole",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "fengxian1",
+   "role": "mixed",
+   "reason": "vertical face 142.5 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_red",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_red_gloss",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_metal",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "anquandai",
+   "role": "wall",
+   "reason": "vertical face 3.0 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "dash_2",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_1leather",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "seat_logo_leather",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "hard_leather",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "airbag2",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "steer_fengxian",
+   "role": "mixed",
+   "reason": "vertical face 3.2 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "steer_circle_leather",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "fengxian_black",
+   "role": "wall",
+   "reason": "vertical face 72.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "light_black",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_turn_bulb",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "glass_engine",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "M_Interior_SetSVJ_Max",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "intake",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "int_plastic3",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "mirror",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "r_light_reverse",
+   "role": "wall",
+   "reason": "vertical face 3.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "f_turn_glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "somerubber",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "roof",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "caliper_color",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "caliper",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "caliper_black",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "caliper_metala",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wheel_black",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "disc_black",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "disc_f",
+   "role": "wall",
+   "reason": "vertical face 5.9 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "disc_logo",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "disc_metal",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "rim",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "tyre_main",
+   "role": "wall",
+   "reason": "vertical face 32.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "tyre_side",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "logo",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "disc_r",
+   "role": "wall",
+   "reason": "vertical face 7.1 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wing_glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wing_metal",
+   "role": "wall",
+   "reason": "vertical face 3.2 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "wing_bulb",
+   "role": "wall",
+   "reason": "vertical face 3.2 m tall"
+  },
+  {
+   "model": "scenes/player/Aventador-lite.glb",
+   "material": "light_metal",
+   "role": "metal",
+   "reason": "metallic factor 0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_plastics",
+   "role": "mixed",
+   "reason": "no rule matched; also marking: 99% of the area faces up in small triangles (median 0.000 m2), so paint on a surface; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched; also wall: vertical face 3.3 m tall"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_stickers",
+   "role": "metal",
+   "reason": "metallic factor 0.8225334257519654"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "plate",
+   "role": "car-paint",
+   "reason": "roughness 0.1419588415, so a painted panel"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_rim",
+   "role": "metal",
+   "reason": "metallic factor 0.9410128380282284"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_tire",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_lights",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_chromes",
+   "role": "mixed",
+   "reason": "metallic factor 1.0; also wall: vertical face 7.3 m tall; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "paint",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.42480701158270034)"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "coat",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "black",
+   "role": "mixed",
+   "reason": "vertical face 3.0 m tall; also metal: metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_lights_refraction",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "930_wunderbaum",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/PorscheTurbo-lite.glb",
+   "material": "material_0",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 2.30 m2)"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "window",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "plastic",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "paint",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 1.0)"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "full_black",
+   "role": "mixed",
+   "reason": "metallic factor 1.0; also marking: 81% of the area faces up in small triangles (median 0.013 m2), so paint on a surface; also metal: metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "silver",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "rubber",
+   "role": "wall",
+   "reason": "vertical face 6.2 m tall"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "Material.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "Material",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 3.42 m2)"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "lights",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "tex_shiny",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "logo",
+   "role": "metal",
+   "reason": "metallic factor 0.8894153305486141"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "license",
+   "role": "car-paint",
+   "reason": "roughness 0.14098553526804436, so a painted panel"
+  },
+  {
+   "model": "scenes/player/PorscheCarrera-lite.glb",
+   "material": "coat",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.002",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.009",
+   "role": "wall",
+   "reason": "vertical face 5.7 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.012",
+   "role": "wall",
+   "reason": "vertical face 5.7 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.017",
+   "role": "wall",
+   "reason": "vertical face 3.5 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.019",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.013",
+   "role": "wall",
+   "reason": "vertical face 4.3 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.034",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.030",
+   "role": "wall",
+   "reason": "vertical face 5.6 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.026",
+   "role": "wall",
+   "reason": "vertical face 3.7 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.028",
+   "role": "wall",
+   "reason": "vertical face 3.9 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.039",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.046",
+   "role": "wall",
+   "reason": "vertical face 3.8 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.048",
+   "role": "wall",
+   "reason": "vertical face 3.7 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "plate_d-dds",
+   "role": "metal",
+   "reason": "metallic factor 0.7177164730406796"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.001",
+   "role": "wall",
+   "reason": "vertical face 6.0 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.003",
+   "role": "wall",
+   "reason": "vertical face 6.9 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.006",
+   "role": "wall",
+   "reason": "vertical face 6.0 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.007",
+   "role": "wall",
+   "reason": "vertical face 4.3 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.005",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.011",
+   "role": "wall",
+   "reason": "vertical face 4.5 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.016",
+   "role": "wall",
+   "reason": "vertical face 12.5 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.018",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.023",
+   "role": "wall",
+   "reason": "vertical face 4.5 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.021",
+   "role": "wall",
+   "reason": "vertical face 4.4 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.025",
+   "role": "wall",
+   "reason": "vertical face 4.0 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.035",
+   "role": "wall",
+   "reason": "vertical face 4.6 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.029",
+   "role": "wall",
+   "reason": "vertical face 4.2 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.024",
+   "role": "wall",
+   "reason": "vertical face 4.2 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.037",
+   "role": "wall",
+   "reason": "vertical face 3.8 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.043",
+   "role": "wall",
+   "reason": "vertical face 5.3 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.042",
+   "role": "wall",
+   "reason": "vertical face 5.2 m tall"
+  },
+  {
+   "model": "scenes/player/Nissan240Z-lite.glb",
+   "material": "Material.044",
+   "role": "wall",
+   "reason": "vertical face 5.3 m tall"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "UCB_BOTTOM_GT",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "RB1c_Tire_1k",
+   "role": "metal",
+   "reason": "metallic factor 0.9"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "Numberplates_Misk_U",
+   "role": "car-paint",
+   "reason": "roughness 0.10702864035024488, so a painted panel"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "UCB_Lights_and_Glass_Transperent",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "UCB_Lights_and_Glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "Fairheaven_LT80_Bodymat",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.17690762518707168)"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "Carbadges_misc_U",
+   "role": "metal",
+   "reason": "metallic factor 0.7345305074500171"
+  },
+  {
+   "model": "scenes/player/CopCruiser.glb",
+   "material": "UCB_Interior_Trim",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "dinghyblack.012",
+   "role": "mixed",
+   "reason": "no rule matched; also wall: vertical face 18.7 m tall; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched; also wall: vertical face 4.6 m tall; also pavement: 100% of the area faces up, small triangles (median 0.32 m2); also unknown: no rule matched; also wall: vertical face 182.7 m tall; also unknown: no rule matched; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "b55.004",
+   "role": "mixed",
+   "reason": "no rule matched; also wall: vertical face 8.7 m tall; also wall: vertical face 3.7 m tall; also unknown: no rule matched; also wall: vertical face 3.7 m tall; also unknown: no rule matched; also wall: vertical face 22.3 m tall; also unknown: no rule matched; also asphalt: 71% of the area faces up in large triangles (median 6.28 m2); also wall: vertical face 4.7 m tall; also wall: vertical face 5.3 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "glass.006",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "teker.014",
+   "role": "mixed",
+   "reason": "vertical face 29.6 m tall; also unknown: no rule matched; also wall: vertical face 30.5 m tall; also unknown: no rule matched; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "goma.002",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "crome.011",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "carpet.003",
+   "role": "mixed",
+   "reason": "metallic factor 1.0; also wall: vertical face 223.3 m tall; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also metal: metallic factor 1.0; also wall: vertical face 5.4 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "keyhole.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "symbols.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "stitch.001",
+   "role": "mixed",
+   "reason": "no rule matched; also wall: vertical face 116.1 m tall; also unknown: no rule matched; also wall: vertical face 12.0 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "chrome",
+   "role": "metal",
+   "reason": "metallic factor 1.0"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "blackish.003",
+   "role": "mixed",
+   "reason": "metallic factor 0.614097; also wall: vertical face 3.4 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "leathers",
+   "role": "mixed",
+   "reason": "vertical face 8.9 m tall; also unknown: no rule matched; also wall: vertical face 9.2 m tall; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "screw.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "rivet.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_tyrewallblack.001",
+   "role": "mixed",
+   "reason": "metallic factor 0.8; also wall: vertical face 3.3 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_tyrewallblack.002",
+   "role": "metal",
+   "reason": "metallic factor 0.8"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "discbrake.004",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_tyrewallblack__PAINT_2_.001",
+   "role": "mixed",
+   "reason": "no rule matched; also wall: vertical face 3.0 m tall; also wall: vertical face 3.0 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_smallspecmap__PAINT_1_.005",
+   "role": "car-paint",
+   "reason": "a body or paint panel on a vehicle model (roughness factor 0.5)"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "Black",
+   "role": "mixed",
+   "reason": "metallic factor 0.75; also wall: vertical face 3.6 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehiclelights.010",
+   "role": "mixed",
+   "reason": "vertical face 3.4 m tall; also metal: metallic factor 1.0; also wall: vertical face 3.3 m tall; also wall: vertical face 3.3 m tall; also wall: vertical face 3.4 m tall; also wall: vertical face 3.4 m tall; also wall: vertical face 3.8 m tall; also wall: vertical face 3.4 m tall; also wall: vertical face 3.4 m tall; also wall: vertical face 3.3 m tall; also wall: vertical face 3.8 m tall; also wall: vertical face 3.8 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "bw00a.002",
+   "role": "wall",
+   "reason": "vertical face 3.4 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "undercarriage.004",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "leathersw.003",
+   "role": "mixed",
+   "reason": "vertical face 4.7 m tall; also unknown: no rule matched; also wall: vertical face 7.3 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "red.001",
+   "role": "mixed",
+   "reason": "vertical face 29.6 m tall; also unknown: no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_carbon.001",
+   "role": "wall",
+   "reason": "vertical face 3.7 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "grill.001",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 0.62 m2)"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "pedals.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "plastics_topdash.001",
+   "role": "wall",
+   "reason": "vertical face 10.6 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "665.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "blank_normal.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "Matte_Black",
+   "role": "metal",
+   "reason": "metallic factor 0.8"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_detail2.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "MAATE_WhelenDominator.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "11BLACK.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_smallspecmap",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehicle_generic_smallspecmap.001",
+   "role": "wall",
+   "reason": "vertical face 3.9 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "vehiclelights128.001",
+   "role": "wall",
+   "reason": "vertical face 3.9 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "lasluces.001",
+   "role": "wall",
+   "reason": "vertical face 3.9 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "genesis.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "Coban_tex.003",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "console.003",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "magnetic_mic.001",
+   "role": "wall",
+   "reason": "vertical face 3.2 m tall"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "symbol3.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "for_badge.001",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/player/F150Raptor-lite.glb",
+   "material": "deng.001",
+   "role": "wall",
+   "reason": "vertical face 35.3 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "brick",
+   "role": "brick",
+   "reason": "vertical face 14.5 m tall, material named brick"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 14.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 13.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 31.50 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 13.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 2.28 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 7.7 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 4.7 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "sign-06",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b00-brick.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "brick",
+   "role": "brick",
+   "reason": "vertical face 14.5 m tall, material named brick"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 14.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 13.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 21.00 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 13.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 1.48 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "blind",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "room-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "sign-04",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b03-brick.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "brick",
+   "role": "brick",
+   "reason": "vertical face 17.7 m tall, material named brick"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 17.3 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 17.0 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 31.50 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 17.0 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "upper-room",
+   "role": "pavement",
+   "reason": "63% of the area faces up, small triangles (median 0.29 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 2.28 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 13.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 4.6 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "sign-08",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b06-brick.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "plaster",
+   "role": "plaster",
+   "reason": "vertical face 9.9 m tall, material named plaster"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 9.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 9.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 18.90 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 9.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 7.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 5.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "lobby",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b01-plaster.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "plaster",
+   "role": "plaster",
+   "reason": "vertical face 17.1 m tall, material named plaster"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 16.7 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 16.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 18.90 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 16.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "upper-room",
+   "role": "pavement",
+   "reason": "62% of the area faces up, small triangles (median 0.28 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 1.33 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 13.4 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "curtain",
+   "role": "wall",
+   "reason": "vertical face 7.7 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "sign-03",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b10-plaster.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "stone",
+   "role": "brick",
+   "reason": "vertical face 18.5 m tall, material named stone"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 18.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 17.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 34.65 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 17.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "upper-room",
+   "role": "pavement",
+   "reason": "61% of the area faces up, small triangles (median 0.30 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 2.52 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 4.7 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 4.9 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "sign-00",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b02-stone.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "stone",
+   "role": "brick",
+   "reason": "vertical face 14.3 m tall, material named stone"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 13.9 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 13.6 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 23.10 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 13.6 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "blind",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 5.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "lobby",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b05-stone.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "brick",
+   "role": "brick",
+   "reason": "vertical face 13.5 m tall, material named brick"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 13.1 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 12.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 21.00 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 12.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "blind",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 8.8 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "lobby",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b09-brick.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "plaster",
+   "role": "plaster",
+   "reason": "vertical face 11.0 m tall, material named plaster"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 10.6 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 10.3 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 37.80 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 10.3 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 2.76 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 3.5 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "curtain",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "room-lit",
+   "role": "wall",
+   "reason": "vertical face 4.5 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "sign-07-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b04-plaster.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "stone",
+   "role": "brick",
+   "reason": "vertical face 11.7 m tall, material named stone"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "trim",
+   "role": "wall",
+   "reason": "vertical face 11.3 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "glass",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "interior",
+   "role": "wall",
+   "reason": "vertical face 11.0 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "ceiling-lamp",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "shop-floor",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 23.10 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "shop-back",
+   "role": "wall",
+   "reason": "vertical face 11.0 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "upper-room",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "shop-glow",
+   "role": "asphalt",
+   "reason": "100% of the area faces up in large triangles (median 1.64 m2)"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "blind",
+   "role": "wall",
+   "reason": "vertical face 3.9 m tall"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "display-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "display-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "display-lit",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "stock-a",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "stock-b",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "fitting",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "glass-shop",
+   "role": "glass",
+   "reason": "the name says glass or window"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "sign-00",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "plinth",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/packed/models/b11-stone.glb",
+   "material": "grime",
+   "role": "unknown",
+   "reason": "no rule matched"
+  },
+  {
+   "model": "scenes/materials/grass-strip-left.glb",
+   "material": "grass-ground",
+   "role": "ground",
+   "reason": "the name says grass-ground"
+  },
+  {
+   "model": "scenes/materials/grass-strip-right.glb",
+   "material": "grass-ground",
+   "role": "ground",
+   "reason": "the name says grass-ground"
   }
  ]
 }

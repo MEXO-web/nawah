@@ -1780,6 +1780,11 @@ int RunEngine(nawah::Platform& platform) {
                      static_cast<double>(description.materialWetness), wetName.c_str());
     }
 
+    if (!description.materialCoatNames.empty()) {
+        renderer.SetCoatNames(description.materialCoatNames);
+        std::fprintf(stderr, "nawah: clear coat on '%s'\n", description.materialCoatNames.c_str());
+    }
+
     if (description.hasWater) {
         nawah::WaterSettings water;
         water.enabled = true;

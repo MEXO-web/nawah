@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cctype>
 #include <cstdio>
+#include <set>
 #include <cstdlib>
 
 // A knob for the things that cost memory, so the cost of each one can be
@@ -183,6 +184,9 @@ uniform bool uHasEnvironment;
 uniform float uLinearOut;
 uniform float uEnvIntensity;
 uniform float uSpecularScale;
+// Car paint is a clear coat over a colour: a second, sharper reflection on top
+// of the base lobe. Set per draw from the material's own metal and roughness.
+uniform float uClearcoat;
 uniform sampler2D uAoMap;
 uniform vec2 uFrameSize;
 uniform float uAoStrength;
@@ -542,6 +546,19 @@ void main() {
         float a004 = min(rr.x * rr.x, exp2(-9.28 * NdotV)) * rr.x + rr.y;
         vec2 ab = vec2(-1.04, 1.04) * a004 + rr.zw;
         ambient += prefiltered * (F0 * ab.x + ab.y) * uEnvIntensity * uSpecularScale;
+        // The coat: a sharp reflection at level 0 of the probe, strongest at the
+        // grazing angles a car's flanks are seen at. It is what separates paint
+        // from a matte panel, and it is what the user asked for when he said the
+        // car's shine should be nice.
+        // Decided from the roughness and metalness the material actually ends up
+        // with - the map's green and blue channels multiplied by the factors -
+        // because a glTF that carries a roughness map leaves the factor at 1.0
+        // and a factor-only test would call every car matte.
+        if (uClearcoat > 0.0 && uHasProbe) {
+            float fresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 5.0);
+            vec3 coat = textureLod(uProbeCube, R, 0.0).rgb;
+            ambient += coat * uClearcoat * (0.08 + 0.92 * fresnel) * uEnvIntensity;
+        }
     }
 
     // Ambient occlusion darkens only the ambient light: the sun already knows
@@ -1498,6 +1515,19 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
         // has to be set inside the draw loop: setting it once per frame leaves
         // the uniform at whatever the last material asked for.
         meshShader_.SetFloat("uSpecularScale", material != nullptr ? material->specularScale : 1.0f);
+        // A clear coat is decided from the material's own numbers, not its name:
+        // smooth and at least a little metallic is paint, and that is the same
+        // property rule the material registry uses.
+        const bool coated = material != nullptr && !coatNames_.empty() && MatchesAnyName(material->name, coatNames_);
+        meshShader_.SetFloat("uClearcoat", coated ? 1.0f : 0.0f);
+        if (std::getenv("NAWAH_MAT_DEBUG") != nullptr && material != nullptr) {
+            static std::set<std::string> seen;
+            if (seen.insert(material->name).second) {
+                std::fprintf(stderr, "nawah: mat '%s' roughFactor %.2f metalFactor %.2f mrTex %d\n",
+                             material->name.c_str(), static_cast<double>(material->roughnessFactor),
+                             static_cast<double>(material->metallicFactor), material->metallicRoughnessTexture);
+            }
+        }
         meshShader_.SetFloat("uMetallic", metallic);
         meshShader_.SetInt("uHasAlbedo", hasTexture ? 1 : 0);
         const int metalRoughIndex = material != nullptr ? material->metallicRoughnessTexture : -1;

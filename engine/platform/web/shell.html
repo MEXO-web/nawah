@@ -1207,6 +1207,14 @@ Module.onAbort = function(what){
   // stand behind.
   function addFromManifest(entry) {
     if (!entry || !entry.url) { say('تعذّر: مدخل بلا رابط'); return; }
+    // Nothing is downloaded from the internet at run time. A piece has to be a
+    // file that ships inside this build; an entry pointing anywhere else is
+    // refused rather than fetched, which is the door the user asked to close.
+    if (/^[a-z]+:\/\//i.test(entry.url) || entry.url.indexOf('..') !== -1) {
+      say('مرفوض: ' + (entry.label || entry.id) + ' ليس ملفًا داخل المحرك');
+      if (window.console && console.warn) console.warn('nawah: refused an off-build asset: ' + entry.url);
+      return;
+    }
     say('جارٍ التحقق من ' + (entry.label || entry.id) + '…');
     fetch(entry.url, { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
