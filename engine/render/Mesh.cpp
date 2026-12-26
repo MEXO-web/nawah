@@ -41,6 +41,19 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
         hasUv1_ = false;
     }
 
+    // A merged buffer carries a colour per vertex: the material's own colour,
+    // baked in so twenty colour-only materials share one draw. Attribute 8 is
+    // the first one the instancing path leaves free.
+    if (vertices.HasColor() && vertices.ColorBuffer() != 0) {
+        glBindBuffer(GL_ARRAY_BUFFER, vertices.ColorBuffer());
+        glEnableVertexAttribArray(8);
+        glVertexAttribPointer(8, 3, GL_FLOAT, GL_FALSE, sizeof(float) * 3, static_cast<void*>(0));
+        hasColor_ = true;
+    } else {
+        glDisableVertexAttribArray(8);
+        hasColor_ = false;
+    }
+
     if (indices != nullptr && indices->data != nullptr) {
         glGenBuffers(1, &ibo_);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo_);
@@ -64,7 +77,7 @@ bool Mesh::Build(const VertexBuffer& vertices, const IndexSet* indices) {
 
 Mesh::Mesh(Mesh&& other) noexcept
     : vao_(other.vao_), ibo_(other.ibo_), count_(other.count_), indexed_(other.indexed_),
-      indexType_(other.indexType_), hasUv1_(other.hasUv1_) {
+      indexType_(other.indexType_), hasUv1_(other.hasUv1_), hasColor_(other.hasColor_) {
     other.vao_ = 0;
     other.ibo_ = 0;
     other.count_ = 0;
@@ -80,6 +93,7 @@ Mesh& Mesh::operator=(Mesh&& other) noexcept {
     indexed_ = other.indexed_;
     indexType_ = other.indexType_;
     hasUv1_ = other.hasUv1_;
+    hasColor_ = other.hasColor_;
     other.vao_ = 0;
     other.ibo_ = 0;
     other.count_ = 0;

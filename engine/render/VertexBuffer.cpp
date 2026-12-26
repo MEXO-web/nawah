@@ -152,11 +152,13 @@ bool VertexBuffer::Upload(const VertexSet& set, const IndexSet* indicesForNormal
 
 VertexBuffer::VertexBuffer(VertexBuffer&& other) noexcept
     : position_(other.position_), normal_(other.normal_), uv_(other.uv_), uv1_(other.uv1_),
-      count_(other.count_), hasUv_(other.hasUv_), hasUv1_(other.hasUv1_) {
-    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+      color_(other.color_), count_(other.count_), hasUv_(other.hasUv_), hasUv1_(other.hasUv1_),
+      hasColor_(other.hasColor_) {
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = other.color_ = 0;
     other.count_ = 0;
     other.hasUv_ = false;
     other.hasUv1_ = false;
+    other.hasColor_ = false;
 }
 
 VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
@@ -166,14 +168,52 @@ VertexBuffer& VertexBuffer::operator=(VertexBuffer&& other) noexcept {
     normal_ = other.normal_;
     uv_ = other.uv_;
     uv1_ = other.uv1_;
+    color_ = other.color_;
     count_ = other.count_;
     hasUv_ = other.hasUv_;
     hasUv1_ = other.hasUv1_;
-    other.position_ = other.normal_ = other.uv_ = other.uv1_ = 0;
+    hasColor_ = other.hasColor_;
+    other.position_ = other.normal_ = other.uv_ = other.uv1_ = other.color_ = 0;
     other.count_ = 0;
     other.hasUv_ = false;
     other.hasUv1_ = false;
+    other.hasColor_ = false;
     return *this;
+}
+
+bool VertexBuffer::UploadColored(const float* positions, const float* normals, const float* uvs,
+                                 const float* colors, int count, std::string* error) {
+    Destroy();
+    if (positions == nullptr || count <= 0) {
+        if (error) *error = "a merged vertex buffer needs positions";
+        return false;
+    }
+    count_ = count;
+    hasUv_ = uvs != nullptr;
+    hasUv1_ = false;
+    hasColor_ = colors != nullptr;
+
+    glGenBuffers(1, &position_);
+    glBindBuffer(GL_ARRAY_BUFFER, position_);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 3) * count_, positions, GL_STATIC_DRAW);
+
+    glGenBuffers(1, &normal_);
+    glBindBuffer(GL_ARRAY_BUFFER, normal_);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 3) * count_,
+                 normals != nullptr ? normals : positions, GL_STATIC_DRAW);
+
+    if (hasUv_) {
+        glGenBuffers(1, &uv_);
+        glBindBuffer(GL_ARRAY_BUFFER, uv_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 2) * count_, uvs, GL_STATIC_DRAW);
+    }
+    if (hasColor_) {
+        glGenBuffers(1, &color_);
+        glBindBuffer(GL_ARRAY_BUFFER, color_);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * 3) * count_, colors, GL_STATIC_DRAW);
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    return true;
 }
 
 void VertexBuffer::Destroy() {
@@ -181,9 +221,11 @@ void VertexBuffer::Destroy() {
     if (normal_ != 0) { glDeleteBuffers(1, &normal_); normal_ = 0; }
     if (uv_ != 0) { glDeleteBuffers(1, &uv_); uv_ = 0; }
     if (uv1_ != 0) { glDeleteBuffers(1, &uv1_); uv1_ = 0; }
+    if (color_ != 0) { glDeleteBuffers(1, &color_); color_ = 0; }
     count_ = 0;
     hasUv_ = false;
     hasUv1_ = false;
+    hasColor_ = false;
 }
 
 } // namespace nawah
