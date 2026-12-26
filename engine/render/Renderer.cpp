@@ -175,6 +175,11 @@ float WearNoise(vec2 p) {
 
 uniform vec3 uEnvSh[9];
 uniform bool uHasEnvironment;
+// The probe is captured into a floating-point cube and read back as radiance,
+// so it must not be tone mapped or gamma encoded on the way in: doing that put
+// a display-referred picture into the reflection and every puddle came back as
+// flat pale grey.
+uniform float uLinearOut;
 uniform float uEnvIntensity;
 uniform float uSpecularScale;
 uniform sampler2D uAoMap;
@@ -553,7 +558,7 @@ void main() {
     float fog = 1.0 - exp(-distance * uFogDensity);
     color = mix(color, uFogColor, clamp(fog, 0.0, 1.0));
 
-    color = pow(ToneMap(color), vec3(1.0 / 2.2));
+    color = uLinearOut > 0.5 ? color : pow(ToneMap(color), vec3(1.0 / 2.2));
     // The material's alpha has to reach the blend. It did not: this was a
     // hard 1.0, so every BLEND material was drawn fully opaque and a glass pane
     // was a mirror with the room behind it invisible - and changing the alpha in
@@ -590,6 +595,7 @@ uniform vec3 uSunColor;
 uniform samplerCube uSkyEnv;
 uniform bool uHasSkyEnv;
 uniform float uSkyEnvStrength;
+uniform float uLinearOut;
 
 out vec4 fragColor;
 
@@ -639,7 +645,7 @@ void main() {
     float glow = pow(max(dot(direction, uSunDirection), 0.0), 120.0);
     sky += uSunColor * (sun * 8.0 + glow * 0.10);
 
-    fragColor = vec4(pow(ToneMap(sky), vec3(1.0 / 2.2)), 1.0);
+    fragColor = uLinearOut > 0.5 ? vec4(sky, 1.0) : vec4(pow(ToneMap(sky), vec3(1.0 / 2.2)), 1.0);
 }
 )";
 
@@ -1615,6 +1621,14 @@ void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin
     std::vector<float> pixels(static_cast<size_t>(probeSize_) * probeSize_ * 4);
 
     inProbe_ = true;
+    // Linear radiance into the cube, not a tone-mapped picture.
+    // glUniform needs the program current: a SetFloat on a program that is not
+    // bound goes to whatever is, which is how the first attempt at this changed
+    // nothing at all - the probe came back byte-identical.
+    meshShader_.Use();
+    meshShader_.SetFloat("uLinearOut", 1.0f);
+    skyShader_.Use();
+    skyShader_.SetFloat("uLinearOut", 1.0f);
     for (int face = 0; face < 6; ++face) {
         glDepthMask(GL_TRUE);
         glEnable(GL_DEPTH_TEST);
@@ -1655,6 +1669,10 @@ void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin
                      GL_RGBA, GL_FLOAT, pixels.data());
     }
     inProbe_ = false;
+    meshShader_.Use();
+    meshShader_.SetFloat("uLinearOut", 0.0f);
+    skyShader_.Use();
+    skyShader_.SetFloat("uLinearOut", 0.0f);
 
     // The probe pass runs with GL_LESS so each face's own depth test is a plain
     // "nearer wins". The rest of the engine draws with GL_LEQUAL, because the road
