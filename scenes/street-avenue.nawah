@@ -18,17 +18,17 @@ model scenes/player/F150Raptor-lite.glb at -6.5 0.856 122 rot 180
 
 # Grass between the pavement and the houses: the Poly Haven grass_ground
 # material (CC0) on a 90 m strip each side, repeating at its own 2.51 m tile.
-model scenes/packed/models/b00-brick.glb at -24.91 1.49 56.00 rot 90 scale 1.01
-model scenes/packed/models/b01-plaster.glb at -27.83 1.49 67.68 rot 90 scale 0.95
-model scenes/packed/models/b02-stone.glb at -23.67 1.46 89.97 rot 90 scale 0.84
-model scenes/packed/models/b03-brick.glb at -2.89 1.46 89.97 rot -90 scale 0.98
-model scenes/packed/models/b04-plaster.glb at -18.97 1.27 100.95 rot 90 scale 1.09
-model scenes/packed/models/b05-stone.glb at -2.59 1.27 100.95 rot -90 scale 0.80
-model scenes/packed/models/b06-brick.glb at -19.64 1.27 111.50 rot 90 scale 0.98
-model scenes/packed/models/b09-brick.glb at -1.45 1.27 111.50 rot -90 scale 0.97
-model scenes/packed/models/b10-plaster.glb at -20.31 1.27 133.21 rot 90 scale 0.98
-model scenes/packed/models/b11-stone.glb at -1.81 1.27 133.21 rot -90 scale 1.07
-model scenes/packed/models/b00-brick.glb at -0.68 1.27 145.71 rot -90 scale 1.10
+model scenes/packed/models/b00-brick.glb at -24.91 1.49 56.00 rot 90 scale 0.65
+model scenes/packed/models/b01-plaster.glb at -27.83 1.49 67.68 rot 90 scale 0.60
+model scenes/packed/models/b02-stone.glb at -23.67 1.46 89.97 rot 90 scale 0.52
+model scenes/packed/models/b03-brick.glb at -2.89 1.46 89.97 rot -90 scale 0.62
+model scenes/packed/models/b04-plaster.glb at -18.97 1.27 100.95 rot 90 scale 0.71
+model scenes/packed/models/b05-stone.glb at -2.59 1.27 100.95 rot -90 scale 0.49
+model scenes/packed/models/b06-brick.glb at -19.64 1.27 111.50 rot 90 scale 0.62
+model scenes/packed/models/b09-brick.glb at -1.45 1.27 111.50 rot -90 scale 0.61
+model scenes/packed/models/b10-plaster.glb at -20.31 1.27 133.21 rot 90 scale 0.63
+model scenes/packed/models/b11-stone.glb at -1.81 1.27 133.21 rot -90 scale 0.69
+model scenes/packed/models/b00-brick.glb at -0.68 1.27 145.71 rot -90 scale 0.71
 model scenes/materials/ground-base.glb at 0 0.70 0
 model scenes/materials/grass-left.glb at 0 1.695 0
 model scenes/materials/grass-right.glb at 0 1.695 0

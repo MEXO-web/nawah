@@ -23,6 +23,7 @@ MODELS = ['b00-brick', 'b01-plaster', 'b02-stone', 'b03-brick', 'b04-plaster',
           'b05-stone', 'b06-brick', 'b09-brick', 'b10-plaster', 'b11-stone']
 Z_START, Z_END = 56.0, 150.0
 SETBACK = (5.0, 10.0)
+# Two rows: shops at the kerb line and a second, smaller row behind them.
 
 
 def load(path):
@@ -115,12 +116,12 @@ def main():
             model = MODELS[index % len(MODELS)]
             index += 1
             setback = random.uniform(*SETBACK)
-            width_scale = random.uniform(0.75, 1.15)
+            scale = random.uniform(0.45, 0.75)   # small shops, not four-storey blocks
             x = edge + side * setback
             # Rotate so the facade faces the road whichever side it is on.
             rot = -90 if side > 0 else 90
             out.append('model scenes/packed/models/%s.glb at %.2f %.2f %.2f rot %d scale %.2f'
-                       % (model, x, y - 0.02, z, rot, width_scale))
+                       % (model, x, y - 0.02, z, rot, scale))
         z += random.uniform(9.0, 14.0)
     print('\n'.join(out))
     print('', file=sys.stderr)
