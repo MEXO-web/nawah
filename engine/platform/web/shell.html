@@ -577,7 +577,8 @@
         if (buffer) settings += '  buf ' + buffer.width + 'x' + buffer.height + ' dpr' + (window.devicePixelRatio || 1);
         badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws'
           + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '') + settings
-          + (window.__nawahSamples ? ' msaa' + window.__nawahSamples : '');
+          + (window.__nawahSamples ? ' msaa' + window.__nawahSamples : '')
+          + (window.__nawahBust ? '  bust ' + window.__nawahBust : '');
         badge.style.display = 'block';
       }
       document.getElementById('hudTris').textContent = fmt(tris);
@@ -2011,8 +2012,13 @@ window.nawahStartEngine = function () {
       versionRequest.open('GET', 'VERSION?x=' + Date.now(), false);
       versionRequest.send();
       var buildId = String(versionRequest.responseText || '').trim().split(/\s+/)[0];
+      window.__nawahBust = buildId || 'empty';
       if (buildId) instance.ccall('NawahSetCacheBust', null, ['string'], [buildId]);
-    } catch (error) {}
+    } catch (error) {
+      // Not swallowed: a cache id that fails to reach the engine is the
+      // difference between a publish showing up and a publish looking lost.
+      window.__nawahBust = 'error:' + (error && error.message ? error.message : String(error));
+    }
     instance.ccall('NawahSetQuality', null, ['number', 'number', 'number', 'string'],
                    [quality.shadow, quality.textures, quality.ratio, quality.tier]);
     instance.callMain([]);
