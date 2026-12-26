@@ -29,7 +29,8 @@ model scenes/packed/models/b11-stone.glb at 10 1.4 141 rot -90
 # Grass between the pavement and the houses: the Poly Haven grass_ground
 # material (CC0) on a 90 m strip each side, repeating at its own 2.51 m tile.
 model scenes/materials/ground-base.glb at 0 1.40 0
-model scenes/materials/markings.glb at 0 1.45 0
+model scenes/materials/grass-left.glb at 0 1.695 0
+model scenes/materials/grass-right.glb at 0 1.695 0
 model scenes/materials/kerb-left.glb at 0 1.69 0
 model scenes/materials/kerb-right.glb at 0 1.69 0
 model scenes/materials/ground-left.glb at 0 1.69 0
