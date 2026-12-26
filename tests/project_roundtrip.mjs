@@ -37,6 +37,37 @@ child.stderr.on('data', () => {});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// A test that hangs is worse than a test that fails: it holds the whole suite
+// open with no output, and a person watching cannot tell a slow run from a
+// broken one. Three things can hang this script - a browser that is not
+// installed, a browser that starts but never opens a debugging port, and a page
+// that never reaches the point where the script acts - and each one now ends
+// with a line saying which.
+const fail = (message) => {
+  console.error(`project_roundtrip: ${message}`);
+  try { child.kill('SIGKILL'); } catch (error) { /* already gone */ }
+  process.exit(1);
+};
+
+child.on('error', (error) => {
+  fail(`could not start a browser ('${chrome}'): ${error.message}. ` +
+       `Install Chrome or set CHROME=/path/to/chrome.`);
+});
+child.on('exit', (code) => {
+  if (code !== null && code !== 0) fail(`the browser exited with code ${code} before the test finished.`);
+});
+
+// The backstop: no run of this test is allowed to outlive its own wait plus the
+// time a page needs to load. It says where it got to, so the next run does not
+// start from nothing.
+let phase = 'starting the browser';
+const watchdogMs = (Number.isFinite(waitSeconds) ? waitSeconds : 90) * 1000 + 60000;
+const watchdog = setTimeout(() => {
+  fail(`gave up after ${Math.round(watchdogMs / 1000)} s while ${phase}. ` +
+       `That is the backstop, not a result: the test did not finish and did not fail on its own.`);
+}, watchdogMs);
+watchdog.unref();
+
 async function findTarget() {
   for (let i = 0; i < 60; i++) {
     try {
@@ -47,15 +78,19 @@ async function findTarget() {
     } catch (e) { /* not listening yet */ }
     await sleep(250);
   }
-  throw new Error('Chrome did not open a debugging target');
+  throw new Error(`the browser did not open a debugging port on ${port} within 15 s - ` +
+                  `it may not have started, or another program is using the port`);
 }
 
-const target = await findTarget();
+phase = 'waiting for the browser to open a debugging port';
+const target = await findTarget().catch((error) => fail(error.message));
+phase = 'connecting to the page';
 const socket = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {
-  socket.addEventListener('open', resolve, { once: true });
-  socket.addEventListener('error', reject, { once: true });
-});
+  const timer = setTimeout(() => reject(new Error('the page did not answer the debugger within 20 s')), 20000);
+  socket.addEventListener('open', () => { clearTimeout(timer); resolve(); }, { once: true });
+  socket.addEventListener('error', (event) => { clearTimeout(timer); reject(event.error || new Error('the debugger connection failed')); }, { once: true });
+}).catch((error) => fail(error.message));
 
 let nextId = 1;
 const pending = new Map();
