@@ -4,15 +4,15 @@
 # everything placed on it takes that height.
 name Street Avenue
 
-model scenes/city/city-road.glb at 0 0 0
+model scenes/city/city-road-noplate.glb at 0 0 0
 
 # Traffic, standing on the asphalt: one lane each way.
-model scenes/player/Aventador-lite.glb at -16.5 1.45 84 rot 0
-model scenes/player/PorscheTurbo-lite.glb at -6.5 1.42 90 rot 180
-model scenes/player/PorscheCarrera-lite.glb at -16.5 1.36 98 rot 0
-model scenes/player/Nissan240Z-lite.glb at -6.5 1.30 106 rot 180
-model scenes/player/CopCruiser.glb at -16.5 1.22 114 rot 0
-model scenes/player/F150Raptor-lite.glb at -6.5 1.12 122 rot 180
+model scenes/player/Aventador-lite.glb at  -16.5 1.506 84 rot 0
+model scenes/player/PorscheTurbo-lite.glb at -6.5 1.482 90 rot 180
+model scenes/player/PorscheCarrera-lite.glb at -16.5 1.418 98 rot 0
+model scenes/player/Nissan240Z-lite.glb at -6.5 1.096 106 rot 180
+model scenes/player/CopCruiser.glb at -16.5 1.096 114 rot 0
+model scenes/player/F150Raptor-lite.glb at -6.5 0.856 122 rot 180
 
 # Houses on both sides, real sizes, uneven in z and in height.
 model scenes/packed/models/b00-brick.glb at -34 1.4 78 rot 90
@@ -28,11 +28,11 @@ model scenes/packed/models/b11-stone.glb at 10 1.4 141 rot -90
 
 # Grass between the pavement and the houses: the Poly Haven grass_ground
 # material (CC0) on a 90 m strip each side, repeating at its own 2.51 m tile.
-model scenes/materials/ground-base.glb at 0 1.40 0
+model scenes/materials/ground-base.glb at 0 0.70 0
 model scenes/materials/grass-left.glb at 0 1.695 0
 model scenes/materials/grass-right.glb at 0 1.695 0
-model scenes/materials/kerb-left.glb at 0 1.69 0
-model scenes/materials/kerb-right.glb at 0 1.69 0
+model scenes/materials/kerb-left.glb at 0 1.509 0
+model scenes/materials/kerb-right.glb at 0 1.509 0
 model scenes/materials/ground-left.glb at 0 1.69 0
 model scenes/materials/ground-right.glb at 0 1.69 0
 
@@ -44,7 +44,7 @@ camera.position -11.5 3.10 66
 camera.target -11.5 2.70 112
 camera.fov 58
 
-light.direction 0.0000 -0.9063 -0.4226
+light.direction 0.0000 -0.6428 -0.7660
 light.color 1.0 0.94 0.85
 light.intensity 2.4
 sky.ambient 1.0

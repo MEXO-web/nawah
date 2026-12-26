@@ -17,9 +17,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-LEFT_FACE, RIGHT_FACE = -33.5, 9.4
-GRASS_GAP = 1.8
-WIDTH = 2.0
+LEFT_FACE, RIGHT_FACE = -21.51, -10.36  # the asphalt's own edges, from tools/road-profile.py
+GRASS_GAP = 0.0
+WIDTH = 0.19   # the gap the model leaves between asphalt and pavement
 Z0, Z1 = 55.0, 155.0
 STEP = 2.5
 TILE = 2.0
@@ -27,7 +27,7 @@ TILE = 2.0
 MATERIAL = 'brushed_concrete'
 
 
-RAISE = 0.22  # how far the pavement stands above the grass beside it
+RAISE = 0.106  # asphalt 1.509 to pavement 1.615, measured
 
 
 def quad(positions, normals, uvs, indices, x0, x1, z0, z1):
