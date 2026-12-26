@@ -53,7 +53,9 @@ def grass_at(x, z):
     if ALL_DIRT:
         return 0.0
     if GRASS_MIX:
-        return 1.0 if noise(0.0, z / 38.0) > 0.45 else 0.0
+        # Patches about 14 m across, not a stripe: two shades of the same grass
+        # in irregular areas, so the far field stops being one flat colour.
+        return 1.0 if (noise(x / 14.0, z / 14.0) * 0.7 + noise(x / 5.0 + 3.0, z / 5.0) * 0.3) > 0.5 else 0.0
     if ALL_GRASS:
         return 1.0
     n = noise(x / 40.0, z / 40.0) * 0.75 + noise(x / 11.0 + 5.0, z / 11.0) * 0.25
@@ -144,7 +146,7 @@ def write_two_material_glb(path, positions, normals, uvs, indices, mats, dirt):
     ]
     materials = [
         {'name': 'dirt', 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0,
-                                                  'baseColorFactor': [0.58, 0.58, 0.58, 1.0] if not GRASS_MIX else [0.70, 0.72, 0.70, 1.0],
+                                                  'baseColorFactor': [0.58, 0.58, 0.58, 1.0] if not GRASS_MIX else [0.72, 0.76, 0.72, 1.0],
                                                   'baseColorTexture': {'index': 3 if GRASS_MIX else 0},
                                                   'metallicRoughnessTexture': {'index': 5 if GRASS_MIX else 2}},
          'normalTexture': {'index': 4 if GRASS_MIX else 1}},
