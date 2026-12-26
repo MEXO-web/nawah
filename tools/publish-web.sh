@@ -53,6 +53,10 @@ cp assets/manifest.json "$work/assets/"
 # The scenes the people and traffic work ships: a scene that names a file the
 # site does not carry opens on a 404 and looks like an engine fault.
 cp scenes/street-life.nawah scenes/street-varied.nawah scenes/street-avenue.nawah "$work/scenes/"
+# The avenue scene names strips and textures under scenes/materials; a scene
+# that names a file the site does not carry opens on a 404.
+mkdir -p "$work/scenes/materials"
+cp -r scenes/materials/. "$work/scenes/materials/"
 cp scenes/street-life.lua scenes/street-varied.lua "$work/scenes/"
 cp scenes/probe-car.nawah scenes/probe-person.nawah scenes/probe-facade.nawah scenes/probe-cars.nawah "$work/scenes/"
 cp scenes/street/*.glb "$work/scenes/street/"
