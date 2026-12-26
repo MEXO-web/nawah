@@ -34,6 +34,8 @@ git -C "$repo" rev-parse --short HEAD > "$work/VERSION"
 git -C "$repo" log -1 --format='%H %ci %s' >> "$work/VERSION"
 cp build-web/index.html build-web/index.js build-web/index.wasm "$work/"
 cp -r engine/platform/web/editor "$work/editor"
+# The on-screen pad: one file, no build step. It hides itself in editor mode.
+cp -r touch "$work/touch"
 cp scenes/street-kit.nawah "$work/scenes/"
 # The floor a new street stands on, and the scene that is only that floor.
 cp scenes/floor.glb scenes/floor-grid.png "$work/scenes/"

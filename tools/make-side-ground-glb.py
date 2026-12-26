@@ -138,6 +138,7 @@ def write_two_material_glb(path, positions, normals, uvs, indices, mats, dirt):
     ]
     materials = [
         {'name': 'dirt', 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0,
+                                                  'baseColorFactor': [0.58, 0.58, 0.58, 1.0],
                                                   'baseColorTexture': {'index': 0},
                                                   'metallicRoughnessTexture': {'index': 2}},
          'normalTexture': {'index': 1}},
