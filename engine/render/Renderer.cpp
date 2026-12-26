@@ -209,7 +209,7 @@ vec3 FresnelSchlick(float cosTheta, vec3 F0) {
 // shadows lean cool, which is what a late-afternoon photograph does and what a
 // neutral tone curve cannot. The split is deliberately small - a colour shift
 // big enough to notice is a colour shift, not a better picture.
-const float kExposure = 1.25;
+const float kExposure = 1.0;
 
 vec3 ToneMap(vec3 x) {
     x *= kExposure;
@@ -531,7 +531,7 @@ out vec4 fragColor;
 // shadows lean cool, which is what a late-afternoon photograph does and what a
 // neutral tone curve cannot. The split is deliberately small - a colour shift
 // big enough to notice is a colour shift, not a better picture.
-const float kExposure = 1.25;
+const float kExposure = 1.0;
 
 vec3 ToneMap(vec3 x) {
     x *= kExposure;
