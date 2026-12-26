@@ -52,7 +52,7 @@ def grass_at(x, z):
         return 1.0
     n = noise(x / 40.0, z / 40.0) * 0.75 + noise(x / 11.0 + 5.0, z / 11.0) * 0.25
     n += (noise(x / 2.5, z / 2.5) - 0.5) * 0.06
-    return 1.0 if n > 0.40 else 0.0
+    return 1.0 if n > 0.168 else 0.0
 
 
 def edge_limit(z, width):
