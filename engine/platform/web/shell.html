@@ -575,7 +575,8 @@
         var buffer = document.getElementById('canvas');
         if (buffer) settings += '  buf ' + buffer.width + 'x' + buffer.height + ' dpr' + (window.devicePixelRatio || 1);
         badge.textContent = (fps > 0 ? Math.round(fps) : '--') + ' fps  ' + fmt(tris) + ' tris  ' + fmt(draws) + ' draws'
-          + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '') + settings;
+          + (window.__nawahFrameStats ? '  ' + window.__nawahFrameStats() : '') + settings
+          + (window.__nawahSamples ? ' msaa' + window.__nawahSamples : '');
         badge.style.display = 'block';
       }
       document.getElementById('hudTris').textContent = fmt(tris);
@@ -1758,6 +1759,9 @@ Module.onAbort = function(what){
   var barBuilt = false;
   function buildPieceBar() {
     if (barBuilt || !list) return;
+    // The context's real sample count, read from the engine. The page asking the
+    // canvas a second time answers with the ask, not the answer.
+    try { if (!window.__nawahSamples) window.__nawahSamples = String(call('NawahContextSamples', ['number'], [])); } catch (error) {}
     var count = call('NawahPieceKindCount', ['number'], []);
     if (!count) return;
     barBuilt = true;
@@ -1929,11 +1933,20 @@ window.nawahQuality = function () {
                     'adreno 3', 'adreno 4', 'adreno 5']);
   const strong = any(['apple', 'mali-g7', 'mali-g8', 'rtx', 'geforce', 'radeon rx',
                       'adreno (tm) 6', 'adreno (tm) 7']);
-  let tier = 'low', shadow = 1024, textures = 256, ratio = 100;
-  if (!weak && memory >= 8 && cores >= 8 && strong) {
+  // The default is mid, not low. A whitelist of consumer GPU names meant every
+  // device it did not recognise - a workstation card, a phone whose renderer
+  // string changed - was rendered at 1x with 256 px textures, which is the
+  // pixelation this whole pass is about. Only a renderer known to be weak is
+  // called weak; anything unknown gets the middle and is measured from there.
+  let tier = 'mid', shadow = 2048, textures = 512, ratio = 150;
+  if (weak) {
+    // Even a weak device gets more than one canvas pixel per CSS pixel now: at
+    // 1x on a 400+ dpi screen the picture is visibly blocky before any shadow
+    // map or texture size is involved. 1.5x costs 2.25x the pixels, which is the
+    // cheapest quality this renderer can buy.
+    tier = 'low'; shadow = 1024; textures = 512; ratio = 150;
+  } else if (memory >= 8 && cores >= 8 && strong) {
     tier = 'high'; shadow = 4096; textures = 0; ratio = 200;
-  } else if (!weak && memory >= 6 && cores >= 6 && strong) {
-    tier = 'mid'; shadow = 2048; textures = 512; ratio = 150;
   }
   // A measurement has to be able to name one variable at a time.
   if (params.get('tier')) tier = params.get('tier');
