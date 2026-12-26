@@ -293,6 +293,21 @@ vec3 IrradianceSH(vec3 n) {
 }
 
 void main() {
+    // Standing water, computed once and used twice: on the surface colour and
+    // on the roughness. A puddle is not a bright patch painted on asphalt, it
+    // is a hole in the asphalt - the texture detail is gone, what is left is
+    // dark, and the sky arrives through the reflection alone. That is why the
+    // mask has to be hard: water stops where the ground stops holding it.
+    float wet = 0.0;
+    if (uWetness > 0.0) {
+        float n = WearNoise(vWorldPos.xz * 0.09) * 0.6 + WearNoise(vWorldPos.xz * 0.30 + vec2(7.3, 3.1)) * 0.4;
+        // The field does not reach the top of its range across a street, so it is
+        // stretched before it is cut. Without this the threshold never fires and
+        // the road stays dry with the setting on.
+        n = clamp((n - 0.15) / 0.40, 0.0, 1.0);
+        wet = smoothstep(0.62, 0.645, n) * uWetness;
+    }
+
     vec4 base = uBaseColor;
     vec2 detailUv = vUv;
     if (uDetailOn == 1) {
@@ -326,6 +341,14 @@ void main() {
         detailUv = uvA;
     } else if (uHasAlbedo) {
         base *= texture(uAlbedo, vUv);
+    }
+
+    // Water fills the cracks, so the surface inside the puddle carries none of
+    // the asphalt's detail: it is replaced by a flat dark tint and the
+    // reflection does the rest. Wet asphalt around it keeps its own colour but
+    // darkens, which is the contrast the eye reads as water.
+    if (wet > 0.0) {
+        base.rgb = mix(base.rgb, vec3(0.028, 0.030, 0.034), wet);
     }
 
     // MASK is a hard cutout: leaf cards are either there or they are not, and a
@@ -405,16 +428,12 @@ void main() {
         roughness *= mix(1.0, 0.90, trackBand);
     }
     roughness = clamp(roughness, 0.04, 1.0);
-    if (uWetness > 0.0) {
-        // Two octaves, so the puddles have a big blob and a ragged edge rather
-        // than one smooth disc. 0.13 cells per metre puts the blobs a few
-        // metres across, which is the size water actually stands at on a road.
-        float wet = WearNoise(vWorldPos.xz * 0.13) * 0.6 + WearNoise(vWorldPos.xz * 0.41) * 0.4;
-        // A tight band, because a puddle has an edge. A wide one turns the whole
-        // road into a gradient and it reads as fog lying on the asphalt.
-        wet = smoothstep(0.58, 0.655, wet);
-        roughness = mix(roughness, 0.04, wet * uWetness);
-    }
+    // Water is the smoothest thing on the road, so inside the mask the surface
+    // drops to water's roughness and the prefiltered environment is reflected
+    // sharply. Fresnel does the rest: the puddle is dim where it is looked at
+    // from above and bright toward the horizon, which is what a sky reflection
+    // on standing water actually looks like.
+    roughness = mix(roughness, 0.04, wet);
     metallic = clamp(metallic, 0.0, 1.0);
     vec3 F0 = mix(vec3(0.04), base.rgb, metallic);
 
