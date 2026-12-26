@@ -1,4 +1,6 @@
 #pragma once
+
+#include <chrono>
 #include "Model.h"
 #include "Shader.h"
 #include "../math/Math.h"
@@ -201,6 +203,9 @@ private:
     bool aoKeyValid_ = false;
     unsigned long long geometryGeneration_ = 0;
     int aoRebuilds_ = 0;
+    // When the ambient occlusion was last read back, so a moving camera cannot
+    // make a CPU readback part of every frame.
+    std::chrono::steady_clock::time_point aoLastBuildAt_{};
     int aoReuses_ = 0;
     bool aoReuseReported_ = false;
     bool aoReady_ = false;

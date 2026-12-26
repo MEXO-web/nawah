@@ -1,4 +1,6 @@
 #include "Renderer.h"
+
+#include <chrono>
 #include "Quality.h"
 #include <cmath>
 #include <cstdio>
@@ -989,6 +991,21 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
     key.width = aoWidth_;
     key.height = aoHeight_;
     key.generation = geometryGeneration_;
+    // A rebuild reads the depth buffer back to the CPU, and a readback mid-frame
+    // stops the pipeline until the GPU answers: it is the most expensive thing
+    // in the frame that is not drawing. The camera moves every frame while
+    // anyone is walking, so the key changes every frame and the stall was every
+    // frame. A soft term does not need to be recomputed that often: one rebuild
+    // per 100 ms is ten a second at worst, and the value it holds between them
+    // is a hundred milliseconds old.
+    static const int kAoMinRebuildMs = EnvInt("NAWAH_AO_INTERVAL_MS", 100, 0, 5000);
+    const auto nowTicks = std::chrono::steady_clock::now();
+    const long long sinceBuild = std::chrono::duration_cast<std::chrono::milliseconds>(
+        nowTicks - aoLastBuildAt_).count();
+    if (kAoMinRebuildMs > 0 && aoRebuilds_ > 0 && sinceBuild < kAoMinRebuildMs) {
+        ++aoReuses_;
+        return;
+    }
     if (aoKeyValid_ && aoKey_ == key) {
         ++aoReuses_;
         if (!aoReuseReported_) {
@@ -1002,6 +1019,7 @@ void Renderer::BuildAmbientOcclusion(const std::vector<Model*>& models, const Ma
     aoKeyValid_ = true;
     aoReuseReported_ = false;
     ++aoRebuilds_;
+    aoLastBuildAt_ = nowTicks;
     stats_.aoPasses += 1;
     std::fprintf(stderr, "nawah: ambient occlusion rebuilt (#%d): %dx%d, generation %llu\n",
                  aoRebuilds_, aoWidth_, aoHeight_, geometryGeneration_);

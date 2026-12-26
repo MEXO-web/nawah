@@ -79,10 +79,40 @@ void HalveRgba(const unsigned char* source, int width, int height, std::vector<u
 
 } // namespace
 
+
+// The largest decode allowed, from the environment so a machine with more memory
+// can raise it without a rebuild.
+int DecodeBudgetMb() {
+    const char* text = std::getenv("NAWAH_TEXTURE_DECODE_MB");
+    const int value = text != nullptr ? std::atoi(text) : 0;
+    if (value >= 4 && value <= 4096) return value;
+    return 96;
+}
+
 Texture::~Texture() { Destroy(); }
 
 bool Texture::UploadFromMemory(const unsigned char* bytes, size_t size, bool srgb, int maxSize, std::string* error) {
     int width = 0, height = 0, channels = 0;
+    // What the decode will cost, read from the header before a byte of pixels is
+    // allocated. stb decodes at full size and only then does this file halve the
+    // image down, so an 8192x8192 map asks for 268 MB in one allocation before
+    // any cap is applied - on a phone that is the whole heap, and it happens
+    // inside the frame. The budget is the largest decode allowed; a map over it
+    // is refused by name so the person can downscale it, rather than taking the
+    // page down with it.
+    const int kDecodeBudgetMb = DecodeBudgetMb();
+    if (stbi_info_from_memory(bytes, static_cast<int>(size), &width, &height, &channels)) {
+        const long long decodedBytes = static_cast<long long>(width) * height * 4;
+        if (decodedBytes > static_cast<long long>(kDecodeBudgetMb) * 1024 * 1024) {
+            if (error) {
+                *error = "image is " + std::to_string(width) + "x" + std::to_string(height) +
+                         ", which decodes to " + std::to_string(decodedBytes / (1024 * 1024)) +
+                         " MB; the budget is " + std::to_string(kDecodeBudgetMb) +
+                         " MB (NAWAH_TEXTURE_DECODE_MB)";
+            }
+            return false;
+        }
+    }
     // Four channels always: the driver wants a byte-aligned row, and the alpha
     // channel costs nothing on a phone's tile memory.
     unsigned char* pixels = stbi_load_from_memory(bytes, static_cast<int>(size), &width, &height, &channels, 4);
