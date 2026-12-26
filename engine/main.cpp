@@ -127,7 +127,19 @@ PlacementQueue g_placeQueue;
 // only the latest position matters, but wrong for anything that moves more than
 // one piece in the same tick: turning a group about its centre writes every piece
 // in one go, and a single slot left all but the last one standing where they were.
-struct TransformRequest { int index; double x; double y; double z; double turn; double scale; };
+// A transform names its piece twice: by index, which is how the caller knows it,
+// and by the node's own name, which does not move when another piece is deleted.
+// Without the second, a delete and a transform in the same frame left the write
+// pointing at whatever slid into the hole - a piece the person never touched.
+struct TransformRequest {
+    int index;
+    double x;
+    double y;
+    double z;
+    double turn;
+    double scale;
+    std::string key;
+};
 std::vector<TransformRequest> g_transformQueue;
 std::string g_placeError;
 // The street the person is building: its name, and why a save or an open failed.
@@ -337,6 +349,11 @@ void KeepQueuedEdits() {
     if (!g_transformQueue.empty()) {
         for (const TransformRequest& move : g_transformQueue) {
             if (move.index < 0 || static_cast<size_t>(move.index) >= g_nodes.size()) continue;
+            // The index was the piece when the request was made. If a delete
+            // landed first it is now the piece that slid into the hole, and
+            // writing there moves something the person never touched. The name is
+            // what the piece is.
+            if (!move.key.empty() && g_nodes[static_cast<size_t>(move.index)].name != move.key) continue;
             SceneNode& node = g_nodes[static_cast<size_t>(move.index)];
             node.placement.position.x = static_cast<float>(move.x);
             node.placement.position.y = static_cast<float>(move.y);
@@ -2804,6 +2821,7 @@ EMSCRIPTEN_KEEPALIVE int NawahPlaceInFront(const char* path) {
     PlacementRequest request;
     request.action = 1;
     request.path = path;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -2824,6 +2842,7 @@ EMSCRIPTEN_KEEPALIVE int NawahNudge(double dx, double dz) {
     if (g_playing) return 0;
     PlacementRequest request;
     request.action = 2; request.a = dx; request.b = dz;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -2833,6 +2852,7 @@ EMSCRIPTEN_KEEPALIVE int NawahTurn(double degrees) {
     if (g_playing) return 0;
     PlacementRequest request;
     request.action = 3; request.a = degrees;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -2901,6 +2921,7 @@ EMSCRIPTEN_KEEPALIVE int NawahDragTo(double ndcX, double ndcY) {
     if (g_playing) return 0;
     PlacementRequest request;
     request.action = 4; request.a = ndcX; request.b = ndcY;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3075,7 +3096,8 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransform(int index, double x, double z, d
     // The four-argument form moves a piece on the ground; it does not drop it,
     // so the height it already has is carried through untouched.
     g_transformQueue.push_back(TransformRequest{real, x,
-        static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.y), z, turn, scale});
+        static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.position.y), z, turn, scale,
+        g_nodes[static_cast<size_t>(real)].name});
     ++g_requestSerial;
     g_haveRequest = true;
     ++g_requestSerial;
@@ -3104,6 +3126,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceY(int index, double y) {
     request.d = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.rotationYDegrees);
     request.e = static_cast<double>(g_nodes[static_cast<size_t>(real)].placement.scale);
     request.f = y;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3115,7 +3138,8 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceTransformAt(int index, double x, double y,
     if (g_playing) return 0;
     if (index < 0 || index >= NawahPieceCount()) return 0;
     const int real = g_sceneNodeCount + index;
-    g_transformQueue.push_back(TransformRequest{real, x, y, z, turn, scale});
+    g_transformQueue.push_back(TransformRequest{real, x, y, z, turn, scale,
+                                                g_nodes[static_cast<size_t>(real)].name});
     ++g_requestSerial;
     return 1;
 }
@@ -3128,6 +3152,7 @@ EMSCRIPTEN_KEEPALIVE int NawahRemovePiece(int index) {
     PlacementRequest request;
     request.action = 8;
     request.a = static_cast<double>(g_sceneNodeCount + index);
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3317,6 +3342,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceParentKeeping(int index, int parentIndex, 
     request.a = static_cast<double>(g_sceneNodeCount + index);
     request.b = static_cast<double>(real);
     request.c = keepWorld != 0 ? 1.0 : 0.0;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3339,6 +3365,7 @@ EMSCRIPTEN_KEEPALIVE int NawahFocusSelected() {
     if (g_selectedNode < 0) return 0;
     PlacementRequest request;
     request.action = 9;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3606,6 +3633,7 @@ EMSCRIPTEN_KEEPALIVE int NawahSnapSelected() {
     request.action = 6;
     request.a = 0.0;
     request.b = 0.0;
+    request.gen = g_streetGen;
     g_placeQueue.Push(request);
     ++g_requestSerial;
     return 1;
@@ -3682,6 +3710,27 @@ EMSCRIPTEN_KEEPALIVE int NawahLoadStreet(const char* path) {
     nawah::Street street;
     std::string error;
     if (!nawah::LoadStreetFile(path, &street, &error)) { g_streetError = error; return 0; }
+    // Every model the file names is checked once before the street that is open
+    // is touched. A file that needs a model this build does not have used to
+    // empty the street first and leave the person staring at the gap: one read
+    // per distinct model is a price worth paying for not losing their work.
+    if (g_platform != nullptr) {
+        std::vector<std::string> checked;
+        for (const nawah::StreetPiece& piece : street.pieces) {
+            bool seen = false;
+            for (const std::string& name : checked) {
+                if (name == piece.path) { seen = true; break; }
+            }
+            if (seen) continue;
+            checked.push_back(piece.path);
+            std::vector<unsigned char> probe;
+            if (!g_platform->LoadFile(piece.path.c_str(), &probe)) {
+                g_streetError = "this street needs '" + piece.path +
+                                "', which is not here; the street you have was left alone";
+                return 0;
+            }
+        }
+    }
     NawahClearPieces();
     g_streetName = street.name;
     for (const nawah::StreetPiece& piece : street.pieces) {

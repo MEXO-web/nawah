@@ -256,6 +256,25 @@ void LongPathSurvivesTheWriter() {
           "with the path whole, not truncated");
 }
 
+// The file is a thing a person was handed. A size that is not above zero, or a
+// number that is not finite, is refused by name instead of becoming a piece
+// nobody can see.
+void StreetNumbersAreChecked() {
+    std::printf("a street number that is not a number is refused\n");
+    nawah::Street street;
+    std::string error;
+    Check(!nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\",\"s\":-5}]}",
+                                  &street, &error),
+          "a negative size is refused");
+    Check(error.find("size") != std::string::npos, "and the reason names it");
+    Check(!nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\",\"x\":1e400}]}",
+                                  &street, &error),
+          "a position at infinity is refused");
+    Check(nawah::ParseStreetJson("{\"name\":\"x\",\"pieces\":[{\"p\":\"a.glb\",\"s\":0.5,\"x\":2}]}",
+                                 &street, &error),
+          "an ordinary piece still reads");
+}
+
 void BadFiles() {
     std::printf("a file that is not a street is refused, not half-read\n");
     nawah::Street street;
@@ -274,6 +293,7 @@ int main() {
     StreetRoundTrip();
     PageExportOpens();
     LongPathSurvivesTheWriter();
+    StreetNumbersAreChecked();
     BadFiles();
     if (g_failures == 0) {
         std::printf("\nall editor tests passed\n");

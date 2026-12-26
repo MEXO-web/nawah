@@ -2,6 +2,7 @@
 
 #include "../asset/Json.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace nawah {
@@ -93,11 +94,28 @@ bool ParseStreetJson(const std::string& text, Street* out, std::string* error) {
         StreetPiece piece;
         piece.path = item.MemberString("p", "");
         if (piece.path.empty()) continue;
-        piece.x = static_cast<float>(item.MemberNumber("x", 0.0));
-        piece.y = static_cast<float>(item.MemberNumber("y", 0.0));
-        piece.z = static_cast<float>(item.MemberNumber("z", 0.0));
-        piece.turn = static_cast<float>(item.MemberNumber("r", 0.0));
-        piece.scale = static_cast<float>(item.MemberNumber("s", 1.0));
+        // The file is a thing a person was handed, not a thing the engine trusts.
+        // A number that is not finite, or a size that is not above zero, is not a
+        // transform: 1e400 arrives as infinity and s:-5 mirrors the piece through
+        // itself. Refused by name rather than turned into a piece nobody can see.
+        const double px = item.MemberNumber("x", 0.0);
+        const double py = item.MemberNumber("y", 0.0);
+        const double pz = item.MemberNumber("z", 0.0);
+        const double pr = item.MemberNumber("r", 0.0);
+        const double ps = item.MemberNumber("s", 1.0);
+        if (!std::isfinite(px) || !std::isfinite(py) || !std::isfinite(pz) || !std::isfinite(pr)) {
+            if (error) *error = "piece " + std::to_string(i) + " has a position that is not a number";
+            return false;
+        }
+        if (!std::isfinite(ps) || ps <= 0.0) {
+            if (error) *error = "piece " + std::to_string(i) + " has a size that is not above zero";
+            return false;
+        }
+        piece.x = static_cast<float>(px);
+        piece.y = static_cast<float>(py);
+        piece.z = static_cast<float>(pz);
+        piece.turn = static_cast<float>(pr);
+        piece.scale = static_cast<float>(ps);
         piece.mode = item.MemberString("m", "solid");
         piece.active = item.MemberNumber("on", 1.0) != 0.0;
         piece.visible = item.MemberNumber("vis", 1.0) != 0.0;
