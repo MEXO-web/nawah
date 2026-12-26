@@ -73,10 +73,12 @@ cp Assets/Library/Textures/Concrete/Concrete040/*.png "$work/Assets/Library/Text
 cp -r scenes/street/tex/. "$work/scenes/street/tex/"
 mkdir -p "$work/Assets/Library/Textures/Brick/Bricks101" \
          "$work/Assets/Library/Textures/Plaster/Plaster001" \
-         "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers"
+         "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers" \
+         "$work/Assets/Library/Textures/Metal/SheetMetal002"
 cp Assets/Library/Textures/Brick/Bricks101/*.png "$work/Assets/Library/Textures/Brick/Bricks101/"
 cp Assets/Library/Textures/Plaster/Plaster001/*.png "$work/Assets/Library/Textures/Plaster/Plaster001/"
-cp Assets/Library/Textures/Stone/PolyHaven/stone_pavers/*.jpg "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers/"
+cp Assets/Library/Textures/Stone/PolyHaven/stone_pavers/*.jpg Assets/Library/Textures/Stone/PolyHaven/stone_pavers/*.png "$work/Assets/Library/Textures/Stone/PolyHaven/stone_pavers/"
+cp Assets/Library/Textures/Metal/SheetMetal002/*.png "$work/Assets/Library/Textures/Metal/SheetMetal002/"
 # The pieces the placement bar offers, and the car it can place: a list that
 # names a file the site does not carry is a button that does nothing.
 mkdir -p "$work/scenes/city/tex" "$work/Assets/Library/Models/Vehicles/CarKit/Textures"
