@@ -313,7 +313,14 @@ void main() {
         // stretched before it is cut. Without this the threshold never fires and
         // the road stays dry with the setting on.
         n = clamp((n - 0.15) / 0.40, 0.0, 1.0);
-        wet = smoothstep(0.62, 0.645, n) * uWetness;
+        // The edge of a puddle is not a cut. A photograph of a wet road has the
+        // water fading into damp asphalt over tens of pixels, and the boundary
+        // wanders instead of running straight, which is the difference between
+        // water lying on the road and a decal pasted on it. The band is wide
+        // (0.50..0.68 of the stretched field) and a second, finer noise term
+        // pushes it around by centimetres so no straight segment survives.
+        n += (WearNoise(vWorldPos.xz * 1.30) - 0.5) * 0.055;
+        wet = smoothstep(0.50, 0.68, n) * uWetness;
     }
 
     vec4 base = uBaseColor;
@@ -463,7 +470,10 @@ void main() {
     // on standing water actually looks like.
     if (uWetKind == 1) {
         roughness *= mix(1.0, 0.80, uWetness);   // the whole road is damp
-        roughness = mix(roughness, 0.04, wet);
+        // Standing water is smooth, but it is not a mirror: a rough-ish water
+        // surface blurs the reflection so the sky arrives as a soft gradient
+        // instead of a sharp picture of the buildings.
+        roughness = mix(roughness, 0.20, wet);
     } else if (uWetKind == 2) {
         roughness = mix(roughness, 0.12, wet * 0.7);
     }
