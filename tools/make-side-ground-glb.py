@@ -132,9 +132,9 @@ def write_two_material_glb(path, positions, normals, uvs, indices, mats, dirt):
         {'uri': '../materials/%s/%s_diff_1k.jpg' % (dirt, dirt)},
         {'uri': '../materials/%s/%s_nor_gl_1k.jpg' % (dirt, dirt)},
         {'uri': '../materials/%s/%s_rough_1k.jpg' % (dirt, dirt)},
-        {'uri': '../materials/grass_ground/grass_ground_diff_2x2.jpg'},
-        {'uri': '../materials/grass_ground/grass_ground_nor_gl_1k.jpg'},
-        {'uri': '../materials/grass_ground/grass_ground_rough_1k.jpg'},
+        {'uri': '../materials/grass006/grass006_diff_1k.jpg'},
+        {'uri': '../materials/grass006/grass006_nor_gl_1k.jpg'},
+        {'uri': '../materials/grass006/grass006_rough_1k.jpg'},
     ]
     materials = [
         {'name': 'dirt', 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0,
