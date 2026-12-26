@@ -600,7 +600,7 @@ void main() {
         // expects. A depth of 1.0 over the whole road is an empty map; a
         // projected coordinate outside 0..1 is a matrix that does not match the
         // map that was drawn.
-        vec3 off = vWorldPos + N * uShadowTexelWorld * 1.5;
+        vec3 off = vWorldPos + N * uShadowTexelWorld * 3.0;
         vec4 ls = uLightViewProjection * vec4(off, 1.0);
         vec3 pr = ls.xyz / ls.w * 0.5 + 0.5;
         bool inside = pr.x >= 0.0 && pr.x <= 1.0 && pr.y >= 0.0 && pr.y <= 1.0 && pr.z < 1.0;

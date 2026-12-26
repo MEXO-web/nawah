@@ -2127,9 +2127,15 @@ window.nawahStartEngine = function () {
       const params = new URLSearchParams(window.location.search);
       const store = app.readProjectStore ? app.readProjectStore() : null;
       const last = store && store.order && store.order.length ? store.order[0] : '';
-      if (params.get('scene') || last) {
+      const sceneParam = params.get('scene');
+      if (sceneParam || last) {
         await app.openWorkspace();
-        if (last) {
+        // A URL that names a scene wins over the project that was open last
+        // time. Without this the parameter was read and then ignored, so a
+        // link to a street opened the sender's own last project instead - and
+        // when that project's file was missing the page fell back to the
+        // launcher's photograph and looked like a street.
+        if (!sceneParam && last) {
           try { await app.openProject(last); } catch (error) { console.warn('nawah: last project did not open: ' + (error && error.message ? error.message : error)); }
         }
         // The check waits for the scene to arrive. A scene that names models
