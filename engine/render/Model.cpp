@@ -695,7 +695,7 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
             // palette already contains it, and applying both would move the model
             // by its node twice. Its placement still applies, which is how a
             // person is put on a pavement.
-            call.world = instance.skin >= 0 ? Mat4() : instance.world;
+            call.world = (instance.skin >= 0 && !LivePlacement()) ? Mat4() : instance.world;
             if (!drawn.insert({call.mesh, call.material}).second) continue;
             drawCalls_.push_back(call);
         }

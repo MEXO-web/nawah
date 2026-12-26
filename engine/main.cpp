@@ -489,6 +489,7 @@ bool g_physicsOn = false;
 // the piece hung in the air where it was put.
 extern "C" void NawahSetPhysics(int on);
 extern "C" int NawahWalkerShow(int on);
+extern "C" int NawahWalkerDrive(double dx, double dz);
 
 void EnsurePhysicsForMode(const std::string& mode) {
     if (mode != "physical") return;
@@ -1985,7 +1986,32 @@ int RunEngine(nawah::Platform& platform) {
         // same way, once the camera is on the scene's own position, and prints
         // what the call returned - so a missing walker is a number, not a note.
         static int walkerFrame = 0;
-        if (++walkerFrame == 3) {
+        ++walkerFrame;
+        if (const char* walkEnvironment = std::getenv("NAWAH_WALK_FORWARD")) {
+            // The update clears the drive every frame, so a headless walk has to
+            // ask again every frame, the same as a held key does.
+            NawahWalkerDrive(0.0, std::atof(walkEnvironment));
+        }
+        if (std::getenv("NAWAH_WALK_FORWARD") != nullptr && walkerFrame % 5 == 0) {
+            const int bodyIndex = FindNode("player-body");
+            const float bodyZ = bodyIndex >= 0 ? g_nodes[static_cast<size_t>(bodyIndex)].matrix.m[14] : 0.0f;
+            std::fprintf(stderr, "nawah: walk frame %d feet z %.2f body z %.2f\n",
+                         walkerFrame, static_cast<double>(g_walker.feet.z), static_cast<double>(bodyZ));
+        }
+        if (walkerFrame == 3) {
+            if (std::getenv("NAWAH_MODEL_DEBUG") != nullptr) {
+                for (const SceneNode& node : g_nodes) {
+                    if (node.model == nullptr) continue;
+                    std::fprintf(stderr, "nawah: model debug '%s' -> %p\n",
+                                 node.name.c_str(), static_cast<const void*>(node.model));
+                }
+            }
+            if (const char* walkEnvironment = std::getenv("NAWAH_WALK_FORWARD")) {
+                // A run can walk him too, so "does the body follow" is measured
+                // rather than assumed: metres per second, straight ahead.
+                NawahWalkerDrive(0.0, std::atof(walkEnvironment));
+                std::fprintf(stderr, "nawah: walk forward %.2f m/s\n", std::atof(walkEnvironment));
+            }
             if (const char* walkerEnvironment = std::getenv("NAWAH_WALKER")) {
                 const int shown = NawahWalkerShow(
                     walkerEnvironment[0] != '\0' && walkerEnvironment[0] != '0' ? 1 : 0);
@@ -2094,6 +2120,16 @@ int RunEngine(nawah::Platform& platform) {
                               nawah::Mat4::Scale(nawah::Vec3(bodyScale, bodyScale, bodyScale));
                 if (body.model != nullptr) {
                     body.model->SetPlacement(body.matrix);
+                    body.model->MarkLivePlacement();
+                    // A skinned model that never plays a clip keeps the empty
+                    // palette it was built with, which collapses the mesh to a
+                    // point: no clip, no draw. Stand it in its idle clip and
+                    // rebuild the palette each frame the body moves.
+                    if (!body.model->HasAnimation() || body.model->CurrentClip() < 0) {
+                        const int idle = body.model->FindClip("idle");
+                        if (idle >= 0) body.model->PlayClip(idle);
+                    }
+                    body.model->UpdateAnimation(0.0f);
                     // The body is the person, not a silhouette: its own maps and
                     // its own colours. Visibility is the only thing the walker
                     // state changes here. Its scene mode stays ghost so the

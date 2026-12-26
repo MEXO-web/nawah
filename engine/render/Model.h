@@ -58,6 +58,12 @@ public:
     // Where this copy of the file sits in the world. Identity until a scene
     // says otherwise, so a single-model scene behaves exactly as before.
     void SetPlacement(const Mat4& placement) { placement_ = placement; }
+    // A model that is moved after it was loaded - the walker's body follows the
+    // feet every frame - draws with its instance transform. A model placed once
+    // at load already carries that transform in its skin palette, so applying it
+    // again would draw it twice as far out and twice as large.
+    void MarkLivePlacement() { livePlacement_ = true; }
+    bool LivePlacement() const { return livePlacement_; }
     const Mat4& Placement() const { return placement_; }
 
     // How this instance is marked: solid pieces are drawn as they are, a ghost
@@ -135,6 +141,7 @@ private:
     bool warnedCubicSpline_ = false;
     float uvPerMetre_ = 1.0f;
     Mat4 placement_;
+    bool livePlacement_ = false;
     Vec3 tint_ = Vec3(1.0f, 1.0f, 1.0f);
     bool replace_ = false;
     float alpha_ = 1.0f;
