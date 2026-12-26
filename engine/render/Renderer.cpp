@@ -962,6 +962,15 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
     if (fitToViewer) {
         center = viewer;
         radius = static_cast<float>(EnvInt("NAWAH_SHADOW_RADIUS", 45, 10, 400));
+        // A sphere of 45 m around the viewer is a good fit for a camera at eye
+        // level and useless for one 95 m up: it never reaches the ground, so an
+        // aerial frame has no shadows at all. Grow the sphere with the camera's
+        // height so the same scene keeps its shadows from any angle, and stop
+        // growing before the texel budget is spent.
+        const float heightAboveGround = viewer.y - 1.5f;
+        if (heightAboveGround > 20.0f) {
+            radius = std::min(400.0f, std::max(radius, heightAboveGround * 1.8f));
+        }
     }
 
     // Nothing moved and the light has not turned: the map on the GPU is still the
