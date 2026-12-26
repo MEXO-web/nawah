@@ -488,6 +488,7 @@ bool g_physicsOn = false;
 // it. Without this, "physical" tinted the piece and created no body at all, and
 // the piece hung in the air where it was put.
 extern "C" void NawahSetPhysics(int on);
+extern "C" int NawahWalkerShow(int on);
 
 void EnsurePhysicsForMode(const std::string& mode) {
     if (mode != "physical") return;
@@ -1980,6 +1981,18 @@ int RunEngine(nawah::Platform& platform) {
     double fpsBusySeconds = 0.0;
 
     while (platform.PumpEvents()) {
+        // The page asks for the walker through NawahWalkerShow; a run asks the
+        // same way, once the camera is on the scene's own position, and prints
+        // what the call returned - so a missing walker is a number, not a note.
+        static int walkerFrame = 0;
+        if (++walkerFrame == 3) {
+            if (const char* walkerEnvironment = std::getenv("NAWAH_WALKER")) {
+                const int shown = NawahWalkerShow(
+                    walkerEnvironment[0] != '\0' && walkerEnvironment[0] != '0' ? 1 : 0);
+                std::fprintf(stderr, "nawah: walker show -> %d%s\n", shown,
+                             shown ? "" : (g_nodeError.empty() ? "" : (" (" + g_nodeError + ")").c_str()));
+            }
+        }
 #if defined(__EMSCRIPTEN__)
         if (g_hidden) {
             // Nothing behind a locked screen: no draw, no physics, no uploads.
@@ -4206,10 +4219,15 @@ EMSCRIPTEN_KEEPALIVE int NawahWalkerShow(int on) {
             // Where he is looking, on the ground, and not inside a piece: walk the
             // spot back along that line until the body fits. A body dropped into
             // a wall is a body he cannot see.
-            nawah::Vec3 spot(g_cameraPosition.x + forward.x * 3.5f, 0.0f,
+            // The feet start at the ground the camera is standing on, not at
+            // y 0: a street whose surface is above zero would otherwise drop
+            // him underneath it, where no floor is below him to catch him.
+            const float groundY = g_cameraPosition.y - g_walker.eye;
+            const float startY = groundY > 0.0f ? groundY : 0.0f;
+            nawah::Vec3 spot(g_cameraPosition.x + forward.x * 3.5f, startY,
                              g_cameraPosition.z + forward.z * 3.5f);
             for (float distance = 3.5f; distance >= 0.6f; distance -= 0.4f) {
-                const nawah::Vec3 candidate(g_cameraPosition.x + forward.x * distance, 0.0f,
+                const nawah::Vec3 candidate(g_cameraPosition.x + forward.x * distance, startY,
                                             g_cameraPosition.z + forward.z * distance);
                 if (!WalkerBlocked(candidate)) { spot = candidate; break; }
             }
