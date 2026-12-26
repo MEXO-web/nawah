@@ -19,8 +19,12 @@ import sys
 
 GLB = 'scenes/city/city-road-noplate.glb'
 ASPHALT = {'ROAD_NEW', 'ROAD_WORNED', 'ASPHALT_BARE'}
-MODELS = ['b00-brick', 'b01-plaster', 'b02-stone', 'b03-brick', 'b04-plaster',
-          'b05-stone', 'b06-brick', 'b09-brick', 'b10-plaster', 'b11-stone']
+# The repo already carries shop models: 5.8-13.2 m wide, a shopfront at street
+# level. A four-storey block scaled down is still a four-storey block.
+MODELS = ['shop-a', 'shop-b', 'shop-c', 'shop-d']
+MODEL_DIR = 'scenes/shop'
+STEP = (6.0, 8.0)
+SKIP = 0.10
 Z_START, Z_END = 56.0, 150.0
 SETBACK = (5.0, 10.0)
 # Two rows: shops at the kerb line and a second, smaller row behind them.
@@ -111,18 +115,18 @@ def main():
     while z < Z_END:
         left, right, y = edge_at(z)
         for side, edge in ((-1, left), (1, right)):
-            if random.random() < 0.25:      # gaps in the row, not a wall of shops
+            if random.random() < SKIP:      # a few gaps, not a solid wall
                 continue
             model = MODELS[index % len(MODELS)]
             index += 1
             setback = random.uniform(*SETBACK)
-            scale = random.uniform(0.45, 0.75)   # small shops, not four-storey blocks
+            scale = random.uniform(0.80, 1.05)
             x = edge + side * setback
             # Rotate so the facade faces the road whichever side it is on.
             rot = -90 if side > 0 else 90
-            out.append('model scenes/packed/models/%s.glb at %.2f %.2f %.2f rot %d scale %.2f'
-                       % (model, x, y - 0.02, z, rot, scale))
-        z += random.uniform(9.0, 14.0)
+            out.append('model %s/%s.glb at %.2f %.2f %.2f rot %d scale %.2f'
+                       % (MODEL_DIR, model, x, y - 0.02, z, rot, scale))
+        z += random.uniform(*STEP)
     print('\n'.join(out))
     print('', file=sys.stderr)
     print('%d buildings between z %.0f and %.0f' % (len(out), Z_START, Z_END), file=sys.stderr)
