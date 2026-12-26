@@ -27,13 +27,30 @@ TILE = 2.0
 MATERIAL = 'brushed_concrete'
 
 
+RAISE = 0.22  # how far the pavement stands above the grass beside it
+
+
 def quad(positions, normals, uvs, indices, x0, x1, z0, z1):
     base = len(positions)
     for px, pz in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
-        positions.append((px, 0.0, pz))
+        positions.append((px, RAISE, pz))
         normals.append((0.0, 1.0, 0.0))
         uvs.append((px / TILE, pz / TILE))
     indices += [base, base + 2, base + 1, base, base + 3, base + 2]
+
+
+def wall(positions, normals, uvs, indices, x, z0, z1, facing):
+    """The vertical face of the kerb. Vertical geometry takes the sun at a
+    glancing angle, so the edge reads as a darker line instead of a colour step."""
+    base = len(positions)
+    for py, pz in ((0.0, z0), (RAISE, z0), (RAISE, z1), (0.0, z1)):
+        positions.append((x, py, pz))
+        normals.append((facing, 0.0, 0.0))
+        uvs.append((pz / TILE, py / TILE))
+    # Both windings: the engine culls back faces, and which way a vertical quad
+    # faces depends on which side of the pavement the camera is on.
+    indices += [base, base + 2, base + 1, base, base + 3, base + 2]
+    indices += [base, base + 1, base + 2, base, base + 2, base + 3]
 
 
 def main():
@@ -48,26 +65,31 @@ def main():
     rx1 = rx0 - WIDTH
     for x0, x1, name in ((lx1, lx0, 'kerb-left'), (rx1, rx0, 'kerb-right')):
         positions, normals, uvs, indices = [], [], [], []
+        wallIndices = []
         z = Z0
         while z < Z1:
             zn = min(z + STEP, Z1)
             quad(positions, normals, uvs, indices, x0, x1, z, zn)
+            # Both long faces, so the step shows whichever side the camera is on.
+            wall(positions, normals, uvs, wallIndices, x0, z, zn, -1.0 if x0 < x1 else 1.0)
+            wall(positions, normals, uvs, wallIndices, x1, z, zn, 1.0 if x0 < x1 else -1.0)
             z = zn
-        write(positions, normals, uvs, indices, name)
+        write(positions, normals, uvs, indices, wallIndices, name)
         print('%s  x %.1f..%.1f, z %.0f..%.0f' % (name, x0, x1, Z0, Z1))
 
 
-def write(positions, normals, uvs, indices, name):
+def write(positions, normals, uvs, indices, wallIndices, name):
     pos = b''.join(struct.pack('<3f', *p) for p in positions)
     nrm = b''.join(struct.pack('<3f', *n) for n in normals)
     uv = b''.join(struct.pack('<2f', *t) for t in uvs)
     idx = b''.join(struct.pack('<I', i) for i in indices)
+    widx = b''.join(struct.pack('<I', i) for i in wallIndices)
 
     def pad(b):
         return b + b'\0' * ((4 - len(b) % 4) % 4)
 
     views, chunks, offset = [], [], 0
-    for blob in (pos, nrm, uv, idx):
+    for blob in (pos, nrm, uv, idx, widx):
         blob = pad(blob)
         views.append({'buffer': 0, 'byteOffset': offset, 'byteLength': len(blob)})
         chunks.append(blob)
@@ -82,9 +104,16 @@ def write(positions, normals, uvs, indices, name):
         'scenes': [{'nodes': [0]}],
         'nodes': [{'name': name, 'mesh': 0}],
         'meshes': [{'name': name, 'primitives': [
-            {'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0}]}],
+            {'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0},
+            {'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 4, 'material': 1}]}],
         'materials': [{'name': 'pavement',
                        'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0,
+                                                'baseColorTexture': {'index': 0},
+                                                'metallicRoughnessTexture': {'index': 2}},
+                       'normalTexture': {'index': 1}},
+                      {'name': 'kerb-face',
+                       'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 1.0,
+                                                'baseColorFactor': [0.15, 0.15, 0.15, 1.0],
                                                 'baseColorTexture': {'index': 0},
                                                 'metallicRoughnessTexture': {'index': 2}},
                        'normalTexture': {'index': 1}}],
@@ -98,6 +127,7 @@ def write(positions, normals, uvs, indices, name):
             {'bufferView': 1, 'componentType': 5126, 'count': len(normals), 'type': 'VEC3'},
             {'bufferView': 2, 'componentType': 5126, 'count': len(uvs), 'type': 'VEC2'},
             {'bufferView': 3, 'componentType': 5125, 'count': len(indices), 'type': 'SCALAR'},
+            {'bufferView': 4, 'componentType': 5125, 'count': len(wallIndices), 'type': 'SCALAR'},
         ],
         'bufferViews': views,
         'buffers': [{'byteLength': len(binary)}],
