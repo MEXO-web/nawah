@@ -804,6 +804,7 @@ void Renderer::BeginFrame(int width, int height) {
     stats_.mainTriangles = 0;
     stats_.shadowDraws = 0;
     stats_.shadowTriangles = 0;
+    stats_.shadowCulled = 0;
     stats_.skyDraws = 0;
     stats_.aoPasses = 0;
 }
@@ -873,10 +874,22 @@ void Renderer::RenderShadowMap(const std::vector<Model*>& models, const Vec3& vi
             // The shadow map follows the camera's level choice: a tree 200 m out
             // casts the shadow of its decimated mesh, and one past the far
             // distance casts none.
-            const Vec3 center = world.TransformPoint(model->LocalCenter());
+            const Vec3 pieceCenter = world.TransformPoint(model->LocalCenter());
             const float worldScale = Length(Vec3(world.m[0], world.m[1], world.m[2]));
-            const int level = LevelFor(*model, center, viewer, worldScale);
+            const int level = LevelFor(*model, pieceCenter, viewer, worldScale);
             if (level == 2) continue;
+            // The shadow volume is a sphere around the viewer, and a piece whose
+            // own bounding sphere does not reach it cannot cast into it: the map
+            // is fitted to that sphere, so the draw would be clipped away in
+            // hardware after paying for the vertex work. Every model in the
+            // street was being drawn twice, once into the map and once into the
+            // frame, and the far half of the street was in that second draw for
+            // nothing.
+            const float pieceRadius = model->Radius() * worldScale;
+            if (Length(pieceCenter - center) - pieceRadius > radius) {
+                stats_.shadowCulled += 1;
+                continue;
+            }
 
             const Material* material = (call.material >= 0 && static_cast<size_t>(call.material) < model->Materials().size())
                                      ? &model->Materials()[static_cast<size_t>(call.material)] : nullptr;

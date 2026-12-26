@@ -76,6 +76,7 @@ public:
         int shadowTriangles = 0;
         int skyDraws = 0;
         int aoPasses = 0;
+        int shadowCulled = 0;   // shadow draws skipped: the piece is outside the shadow sphere
         int distantDraws = 0;   // draws that used the decimated level
         int culledDraws = 0;    // draws skipped because the model was too far to matter
     };

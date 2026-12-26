@@ -2652,11 +2652,12 @@ int RunEngine(nawah::Platform& platform) {
             const nawah::Renderer::Stats& frameStats = renderer.GetStats();
             std::fprintf(stderr,
                          "nawah: %.1f fps, %d triangles, %d draws (%d decimated, %d culled by distance)\n"
-                         "nawah: passes: main %d draws / %d tris, shadow %d draws / %d tris, sky %d, ao %d\n",
+                         "nawah: passes: main %d draws / %d tris, shadow %d draws / %d tris (%d culled by the shadow sphere), sky %d, ao %d\n",
                          g_framesPerSecond, frameStats.triangles, frameStats.drawCalls,
                          frameStats.distantDraws, frameStats.culledDraws,
                          frameStats.mainDraws, frameStats.mainTriangles, frameStats.shadowDraws,
-                         frameStats.shadowTriangles, frameStats.skyDraws, frameStats.aoPasses);
+                         frameStats.shadowTriangles, frameStats.shadowCulled,
+                         frameStats.skyDraws, frameStats.aoPasses);
             if (g_walker.enabled && std::getenv("NAWAH_WALK_DEBUG") != nullptr && g_walker.steps < 2) {
                 for (const SceneNode& node : g_nodes) {
                     nawah::Vec3 low, high;
