@@ -68,7 +68,29 @@ void LabelFollowsThePiece() {
 
 void Catalogue() {
     std::printf("the catalogue is the one list the bar is built from\n");
-    Check(nawah::PieceKindCount() == 6, "six pieces");
+    // The pieces the bar must offer, by path. A count is a number that goes
+    // stale the moment a piece is added - it said six while the bar offered ten,
+    // and the failure told nobody which piece was missing. The paths do.
+    const char* expected[] = {
+        "scenes/city/road-20.glb",
+        "scenes/city/pavement-20.glb",
+        "scenes/street/markings-centre-20.glb",
+        "../nawah-store/models/poly-farmhouse.glb",
+        "scenes/street/lamp-american.glb",
+        "scenes/player/car-a.glb",
+        "scenes/player/car-b.glb",
+        "scenes/player/car-c.glb",
+        "scenes/city/box.glb",
+        "scenes/city/car-neutral.glb",
+    };
+    int found = 0;
+    for (const char* wanted : expected) {
+        for (int i = 0; i < nawah::PieceKindCount(); ++i) {
+            if (std::string(nawah::PieceKindAt(i).path) == wanted) { ++found; break; }
+        }
+    }
+    Check(found == static_cast<int>(sizeof(expected) / sizeof(expected[0])),
+          "every piece the bar must offer is in the catalogue");
     for (int i = 0; i < nawah::PieceKindCount(); ++i) {
         Check(nawah::PieceKindAt(i).label[0] != '\0', "every piece has a label");
         Check(nawah::PieceKindAt(i).path[0] != '\0', "every piece has a path");
