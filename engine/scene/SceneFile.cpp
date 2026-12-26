@@ -46,19 +46,23 @@ bool ParseSceneText(const std::string& text, SceneDescription* out, std::string*
                 } else if (word == "rot") {
                     ok = static_cast<bool>(line >> placement.rotationYDegrees);
                 } else if (word == "scale") {
-                    ok = static_cast<bool>(line >> placement.scale);
                     // A scale that is not a finite positive number is not a
                     // transform, it is a file that will draw nothing and say
                     // nothing: 1e400 arrives as infinity and s:-5 mirrors the
-                    // piece through itself. Refused here, where the line number
-                    // is still known.
-                    if (ok && (!std::isfinite(placement.scale) || placement.scale <= 0.0f)) {
+                    // piece through itself. Read into a double first, because a
+                    // value too large for the stream fails the read itself and
+                    // the generic "could not read the value" would hide which
+                    // setting was wrong.
+                    double rawScale = 0.0;
+                    ok = static_cast<bool>(line >> rawScale);
+                    if (!ok || !std::isfinite(rawScale) || rawScale <= 0.0) {
                         if (error) {
                             *error = "line " + std::to_string(lineNumber) +
                                      ": scale must be a finite number above zero";
                         }
                         return false;
                     }
+                    placement.scale = static_cast<float>(rawScale);
                 } else if (word == "tex") {
                     ok = static_cast<bool>(line >> placement.maxTextureSize);
                 } else if (word == "name") {

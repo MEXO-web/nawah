@@ -218,6 +218,15 @@ else()
         add_test(NAME physics COMMAND nawah_physics_tests)
     endif()
 
+    # The scene's own text format: what it reads, what it refuses, and the line
+    # it names when it refuses. No window, no GL, no assets.
+    add_executable(nawah_scene_tests tests/test_scene_file.cpp engine/scene/SceneFile.cpp)
+    # SceneFile.h reaches the renderer's Sky struct, which reaches Mesh.h, which
+    # includes GLES3/gl3.h. The tests never call a GL function; the header is the
+    # only thing that needs to be found, and the repo carries it.
+    target_include_directories(nawah_scene_tests PRIVATE engine engine/third_party/khronos)
+    add_test(NAME scene_file COMMAND nawah_scene_tests)
+
     # The editor's own decisions: the label the engine builds for the piece it
     # placed, the catalogue the bar is built from, and a saved street read back.
     # No window, no GL, no assets: they call the functions the app calls.
