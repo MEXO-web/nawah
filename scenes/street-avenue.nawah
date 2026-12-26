@@ -44,7 +44,7 @@ camera.position -11.5 3.10 66
 camera.target -11.5 2.70 112
 camera.fov 58
 
-light.direction 0.0000 -0.6428 -0.7660
+light.direction -0.4390 -0.6428 -0.6270
 light.color 1.0 0.94 0.85
 light.intensity 2.4
 sky.ambient 1.0
