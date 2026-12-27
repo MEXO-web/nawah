@@ -33,6 +33,46 @@ bool CssSize(double* outW, double* outH) {
     return true;
 }
 
+// A path the engine opens is a path a project file chose, and on the web a path
+// is a URL: the browser resolves it against the page and fetches it from wherever
+// it names. So a file may only be opened from inside the page it was served from.
+// This is the other end of the rule ResolveAssetPath applies to a sidecar: that
+// one keeps a texture inside the project tree, this one keeps every open inside
+// the page's own origin.
+bool IsPageRelativePath(const char* path) {
+    if (path == nullptr || path[0] == '\0') return false;
+    if (path[0] == '/' && path[1] == '/') return false;    // "//host/path" names another origin
+    // A scheme is a colon before the first slash: "https:", "data:", "blob:",
+    // "javascript:". A drive letter ("C:/...") is refused by the same test, and a
+    // backslash, which some URL parsers read as a slash, is refused outright.
+    bool seenSlash = false;
+    for (const char* cursor = path; *cursor != '\0'; ++cursor) {
+        if (*cursor == '\\') return false;
+        if (*cursor == '/') { seenSlash = true; continue; }
+        if (*cursor == ':' && !seenSlash) return false;
+    }
+
+    // Containment, the same rule as ResolveAssetPath: ".." may climb to the page
+    // root and descend anywhere inside it, and is refused the moment it would step
+    // above it. A path that ends on the root itself names no file.
+    int depth = 0;
+    const char* segment = path;
+    for (;;) {
+        const char* slash = std::strchr(segment, '/');
+        const size_t length = slash != nullptr ? static_cast<size_t>(slash - segment)
+                                               : std::strlen(segment);
+        if (length == 2 && segment[0] == '.' && segment[1] == '.') {
+            if (depth == 0) return false;      // would climb above the page root
+            --depth;
+        } else if (length != 0 && !(length == 1 && segment[0] == '.')) {
+            ++depth;
+        }
+        if (slash == nullptr) break;
+        segment = slash + 1;
+    }
+    return depth > 0;
+}
+
 // One platform instance exists, and the page needs to reach it to push input in.
 WebPlatform* g_platform = nullptr;
 } // namespace
@@ -185,6 +225,15 @@ void WebPlatform::PushMove(float forward, float right, float up, bool sprint) {
 void WebPlatform::PushRecenter() { input_.recenter = true; }
 
 bool WebPlatform::LoadFile(const char* path, std::vector<unsigned char>* out) {
+    // Every open on this platform passes through here, which is why the rule is
+    // here and not at each caller: one place to check, nothing to forget. The path
+    // can come from a scene file, so it is a path that file chooses.
+    if (!IsPageRelativePath(path)) {
+        std::fprintf(stderr, "nawah: refusing '%s': not a path inside the page\n",
+                     path != nullptr ? path : "(null)");
+        return false;
+    }
+
     struct Context {
         bool done = false;
         bool ok = false;
@@ -260,3 +309,4 @@ EMSCRIPTEN_KEEPALIVE int NawahContextSamples(void) { return nawah::g_contextSamp
 EMSCRIPTEN_KEEPALIVE int NawahAntialiasAsked(void) { return nawah::g_antialiasAsked; }
 
 } // extern "C"
+
