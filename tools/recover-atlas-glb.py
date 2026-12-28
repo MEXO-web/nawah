@@ -134,16 +134,24 @@ def main():
         return 0
 
     written = 0
+    write_failures = 0
     for entry, data, state in recovered:
         if state == "already present":
             continue
         target = os.path.join(args.out, entry["path"])
-        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-        with open(target, "wb") as f:
-            f.write(data)
+        try:
+            os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(data)
+        except OSError as error:
+            # Say which file and why, and keep going to the end, so one run
+            # names every file that could not be written instead of the first.
+            print(f"could not write {target}: {error}", file=sys.stderr)
+            write_failures += 1
+            continue
         written += 1
-    print(f"\nwritten: {written} file(s)")
-    return 0
+    print(f"\nwritten: {written} file(s), failed: {write_failures}")
+    return 0 if write_failures == 0 else 1
 
 
 if __name__ == "__main__":
