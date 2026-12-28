@@ -800,7 +800,7 @@
   document.getElementById('openBtn').addEventListener('click', function(){
     // One button, two honest jobs: enter the workspace, or retry the engine that
     // did not start. The state says which one it is doing.
-    if (state.failed) { retryEngine(); return; }
+    if (state.failed) { window.nawahRetryEngine(); return; }
     openScene();
   });
   document.getElementById('backBtn').addEventListener('click', function(){
@@ -1847,8 +1847,12 @@ window.nawahStartEngine = function () {
 var startEngineOnLoad = (function () {
   function fail(error) {
     var text = String((error && error.message) || error);
-    setState({ failed: true, error: text });
-    showFatal('تعذّر تشغيل المحرك', text);
+    // A module has its own scope: setState and showFatal live in the page's own
+    // script and are reachable only through window. Calling them bare here threw
+    // "setState is not defined" before the engine was ever started, which killed
+    // the whole module and left the page dead on load.
+    window.nawahSetState({ failed: true, error: text });
+    window.nawahFatal('تعذّر تشغيل المحرك', text);
   }
   // The engine's module arrives with its own script, which the build loads
   // asynchronously: starting before it is on the page is not a slow start, it is
@@ -1869,18 +1873,18 @@ var startEngineOnLoad = (function () {
       setTimeout(ask, 25);
     })();
   }
-  setState({});
+  window.nawahSetState({});
   start();
   return start;
 })();
 
 // The failed state's one job is the retry, and a cached rejection is not an
 // answer forever: the promise is dropped first so the next tap really tries.
-function retryEngine(){
+window.nawahRetryEngine = function retryEngine(){
   window.__nawahEnginePromise = null;
-  setState({ failed: false, error: '' });
+  window.nawahSetState({ failed: false, error: '' });
   startEngineOnLoad();
-}
+};
 
 // ?editor=0 forces the phone layout on a desktop, for looking at that side.
 (async function () {
