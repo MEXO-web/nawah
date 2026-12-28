@@ -123,6 +123,36 @@ function finish(ok, report) {
   process.exit(ok ? 0 : 1);
 }
 
+// Everything the page says while it starts, kept so a failure can name its own
+// cause: a console error, a failed request, an uncaught exception. The readiness
+// wait below is silent about all of them, and a page that threw on load and a
+// page whose engine is merely slow look exactly the same from here.
+const consoleLines = [];
+function noteConsole(line) {
+  consoleLines.push(line);
+  if (consoleLines.length > 200) consoleLines.shift();
+  console.error(`  page: ${line}`);
+}
+socket.addEventListener('message', (event) => {
+  let message;
+  try { message = JSON.parse(event.data); } catch (e) { return; }
+  const params = message.params || {};
+  if (message.method === 'Runtime.consoleAPICalled') {
+    const text = (params.args || []).map((a) => {
+      if (a.value !== undefined) return typeof a.value === 'string' ? a.value : JSON.stringify(a.value);
+      return a.description || a.type || '';
+    }).join(' ');
+    noteConsole(`${params.type || 'log'}: ${text}`);
+  } else if (message.method === 'Log.entryAdded') {
+    const entry = params.entry || {};
+    noteConsole(`${entry.level || 'log'}: ${entry.text || ''}${entry.url ? `  (${entry.url})` : ''}`);
+  } else if (message.method === 'Runtime.exceptionThrown') {
+    const details = params.exceptionDetails || {};
+    noteConsole(`uncaught: ${(details.exception && details.exception.description) || details.text || 'exception'}`);
+  }
+});
+
+await send('Log.enable');
 await send('Runtime.enable');
 await send('Page.enable');
 
@@ -133,7 +163,38 @@ const ready = await until(`(() => {
   const b = document.getElementById('openBtn');
   return !!(b && !b.disabled);
 })()`, waitSeconds);
-if (!ready) finish(false, { stage: 'engine did not become ready', url });
+
+// What the page thinks of itself at the moment of the verdict: whether its
+// module is there at all, what the engine answers through its own readiness
+// function, and what the page is saying under the hub. A disabled button on its
+// own does not say which of those went wrong.
+const probe = await (async () => {
+  try {
+    return await evaluate(`(() => {
+      const button = document.getElementById('openBtn');
+      const subline = document.getElementById('hubSubline');
+      let nawahReady = null;
+      try {
+        nawahReady = (typeof Module === 'undefined' || typeof Module._NawahReady !== 'function')
+          ? 'no Module._NawahReady'
+          : String(Module._NawahReady());
+      } catch (e) {
+        nawahReady = 'threw: ' + e;
+      }
+      return {
+        moduleLoaded: typeof Module !== 'undefined',
+        nawahReady,
+        hubSubline: subline ? subline.textContent : null,
+        openBtnDisabled: button ? !!button.disabled : null,
+      };
+    })()`);
+  } catch (e) {
+    return { error: String((e && e.message) || e) };
+  }
+})();
+console.error(`  ... probe  ${JSON.stringify(probe)}`);
+
+if (!ready) finish(false, { stage: 'engine did not become ready', url, probe, console: consoleLines.slice(-60) });
 
 stage('engine ready');
 await evaluate(`document.getElementById('openBtn').click(), true`);
@@ -244,4 +305,6 @@ finish(same && restored && emptied === 0, {
   nameInChip: chip,
   nameInField: nameField,
   exportedBytes: exportedText.length,
+  probe,
+  console: consoleLines.slice(-60),
 });
