@@ -293,7 +293,15 @@ const ready = await until(`(() => {
 sampling = false;
 await sampler;
 
-const probe = samples.length ? samples[samples.length - 1] : { error: 'no sample was taken' };
+// The verdict's own reading, taken now rather than reused from the timeline: the
+// timeline stops when the wait does, and its last sample can be seconds old - on
+// a fast run it is the reading from before the tap that started the engine.
+let probe;
+try {
+  probe = await evaluate(probeExpr);
+} catch (e) {
+  probe = samples.length ? samples[samples.length - 1] : { error: String((e && e.message) || e) };
+}
 console.error(`  ... probe  ${JSON.stringify(probe)}`);
 
 if (!ready) finish(false, {
