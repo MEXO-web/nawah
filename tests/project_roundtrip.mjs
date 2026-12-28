@@ -31,7 +31,11 @@ const child = spawn(chrome, [
   '--window-size=1280,800', '--hide-scrollbars',
   `--user-data-dir=${out}/chrome-profile-${port}`,
   `--remote-debugging-port=${port}`,
-  url,
+  // about:blank, and the real page is opened from here once the protocol is
+  // listening. A page given to Chrome on the command line starts loading before
+  // the socket is up, so the requests that matter most - the wasm, the modules
+  // - are the ones nobody sees.
+  'about:blank',
 ], { stdio: ['ignore', 'pipe', 'pipe'] });
 child.stderr.on('data', () => {});
 
@@ -152,9 +156,95 @@ socket.addEventListener('message', (event) => {
   }
 });
 
+// The network, request by request. A page whose module 404s and a page whose
+// module never arrives look identical from the console; only the requests say
+// which one happened, and only if somebody is listening before they start.
+const requests = new Map();
+const network = [];
+function noteNetwork(entry) {
+  network.push(entry);
+  if (network.length > 400) network.shift();
+}
+socket.addEventListener('message', (event) => {
+  let message;
+  try { message = JSON.parse(event.data); } catch (e) { return; }
+  const params = message.params || {};
+  if (message.method === 'Network.requestWillBeSent') {
+    const request = params.request || {};
+    requests.set(params.requestId, { url: request.url, type: params.type || '' });
+  } else if (message.method === 'Network.responseReceived') {
+    const response = params.response || {};
+    const known = requests.get(params.requestId) || {};
+    noteNetwork({ url: response.url || known.url, status: response.status,
+                  type: params.type || known.type, mime: response.mimeType || '' });
+  } else if (message.method === 'Network.loadingFailed') {
+    const known = requests.get(params.requestId) || {};
+    noteNetwork({ url: known.url, failed: params.errorText || 'failed', type: params.type || known.type });
+    console.error(`  net: FAILED ${known.url || '(unknown)'}  ${params.errorText || ''}`);
+  }
+});
+
 await send('Log.enable');
 await send('Runtime.enable');
 await send('Page.enable');
+await send('Network.enable');
+await send('Page.navigate', { url });
+
+// What the page thinks of itself, in one reading: whether a start was ever
+// asked for, whether the module answers its own readiness function, what the
+// boot overlay is saying, and whether the page has put up its error panel. A
+// disabled button on its own says none of that.
+const probeExpr = `(() => {
+  const text = (id) => { const el = document.getElementById(id); return el ? el.textContent : null; };
+  const shown = (id) => { const el = document.getElementById(id); return el ? el.classList.contains('on') : null; };
+  const button = document.getElementById('openBtn');
+  const boot = document.getElementById('boot');
+  let nawahReady = null;
+  try {
+    nawahReady = (typeof Module === 'undefined' || typeof Module._NawahReady !== 'function')
+      ? 'no Module._NawahReady'
+      : String(Module._NawahReady());
+  } catch (e) {
+    nawahReady = 'threw: ' + e;
+  }
+  return {
+    moduleLoaded: typeof Module !== 'undefined',
+    nawahReady,
+    hubSubline: text('hubSubline'),
+    openBtnDisabled: button ? !!button.disabled : null,
+    startAskedSeconds: window.__nawahStartAskedAt
+      ? Math.round((Date.now() - window.__nawahStartAskedAt) / 1000) : 0,
+    bootShowing: boot ? !boot.classList.contains('done') : null,
+    bootLabel: text('bootLabel'),
+    bootSub: text('bootSub'),
+    errorOn: shown('error'),
+    errorHeading: text('errorHeading'),
+    errorText: text('errorText'),
+  };
+})()`;
+
+// The same reading every five seconds while the page is waited on. One snapshot
+// at the end cannot tell a page that was stuck on its first line from one that
+// got there sixty seconds in, and those are different faults.
+const samples = [];
+let sampling = true;
+const sampler = (async () => {
+  while (sampling) {
+    const at = Math.round((Date.now() - started) / 1000);
+    try {
+      const sample = await evaluate(probeExpr);
+      samples.push({ at, ...sample });
+      const firstErrorLine = sample.errorOn && sample.errorText ? String(sample.errorText).split('\n')[0] : '';
+      console.error(`  t+${at}s  nawahReady=${sample.nawahReady}  openBtnDisabled=${sample.openBtnDisabled}` +
+        `  asked=${sample.startAskedSeconds}s  boot=${sample.bootShowing} (${sample.bootLabel || '?'} / ${sample.bootSub || '?'})` +
+        (firstErrorLine ? `  ERROR: ${firstErrorLine}` : ''));
+    } catch (e) {
+      samples.push({ at, error: String((e && e.message) || e) });
+      console.error(`  t+${at}s  probe did not answer: ${(e && e.message) || e}`);
+    }
+    await sleep(5000);
+  }
+})();
 
 // The page's own readiness signal: the open button is enabled when the engine
 // has said it is ready. Asking the module directly is unreliable while it is
@@ -163,38 +253,20 @@ const ready = await until(`(() => {
   const b = document.getElementById('openBtn');
   return !!(b && !b.disabled);
 })()`, waitSeconds);
+sampling = false;
+await sampler;
 
-// What the page thinks of itself at the moment of the verdict: whether its
-// module is there at all, what the engine answers through its own readiness
-// function, and what the page is saying under the hub. A disabled button on its
-// own does not say which of those went wrong.
-const probe = await (async () => {
-  try {
-    return await evaluate(`(() => {
-      const button = document.getElementById('openBtn');
-      const subline = document.getElementById('hubSubline');
-      let nawahReady = null;
-      try {
-        nawahReady = (typeof Module === 'undefined' || typeof Module._NawahReady !== 'function')
-          ? 'no Module._NawahReady'
-          : String(Module._NawahReady());
-      } catch (e) {
-        nawahReady = 'threw: ' + e;
-      }
-      return {
-        moduleLoaded: typeof Module !== 'undefined',
-        nawahReady,
-        hubSubline: subline ? subline.textContent : null,
-        openBtnDisabled: button ? !!button.disabled : null,
-      };
-    })()`);
-  } catch (e) {
-    return { error: String((e && e.message) || e) };
-  }
-})();
+const probe = samples.length ? samples[samples.length - 1] : { error: 'no sample was taken' };
 console.error(`  ... probe  ${JSON.stringify(probe)}`);
 
-if (!ready) finish(false, { stage: 'engine did not become ready', url, probe, console: consoleLines.slice(-60) });
+if (!ready) finish(false, {
+  stage: 'engine did not become ready',
+  url,
+  probe,
+  samples,
+  network: network.slice(-80),
+  console: consoleLines.slice(-60),
+});
 
 stage('engine ready');
 await evaluate(`document.getElementById('openBtn').click(), true`);
@@ -306,5 +378,7 @@ finish(same && restored && emptied === 0, {
   nameInField: nameField,
   exportedBytes: exportedText.length,
   probe,
+  samples,
+  network: network.slice(-80),
   console: consoleLines.slice(-60),
 });
