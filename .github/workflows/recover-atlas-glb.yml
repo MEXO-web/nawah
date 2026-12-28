@@ -31,23 +31,14 @@ jobs:
       # refuses; this catches anything the script did not.
       - name: Refuse anything that is not a new model file
         run: |
-          set -euo pipefail
-          # -uall: without it git collapses a new directory into one line
-          # ("?? scenes/city/"), and a directory line is not a .glb, so the guard
-          # would refuse a run that did exactly the right thing.
-          echo "--- what changed ---"
+          set -euxo pipefail
           git status --porcelain -uall
-          bad=0
-          while IFS= read -r line; do
-            if [ -z "$line" ]; then continue; fi
-            case "$line" in
-              "?? scenes/"*.glb) ;;
-              "A  scenes/"*.glb) ;;
-              *) echo "refusing: $line" >&2; bad=1 ;;
-            esac
-          done < <(git status --porcelain -uall)
-          if [ "$bad" = "1" ]; then
-            echo "the run would change something other than adding model files; nothing was committed" >&2
+          # Everything this run may add is a new .glb under scenes/. Anything
+          # else - a modified file, a deleted one, a stray file somewhere else -
+          # means the run would change something nobody asked it to change.
+          if git status --porcelain -uall | grep -vE '^\?\? scenes/.+\.glb$' | grep -q .; then
+            echo "refusing: these are not new model files" >&2
+            git status --porcelain -uall | grep -vE '^\?\? scenes/.+\.glb$' >&2
             exit 1
           fi
           if [ -z "$(git status --porcelain -uall)" ]; then
