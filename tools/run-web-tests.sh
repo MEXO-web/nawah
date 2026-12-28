@@ -12,8 +12,19 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$(pwd)
 
-if [ ! -f build-web/index.wasm ]; then
-    echo "no build-web/index.wasm: run ./tools/build-web.sh first" >&2
+# Which build to serve: the one just compiled, or an artifact unpacked somewhere
+# else, through --from. The bytes that ship have to be the bytes that are
+# tested, and that only happens if the test can be pointed at the packed copy
+# instead of at the tree it was built from.
+src=build-web
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --from) src="${2:-}"; shift 2 ;;
+        *) echo "unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
+if [ ! -f "$src/index.wasm" ]; then
+    echo "no $src/index.wasm: run ./tools/build-web.sh first, or pass --from <unpacked artifact>" >&2
     exit 1
 fi
 
@@ -38,7 +49,7 @@ store="$site/nawah-store"
 mkdir -p "$page/scenes/city" "$page/scenes/street" \
          "$page/Assets/Library/Models/Vehicles/CarKit/Textures" \
          "$store/models"
-cp build-web/index.html build-web/index.js build-web/index.wasm "$page/"
+cp "$src/index.html" "$src/index.js" "$src/index.wasm" "$page/"
 # The editor's own modules and stylesheet: the page imports them, and a layout
 # without them is a page that 404s its modules and dies at "engine did not
 # become ready", which reads as a page failure and is a test failure.
