@@ -90,10 +90,17 @@ case_run "changed, declared" 0 "$work/changed-live" "$work/changed-payload" "--a
 printf 'orphan.txt\n# the file was never referenced; recorded on 2026-12-28\n' > "$work/accept-removed.txt"
 case_run "removed, declared" 0 "$work/gone-live" "$work/gone-payload" "--accept-removed $work/accept-removed.txt"
 
-# 7. a file the payload drops but the repository can rebuild is not a loss.
+# 7. a file the payload drops but the repository could rebuild: refused, because
+# rebuilding it is a possibility and not a result.
 mkdir -p "$work/covered-live/scenes" "$work/covered-payload"
 cp "$repo/scenes/from-source.glb" "$work/covered-live/scenes/from-source.glb"
-case_run "removed but rebuildable from the repository" 0 "$work/covered-live" "$work/covered-payload"
+case_run "dropped but rebuildable, not declared" 5 "$work/covered-live" "$work/covered-payload"
+
+# 7b. the same, declared: the person who publishes says it is intended.
+printf 'scenes/from-source.glb
+# rebuilt by tools/pack-scene.py; the publish carries it on purpose
+' > "$work/accept-covered.txt"
+case_run "dropped but rebuildable, declared" 0 "$work/covered-live" "$work/covered-payload" "--accept-removed $work/accept-covered.txt"
 
 # 8. the same bytes as a different kind of file: a symlink is not a copy.
 mkdir -p "$work/kind-live" "$work/kind-payload"
@@ -101,6 +108,12 @@ printf 'payload\n' > "$work/kind-payload/c.txt"
 printf 'payload\n' > "$work/kind-target.txt"
 ln -s ../kind-target.txt "$work/kind-live/c.txt"
 case_run "same bytes, different kind of file" 4 "$work/kind-live" "$work/kind-payload"
+
+# 10. a file the payload adds that the site does not have is not a loss.
+mkdir -p "$work/add-live" "$work/add-payload"
+printf 'kept\n' > "$work/add-live/k.txt"; printf 'kept\n' > "$work/add-payload/k.txt"
+printf 'brand new\n' > "$work/add-payload/new.txt"
+case_run "payload adds a file the site does not have" 0 "$work/add-live" "$work/add-payload"
 
 if [ -n "$deploy" ]; then
     if [ ! -f "$deploy" ]; then
