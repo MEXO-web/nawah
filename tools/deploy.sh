@@ -129,11 +129,24 @@ policy_code=$?
 set -e
 printf '%s\n' "$policy_out"
 
-removed_n=$(printf '%s\n' "$policy_out" | sed -n 's/.*removed  *[0-9]* file(s), [0-9]* bytes, of them \([0-9]*\) undeclared.*/\1/p' | tail -1)
-removed_b=$(printf '%s\n' "$policy_out" | sed -n 's/.*removed  *[0-9]* file(s), \([0-9]*\) bytes, of them [0-9]* undeclared.*/\1/p' | tail -1)
-changed_n=$(printf '%s\n' "$policy_out" | sed -n 's/.*changed  *[0-9]* file(s), [0-9]* bytes, of them \([0-9]*\) undeclared.*/\1/p' | tail -1)
-changed_b=$(printf '%s\n' "$policy_out" | sed -n 's/.*changed  *[0-9]* file(s), \([0-9]*\) bytes, of them [0-9]* undeclared.*/\1/p' | tail -1)
-: "${removed_n:=0}" "${removed_b:=0}" "${changed_n:=0}" "${changed_b:=0}"
+line_of() { printf '%s\n' "$policy_out" | grep -m1 "^parity-policy: $1 " || true; }
+num() { printf '%s' "$1" | sed -n "${2}p" | tail -1; }
+same_line=$(line_of same); covered_line=$(line_of covered)
+removed_line=$(line_of removed); changed_line=$(line_of changed)
+same_n=$(num "$same_line" 's/.*same  *\([0-9]*\) file.*/\1/')
+same_b=$(num "$same_line" 's/.*file(s), \([0-9]*\) bytes.*/\1/')
+covered_n=$(num "$covered_line" 's/.*of them \([0-9]*\) undeclared.*/\1/')
+[ -z "$covered_n" ] && covered_n=$(num "$covered_line" 's/.*covered  *\([0-9]*\) file.*/\1/')
+covered_b=$(num "$covered_line" 's/.*file(s), \([0-9]*\) bytes.*/\1/')
+removed_tot=$(num "$removed_line" 's/.*removed  *\([0-9]*\) file.*/\1/')
+removed_n=$(num "$removed_line" 's/.*of them \([0-9]*\) undeclared.*/\1/')
+removed_b=$(num "$removed_line" 's/.*file(s), \([0-9]*\) bytes.*/\1/')
+changed_tot=$(num "$changed_line" 's/.*changed  *\([0-9]*\) file.*/\1/')
+changed_n=$(num "$changed_line" 's/.*of them \([0-9]*\) undeclared.*/\1/')
+changed_b=$(num "$changed_line" 's/.*file(s), \([0-9]*\) bytes.*/\1/')
+for v in same_n same_b covered_n covered_b removed_tot removed_n removed_b changed_tot changed_n changed_b; do
+    eval "[ -n \"\${$v:-}\" ]" || eval "$v=0"
+done
 
 case "$policy_code" in
     0) ;;
@@ -150,6 +163,16 @@ case "$policy_code" in
         echo "with different content or a different kind of file. A matching path hides a" >&2
         echo "changed file; declare the exact path in an --exclude-file with its reason." >&2
         exit 4 ;;
+    5)
+        # Not the same problem as 3. Nothing is lost forever here - the repository
+        # can rebuild these - but the file still leaves the site until someone
+        # builds it. Rebuilding is a possibility, not a result.
+        echo "" >&2
+        echo "REFUSING TO PUBLISH: ${covered_n} file(s), ${covered_b} bytes would leave the live" >&2
+        echo "site even though the repository can rebuild them. A rebuild is a possibility," >&2
+        echo "not a result: the file is gone from the site until someone builds it. If that" >&2
+        echo "is intended, declare the exact paths in an --exclude-file with the reason." >&2
+        exit 5 ;;
     *)
         echo "deploy: the shared policy refused the arguments (exit $policy_code)" >&2
         exit 2 ;;
@@ -157,7 +180,12 @@ esac
 
 if [ "$check_only" = "1" ]; then
     echo ""
-    echo "check only: the shared policy accepted this payload; nothing was published"
+    echo "check only: verdict from tools/parity-policy.sh, exit $policy_code"
+    echo "check only:   same      ${same_n} file(s), ${same_b} bytes"
+    echo "check only:   covered   ${covered_n} file(s), ${covered_b} bytes (rebuildable from the repository)"
+    echo "check only:   removed   ${removed_tot} file(s), ${removed_b} bytes, of them ${removed_n} undeclared"
+    echo "check only:   changed   ${changed_tot} file(s), ${changed_b} bytes, of them ${changed_n} undeclared"
+    echo "check only: nothing was published"
     exit 0
 fi
 
