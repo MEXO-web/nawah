@@ -1,0 +1,64 @@
+name: recover atlas glb
+
+# The atlas *-b64.mjs modules wrap a .glb that exists nowhere else: not on the
+# site, not in this repository. This recovers them from the published page,
+# checks every one against tools/atlas-glb-manifest.json, and commits only when
+# every single one agrees.
+#
+# It is manual on purpose: it writes to main, and it should run when someone
+# decides it should, not on every push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recover and verify every model
+        run: |
+          set -euo pipefail
+          python3 tools/recover-atlas-glb.py \
+            --site https://mexo-web.github.io/isla-web/nawah \
+            --out . --cache-buster "run-${{ github.run_id }}"
+
+      # Add-only, and only under scenes/. A modified file would mean the tree
+      # already held something different under the same path, which the script
+      # refuses; this catches anything the script did not.
+      - name: Refuse anything that is not a new model file
+        run: |
+          set -euo pipefail
+          echo "--- what changed ---"
+          git status --porcelain
+          bad=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            case "$line" in
+              "?? scenes/"*.glb) ;;
+              "A  scenes/"*.glb) ;;
+              *) echo "refusing: $line" >&2; bad=1 ;;
+            esac
+          done < <(git status --porcelain)
+          if [ "$bad" = "1" ]; then
+            echo "the run would change something other than adding model files; nothing was committed" >&2
+            exit 1
+          fi
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "every model is already in the tree with the right bytes: nothing to commit"
+            exit 0
+          fi
+
+      - name: Commit the recovered models
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain)" ]; then exit 0; fi
+          git config user.name "Instinct Agent"
+          git config user.email "agent@instinct.com"
+          git add -A scenes
+          git commit -m "assets: the .glb behind the atlas modules, recovered and verified" \
+                     -m "Recovered from the published page by tools/recover-atlas-glb.py and checked against tools/atlas-glb-manifest.json: every model decoded to the size and sha256 the manifest names. The modules themselves are untouched."
+          git push
