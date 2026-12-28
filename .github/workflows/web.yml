@@ -62,6 +62,60 @@ jobs:
       - name: Run the page's tests
         run: ./tools/run-web-tests.sh
 
+  test-artifact:
+    # "The build passed" and "the file we hand over passed" are two different
+    # sentences, and only the second one is worth publishing. This job downloads
+    # the artifact the build job uploaded, digests those bytes, runs the same
+    # round trip against the unpacked copy, and digests again. A file that
+    # changes while it is being tested voids the result.
+    #
+    # It is a separate job on purpose: an artifact uploaded in a job is not
+    # reliably downloadable from that same job (the upload is still being
+    # indexed when the download starts), and a gate that fails on its own
+    # plumbing teaches people to ignore it.
+    #
+    # This job tests. It does not publish.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the artifact the build job uploaded
+        uses: actions/download-artifact@v4
+        with:
+          name: nawah-web-preview
+          path: preview/nawah-web-preview
+
+      - name: Test the artifact, not the build
+        run: |
+          set -e
+          digest() { (cd preview/nawah-web-preview && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
+          echo "--- what the artifact holds ---"
+          digest
+          before=$(digest | sha256sum | cut -d' ' -f1)
+          echo "commit under test:  ${GITHUB_SHA}"
+          echo "artifact:           nawah-web-preview"
+          echo "digest before test: $before"
+          echo "$before" > "$RUNNER_TEMP/artifact-digest.txt"
+          ./tools/run-web-tests.sh --from preview/nawah-web-preview
+          after=$(digest | sha256sum | cut -d' ' -f1)
+          echo "digest after test:  $after"
+          if [ "$before" != "$after" ]; then
+            echo "the artifact changed while it was being tested: the result is void" >&2
+            exit 1
+          fi
+          echo "tested artifact: nawah-web-preview digest $after commit ${GITHUB_SHA}"
+
+      # The digest the test signed off on, kept with the run so a deploy can be
+      # checked against it instead of against somebody's memory of it.
+      - name: Keep the tested digest with the run
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nawah-web-tested-digest
+          path: ${{ runner.temp }}/artifact-digest.txt
+          if-no-files-found: error
+
   runtime:
     # The build job proves the page compiles and its references exist. This one
     # proves the engine runs: it draws a frame, reads the pixels back and checks
