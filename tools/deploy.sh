@@ -82,6 +82,35 @@ for f in index.html index.js index.wasm; do
     if [ ! -f "$artifact/$f" ]; then echo "the artifact has no $f" >&2; exit 1; fi
 done
 
+# 5. The digest proves the bytes are the ones that were tested. It says nothing
+#    about the files that are on the live site and not in the artifact. Today
+#    the live nawah/ folder holds hundreds of files that this build does not
+#    produce, so a deploy that only checked the digest would match, pass, and
+#    delete all of them. A gate that approves a catastrophe is worse than none.
+echo ""
+echo "--- files on the live branch that this artifact does not contain ---"
+missing_list=$(git -C "$repo" ls-tree -r --name-only HEAD -- nawah \
+    | sed 's|^nawah/||' \
+    | while read -r rel; do
+          if [ ! -f "$artifact/$rel" ]; then printf '%s\n' "$rel"; fi
+      done)
+missing_count=$(printf '%s' "$missing_list" | grep -c . || true)
+if [ "${missing_count:-0}" -gt 0 ]; then
+    missing_bytes=$(printf '%s\n' "$missing_list" | while read -r rel; do
+            git -C "$repo" cat-file -s "HEAD:nawah/$rel" 2>/dev/null || echo 0
+        done | awk '{s+=$1} END {printf "%d", s+0}')
+    printf '%s\n' "$missing_list" | head -20
+    [ "$missing_count" -gt 20 ] && echo "  ... and $((missing_count - 20)) more"
+    echo "" >&2
+    echo "REFUSING TO PUBLISH: the live site has ${missing_count} file(s), ${missing_bytes} bytes," >&2
+    echo "that this artifact does not contain. Deploying it would delete them." >&2
+    echo "The digest cannot see this: the artifact is internally consistent and still" >&2
+    echo "smaller than what is being served. Build what is actually published, or" >&2
+    echo "publish into a folder instead of over one." >&2
+    exit 1
+fi
+echo "  none - every file on the live branch is in the artifact"
+
 echo ""
 echo "--- what would change ---"
 for f in index.html index.js index.wasm; do
