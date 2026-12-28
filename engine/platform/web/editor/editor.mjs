@@ -19,13 +19,57 @@ import {
   el, renderHierarchy, renderInspector, renderProject, renderConsole, renderProfiler,
   renderGame, renderScene, renderDocumentation, pieceName,
 } from './panels.mjs';
+import { renderMaterialEditor } from './materials.mjs';
 import {
   buildTitleBar, buildStatusLine, buildMenuBar, buildToolbar, buildDock, showToast, openModal, PANEL_TITLES,
 } from './chrome.mjs';
 
-export const PANELS = ['scene', 'game', 'hierarchy', 'inspector', 'project', 'console', 'profiler', 'documentation'];
+export const PANELS = ['scene', 'game', 'hierarchy', 'inspector', 'project', 'console', 'profiler', 'documentation', 'materialEditor'];
 
 const PROJECT_KEY = 'nawah.editor.projects.v1';
+
+/* The page kept its own projects before the editor had a store of its own.
+ * index.html writes { current, projects: { name: { pieces, updated } } } to
+ * `nawah.projects.v1`; this file writes { order, byName } to
+ * `nawah.editor.projects.v1`. Two keys, so a project built in one surface looked
+ * absent in the other.
+ *
+ * The two stores stay separate on purpose until someone unifies them properly.
+ * What is here is the one-way move, done once: if the editor has never had a
+ * project of its own and the page has one, the page's projects are copied into
+ * the editor's store and a flag records that it happened. The page's key is only
+ * ever read, never written, so the shell keeps working exactly as it did.
+ *
+ * Copying rather than writing both keys on every save is deliberate: two writers
+ * on one key erase each other's work eventually, and that failure would look
+ * exactly like the bug this fixes. A project that moves once is the smaller
+ * failure.
+ */
+const PAGE_PROJECT_KEY = 'nawah.projects.v1';
+const PAGE_PROJECTS_IMPORTED_KEY = 'nawah.editor.projects.imported.v1';
+
+/* The page's pieces and this file's pieces are the same thing under different
+ * names. index.html writes { p, x, z, r, s, m } - the model path is `p`, the
+ * turn is `r`, the scale is `s`, the mode is `m` - and every reader here asks for
+ * `path`, `turn`, `scale`, `mode`. Copying the page's array across as it stands
+ * imported nothing at all: every entry failed the `piece.path` filter, the store
+ * stayed empty, and the imported flag then recorded the move as done. One
+ * translation, in one place, so a page project arrives whole.
+ */
+const fromPagePiece = (piece) => {
+  if (!piece || typeof piece !== 'object') return null;
+  const path = piece.path || piece.p;
+  if (!path) return null;
+  const number = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+  return {
+    path: String(path),
+    x: number(piece.x, 0),
+    z: number(piece.z, 0),
+    turn: number(piece.turn !== undefined ? piece.turn : piece.r, 0),
+    scale: number(piece.scale !== undefined ? piece.scale : piece.s, 1),
+    mode: String(piece.mode || piece.m || 'solid'),
+  };
+};
 
 const baseNameOf = (path) => {
   const clean = String(path || '').split('?')[0];
@@ -81,16 +125,28 @@ export class EditorApp {
     this.pauseOnErrorFlag = false;
     this.assets = [];
     this.renamed = new Map();
-    // Section 5's Lock: a piece the person has pinned so a drag cannot move it by
-    // accident. Editor state, not engine state: it refuses edits, it changes
-    // nothing about how the piece is drawn or simulated.
-    this.locked = new Set();
     this.project = { name: '', path: '', schemaVersion: 2, pieces: [] };
     this.scene = { name: '', path: '' };
+    // A URL that names a scene names the project too: the title bar is the only
+    // place a person can see what they are looking at, and 'مشروع بدون اسم' over
+    // a street that has a name reads as somebody else's project.
+    const openingScene = new URLSearchParams(window.location.search).get('scene');
+    if (openingScene) {
+      const base = openingScene.split('/').pop().replace(/\.nawah$/, '');
+      const words = base.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+      this.project = { name: words, path: openingScene, schemaVersion: 2, pieces: [] };
+    }
     this.dirty = false;
     this.paused = false;
     this.selectionIndex = -1;
     this.selectionSet = new Set();
+    // The lock set is rebuilt when a project's pieces are restored, which is
+    // later than the first placement on a fresh project - and a placement takes
+    // a history snapshot, which asks this set what is locked. It exists from the
+    // start so that question can always be answered: a piece placed before any
+    // project was restored threw on `this.locked.has` and took the editor down
+    // with it.
+    this.locked = new Set();
     this.pivotMode = 'pivot';
     // Play runs the simulation; until it is pressed nothing falls, because the
     // engine is paused. Editing is locked while it runs.
@@ -259,6 +315,10 @@ export class EditorApp {
       exitEditor: () => app.exitEditor(),
 
       // history and clipboard
+      // A panel that changes the scene in a way the command table has no verb for
+      // (the material editor swaps a piece's model) records one snapshot here, so
+      // undo stays the single stack the editor already keeps.
+      pushHistory: () => app.pushHistory(),
       canUndo: () => app.undoStack.length > 0,
       canRedo: () => app.redoStack.length > 0,
       undo: () => app.undo(),
@@ -334,6 +394,12 @@ export class EditorApp {
       catalogue: () => app.catalogue(),
 
       // view and tools
+      // The bridge itself, for the panels that need a call the command table has
+      // no verb for (the material editor swaps a piece's model; the profiler
+      // reads what multisampling the device actually gave). It was only ever
+      // reachable through `app`, so anything here that asked ctx.bridge got
+      // undefined and quietly reported -1.
+      bridge: app.bridge,
       engineReady: () => app.engineReady(),
       statsError: () => app.statsError || '',
       tool: () => app.tool,
@@ -407,7 +473,7 @@ export class EditorApp {
       // came back unlocked - the same shape as the colour that never reached the
       // screen: it works until you come back.
       name: this.pieceName(index),
-      locked: this.locked.has(index),
+      locked: !!(this.locked && this.locked.has(index)),
     }));
   }
 
@@ -1026,6 +1092,7 @@ export class EditorApp {
       case 'game': return renderGame(this.ctx);
       case 'scene': return renderScene(this.ctx);
       case 'documentation': return renderDocumentation(this.ctx);
+      case 'materialEditor': return renderMaterialEditor(this.ctx);
       default: return null;
     }
   }
@@ -1051,7 +1118,7 @@ export class EditorApp {
   }
 
   togglePanel(panel) {
-    this.layout = togglePanel(this.layout, panel, { family: ['hierarchy', 'inspector', 'project', 'console', 'profiler'] });
+    this.layout = togglePanel(this.layout, panel, { family: ['hierarchy', 'inspector', 'project', 'console', 'profiler', 'materialEditor'] });
     this.saveLayout();
     this.rebuildDock();
     this.refresh();
@@ -1389,6 +1456,51 @@ export class EditorApp {
 
   listProjects() { return this.readProjectStore().order; }
 
+  // One-way import from the page's project store, once. Read, copy, mark.
+  // The mark is what keeps a deleted project from coming back: a second run
+  // would resurrect anything the person removed in the editor.
+  importPageProjects() {
+    try {
+      if (this.storage.getItem(PAGE_PROJECTS_IMPORTED_KEY) === '1') return 0;
+      const store = this.readProjectStore();
+      if (store.order.length > 0) {
+        // The editor already has projects of its own: there is nothing to move,
+        // and merging two lists would be a decision nobody asked for.
+        this.storage.setItem(PAGE_PROJECTS_IMPORTED_KEY, '1');
+        return 0;
+      }
+      let page = null;
+      try { page = JSON.parse(this.storage.getItem(PAGE_PROJECT_KEY) || 'null'); } catch (error) { page = null; }
+      const projects = page && page.projects && typeof page.projects === 'object' ? page.projects : {};
+      const names = [];
+      for (const name of Object.keys(projects)) {
+        const entry = projects[name] || {};
+        const pieces = Array.isArray(entry.pieces) ? entry.pieces.map(fromPagePiece).filter(Boolean) : [];
+        if (!pieces.length) continue;
+        if (store.byName[name]) continue;
+        store.byName[name] = {
+          name,
+          schemaVersion: 2,
+          pieces,
+          savedAt: Number(entry.updated) || this.now(),
+          origin: '',
+        };
+        store.order.push(name);
+        names.push(name);
+      }
+      if (names.length) {
+        if (this.writeProjectStore(store)) {
+          this.log(`imported ${names.length} project(s) from the page's store: ${names.join('، ')}`, 'info', 'project');
+        }
+      }
+      this.storage.setItem(PAGE_PROJECTS_IMPORTED_KEY, '1');
+      return names.length;
+    } catch (error) {
+      this.log(`could not import the page's projects: ${error.message}`, 'warning', 'project');
+      return 0;
+    }
+  }
+
   rememberRecent(name) {
     const recent = (this.recentStore.read([]) || []).filter((entry) => entry.name !== name);
     recent.unshift({ name, when: this.now() });
@@ -1493,6 +1605,15 @@ export class EditorApp {
     } finally {
       this.setRestoring(false);
     }
+    // A new project's street is laid to the north of the origin, and the engine's
+    // camera starts behind it looking away - so the first thing a person saw
+    // after making a project was an empty grey viewport with a working toolbar
+    // over it. The view is put on the street that was just made.
+    // The engine's camera starts at (0, 1.65, -9) facing +Z, so the starter
+    // street is laid to the north where the view already points. Moving it south
+    // to "face the camera" put it behind the camera instead: the camera's yaw is
+    // 180 degrees, which is a view down +Z, not -Z.
+
     const saved = this.readProjectStore();
     if (saved.byName[name]) {
       saved.byName[name].pieces = starter;
@@ -1695,7 +1816,20 @@ export class EditorApp {
   scenes() {
     const current = this.currentScenePath();
     return [
+      // The open world, first in the list because it is the thing being built.
+      // The slice loads reliably today; the merged 320 m world is the wider one
+      // and sits under it. Both were reachable only from a ?scene= URL before.
+      { name: 'احمد تامر', path: 'scenes/open_world_vertical_slice.nawah', current: current === 'scenes/open_world_vertical_slice.nawah' },
+      { name: 'عالم مفتوح ٣٢٠', path: 'scenes/world_320-merged.nawah', current: current === 'scenes/world_320-merged.nawah' },
       { name: 'street kit', path: 'scenes/street-kit.nawah', current: current === 'scenes/street-kit.nawah' },
+      // The street with people on it: six walking, two standing, two cars. It is
+      // on the site already (the publish ships it with its script and models);
+      // this is the list that makes it openable from the menu rather than only
+      // from a URL a person has to know.
+      { name: 'شارع فيه ناس', path: 'scenes/street-life.nawah', current: current === 'scenes/street-life.nawah' },
+      // The avenue with the shop row: the scene Ahmed asked for by name, so it
+      // is in the list he opens rather than a URL he has to be told.
+      { name: 'GTA V', path: 'scenes/GTA-V.nawah', current: current === 'scenes/GTA-V.nawah' },
       { name: 'empty street', path: 'scenes/empty.nawah', current: current === 'scenes/empty.nawah' },
     ];
   }
@@ -2001,6 +2135,9 @@ export class EditorApp {
 
   async start() {
     this.buildShell();
+    // Before the launcher draws its project list, so a project that came from the
+    // page's store is on the first screen rather than only after a reload.
+    this.importPageProjects();
     // The engine is started by the page as it loads, not here and not by a tap.
     // The launcher is plain DOM that reads the state the page publishes, and the
     // workspace is entered with a tap. ensureEngine() below is the way back for a
