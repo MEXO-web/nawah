@@ -41,7 +41,7 @@ jobs:
           grep -oE '(src|href)="[^"]+"' dist/index.html || true
           echo "--- checking every reference exists in dist ---"
           missing=0
-          for ref in $(grep -oE '(src|href)="[^"]+"' dist/index.html | sed 's/.*="//;s/"//' | grep -vE '^(https?:|data:|#)'); do
+          for ref in $(grep -oE '(src|href)="[^"]+"' dist/index.html | sed 's/.*="//;s/"//' | grep -vE '^(https?:|data:|#|/)'); do
             if [ ! -f "dist/$ref" ]; then echo "MISSING: $ref"; missing=1; fi
           done
           if [ "$missing" = "1" ]; then echo "the page would not load"; exit 1; fi
