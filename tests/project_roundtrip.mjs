@@ -208,7 +208,7 @@ const probeExpr = `(() => {
     nawahReady = 'threw: ' + e;
   }
   return {
-    moduleLoaded: typeof Module !== 'undefined',
+    engineStartCalled: !!window.__nawahStartAskedAt,
     nawahReady,
     hubSubline: text('hubSubline'),
     openBtnDisabled: button ? !!button.disabled : null,
@@ -245,6 +245,43 @@ const sampler = (async () => {
     await sleep(5000);
   }
 })();
+
+// The page opens on the editor's launcher now, and the engine starts on the tap
+// that enters the workspace - never at page load, as editor.mjs says in as many
+// words: "The one door to the engine. Called by the tap that enters the
+// workspace, never at page load." A test that waits for a ready engine without
+// ever tapping waits for something the page has not been asked to do, which is
+// what this test did: ninety seconds of a page sitting exactly as designed.
+// So it walks in the way a person does: new project, then the dialog's create.
+const openedDialog = await until(`(() => {
+  const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'مشروع جديد');
+  if (!b) return false;
+  b.click();
+  return true;
+})()`, 30);
+stage('new project tapped');
+if (!openedDialog) finish(false, {
+  stage: 'the launcher never offered a new project',
+  url,
+  samples,
+  network: network.slice(-80),
+  console: consoleLines.slice(-60),
+});
+
+const created = await until(`(() => {
+  const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim().indexOf('أنشئ') === 0);
+  if (!b) return false;
+  b.click();
+  return true;
+})()`, 30);
+stage('project asked for');
+if (!created) finish(false, {
+  stage: 'the new-project dialog never offered to create it',
+  url,
+  samples,
+  network: network.slice(-80),
+  console: consoleLines.slice(-60),
+});
 
 // The page's own readiness signal: the open button is enabled when the engine
 // has said it is ready. Asking the module directly is unreliable while it is
