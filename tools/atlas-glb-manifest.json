@@ -1,5 +1,5 @@
 {
- "note": "The .glb each atlas *-b64.mjs module wraps. Recorded from the live site on 2026-12-28; bytes and sha256 are the decoded content of the module.",
+ "note": "The .glb each atlas *-b64.mjs module wraps. Recorded from the live site on 2026-12-28; bytes and sha256 are the decoded content of the module. An entry with save_as is written under that name because a different file already occupies its own path.",
  "entries": [
   {
    "module": "tile-2950-2750-b64.mjs",
@@ -135,7 +135,9 @@
    "bytes": 1014360,
    "sha256": "3c3b9f601e60517d0146a27cabb9ed7379b16411094681d59654ad9c42412861",
    "generated": true,
-   "header_verified": true
+   "header_verified": true,
+   "save_as": "scenes/packed/models/b10-plaster.atlas.glb",
+   "note": "The repository already holds a file at this path (128,216 bytes, added in e026342 on 2026-12-20 with the rest of the packed set). The module serves a different model under the same path: its header names b10-shopfix-one.glb, 1,014,360 bytes, 2 primitives, 1598 triangles. Nothing in the history says which one is right, so neither replaces the other: the repository file stays where it is and this copy is saved beside it."
   },
   {
    "module": "b11-stone-atlas-b64.mjs",
