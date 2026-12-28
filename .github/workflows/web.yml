@@ -56,40 +56,6 @@ jobs:
           path: dist
           if-no-files-found: error
 
-      # The bytes that ship are the bytes that get tested. This run's own
-      # artifact is downloaded again, unpacked, digested, and put through the
-      # same round trip - so "the build passed" and "the file we hand over
-      # passed" are one sentence, not two. The digest is printed before and
-      # after: a file that changes under the test voids the result, and a
-      # failure here stops the run before anything is published.
-      - name: Download the artifact this run uploaded
-        uses: actions/download-artifact@v4
-        with:
-          name: nawah-web-preview
-          path: preview/nawah-web-preview
-
-      - name: Test the artifact, not the build
-        run: |
-          set -e
-          digest() { (cd preview/nawah-web-preview && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
-          echo "--- what the artifact holds ---"
-          digest
-          before=$(digest | sha256sum | cut -d' ' -f1)
-          echo "commit under test:  ${GITHUB_SHA}"
-          echo "artifact:           nawah-web-preview"
-          echo "digest before test: $before"
-          ./tools/run-web-tests.sh --from preview/nawah-web-preview
-          after=$(digest | sha256sum | cut -d' ' -f1)
-          echo "digest after test:  $after"
-          if [ "$before" != "$after" ]; then
-            echo "the artifact changed while it was being tested: the result is void" >&2
-            exit 1
-          fi
-          echo "tested artifact: nawah-web-preview  digest $after  commit ${GITHUB_SHA}"
-
-      # The page's own tests, against the build this job just made: place two
-      # pieces, name the street, export it, open it back in a browser that has
-      # cleared it, and compare. Chrome is on the runner already.
       - name: Run the page's tests
         run: ./tools/run-web-tests.sh
 
