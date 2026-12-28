@@ -1442,6 +1442,14 @@ export class EditorApp {
     }
   }
 
+  // The page publishes one state; the editor writes the one fact only it knows:
+  // a project's pieces are still landing. Set before the first piece goes in and
+  // cleared after the last one has landed - and cleared on the failing path too,
+  // because a state stuck at "restoring" is worse than no state at all.
+  setRestoring(on) {
+    if (typeof window.nawahSetState === 'function') window.nawahSetState({ restoring: !!on });
+  }
+
   // A new project opens on a street, not on a blank scene: a person who taps
   // "new project" on a phone must be able to touch something immediately. The
   // kinds come from the engine's own catalogue, so the pieces are real paths.
@@ -1479,7 +1487,12 @@ export class EditorApp {
     // the same project they get when they open it again.
     const starter = this.starterStreet();
     this.project.pieces = starter;
-    await this.placeAll(starter);
+    this.setRestoring(true);
+    try {
+      await this.placeAll(starter);
+    } finally {
+      this.setRestoring(false);
+    }
     const saved = this.readProjectStore();
     if (saved.byName[name]) {
       saved.byName[name].pieces = starter;
@@ -1542,11 +1555,16 @@ export class EditorApp {
         this.log(`opened ${name} empty: seeded the starter street`, 'info', 'project');
       }
     }
-    await this.placeAll(pieces);
-    // The project's own state comes back with it: a piece saved switched off
-    // opens switched off.
-    await this.applyPieceState(pieces);
-    await this.applyParents(pieces);
+    this.setRestoring(true);
+    try {
+      await this.placeAll(pieces);
+      // The project's own state comes back with it: a piece saved switched off
+      // opens switched off.
+      await this.applyPieceState(pieces);
+      await this.applyParents(pieces);
+    } finally {
+      this.setRestoring(false);
+    }
     this.selectionIndex = -1;
     this.dirty = false;
     this.undoStack.length = 0;
@@ -1983,15 +2001,18 @@ export class EditorApp {
 
   async start() {
     this.buildShell();
-    // The engine is not running yet, on purpose: the launcher and the tour are
-    // plain DOM, and nothing of the engine exists until a person enters the
-    // workspace. See ensureEngine().
+    // The engine is started by the page as it loads, not here and not by a tap.
+    // The launcher is plain DOM that reads the state the page publishes, and the
+    // workspace is entered with a tap. ensureEngine() below is the way back for a
+    // start that failed; it returns at once when the engine is already up.
     await this.runSplash();
     this.showLauncher();
   }
 
-  // The one door to the engine. Called by the tap that enters the workspace,
-  // never at page load. Idempotent: the page's own start function is.
+  // The way in to the engine for anything that needs it up: it answers true at
+  // once when the engine is already running, which is the normal case now that
+  // the page starts it as it loads, and calls the page's starter only when that
+  // start failed or never happened. Idempotent: the page's own starter is.
   async ensureEngine() {
     if (this.engineReady()) return true;
     if (this.engineStarting) return this.engineStarting;
@@ -2131,12 +2152,12 @@ export class EditorApp {
           el('div', { class: 'sub', text: 'مشغّل المشاريع' }),
         ]),
         el('span', { class: 'grow' }),
-        el('span', { class: 'chip', text: stats ? `${Math.round(stats.fps)} fps` : 'المحرك خامل' }),
+        el('span', { class: 'chip', text: stats ? `${Math.round(stats.fps)} fps` : (window.nawahStateLabel ? window.nawahStateLabel() : 'المحرك') }),
       ]),
       el('div', { class: 'launcher-actions' }, [
-        el('button', { class: 'btn primary big', text: 'مشروع جديد', onclick: () => this.newProjectDialog() }),
-        el('button', { class: 'btn big', text: 'فتح مشروع', onclick: () => this.openProjectDialog() }),
-        el('button', { class: 'btn big', text: 'أمثلة', onclick: () => this.openSample() }),
+        el('button', { class: 'btn primary big needs-engine', text: 'مشروع جديد', onclick: () => this.newProjectDialog() }),
+        el('button', { class: 'btn big needs-engine', text: 'فتح مشروع', onclick: () => this.openProjectDialog() }),
+        el('button', { class: 'btn big needs-engine', text: 'أمثلة', onclick: () => this.openSample() }),
         el('button', { class: 'btn big', text: 'التوثيق', onclick: () => this.showCommandReference() }),
         el('button', { class: 'btn big', text: 'جولة', title: 'جولة قصيرة في المحرر', onclick: () => this.welcomeTour({ force: true }) }),
       ]),
@@ -2153,12 +2174,14 @@ export class EditorApp {
       ]),
       el('div', { class: 'launcher-section' }, [
         el('h2', { text: 'المحرك' }),
-        // Every row here says something true and says it in Arabic. The engine
-        // has not been started at the launcher - that is the design - so the
-        // state row says exactly that instead of leaving the state to a chip in
-        // the corner and three labels with nothing a person could read beside
-        // them.
-        el('div', { class: 'kv' }, [el('span', { text: 'الحالة' }), el('b', { text: 'خامل · لم يُطلب تشغيله بعد' })]),
+        // Every row here says something true and says it in Arabic. The state row
+        // is a live reading of what the page publishes - تهيئة، جاهز، استعادة،
+        // تعذّر - not a label written once, and the words come from the page so
+        // the two cannot drift apart.
+        el('div', { class: 'kv' }, [
+          el('span', { text: 'الحالة' }),
+          this.engineStateRow = el('b', { text: window.nawahStateLabel ? window.nawahStateLabel() : 'جاري تهيئة المحرك' }),
+        ]),
         el('div', { class: 'kv' }, [el('span', { text: 'المشهد' }), el('b', { text: this.bridge.sceneName() || this.currentScenePath() || 'لم يُفتح مشهد بعد' })]),
         el('div', { class: 'kv' }, [el('span', { text: 'المُصيّر' }), el('b', { text: 'OpenGL ES 3 / WebGL2' })]),
         el('div', { class: 'kv' }, [el('span', { text: 'التخزين' }), el('b', { text: this.persistent ? 'هذا المتصفح' : 'هذه الجلسة فقط · التخزين محجوب' })]),
@@ -2166,9 +2189,33 @@ export class EditorApp {
       el('div', { class: 'launcher-foot' }, [
         el('span', { text: 'جاهز' }),
         el('span', { class: 'grow' }),
-        el('button', { class: 'btn ghost small', text: 'تخطٍّ إلى مساحة العمل', onclick: () => this.openWorkspace() }),
+        el('button', { class: 'btn ghost small needs-engine', text: 'تخطٍّ إلى مساحة العمل', onclick: () => this.openWorkspace() }),
       ]),
     );
+    // The row follows the page's state for as long as this launcher exists. The
+    // previous subscription is dropped first: showLauncher() runs on more than one
+    // path, and two watchers writing one row is how a row starts flickering
+    // between two truths.
+    // The engine comes up on its own, and until it does the way in is closed: a
+    // button that cannot enter is a button that lies. Documentation and the tour
+    // do not need the engine and stay live.
+    this.entryButtons = [...this.launcher.querySelectorAll('.needs-engine')];
+    const applyEntry = (state) => {
+      const open = !!(state && state.sceneReady);
+      for (const button of this.entryButtons) {
+        if (button.disabled !== !open) button.disabled = !open;
+      }
+    };
+    applyEntry(window.nawahState || null);
+    if (this.unwatchState) { this.unwatchState(); this.unwatchState = 0; }
+    if (typeof window.nawahOnState === 'function') {
+      this.unwatchState = window.nawahOnState((state) => {
+        applyEntry(state);
+        if (!this.engineStateRow) return;
+        const label = window.nawahStateLabel ? window.nawahStateLabel() : state.phase;
+        if (this.engineStateRow.textContent !== label) this.engineStateRow.textContent = label;
+      });
+    }
   }
 
   openSample() {
