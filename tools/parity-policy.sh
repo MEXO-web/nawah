@@ -19,15 +19,20 @@
 #             where it has one that is not). Refused unless its path is listed in
 #             --accept-changed.
 #   covered   the payload does not carry it but the repository holds a source at
-#             the same path, so the file can be rebuilt. Not a loss.
+#             the same path, so it could be rebuilt. That is a possibility, not a
+#             result: a file that disappears from the site is a change someone
+#             sees, and rebuilding it was never tested. Refused unless declared,
+#             with its own code and its own message, because "this would be lost"
+#             and "this would go but could be rebuilt" are different sentences.
 #
 # An exception file is the documented decision: one path per line, and the line
 # under it a '# ' comment saying why. There is no blanket exemption and no flag
 # that skips the rule.
 #
-# Exit 0: nothing is removed without a source, and every change is declared.
+# Exit 0: nothing leaves the site undeclared, and every change is declared.
 # Exit 3: the payload would remove files the repository cannot reproduce.
 # Exit 4: the payload would change files whose change is not declared.
+# Exit 5: the payload would drop files the repository could rebuild, undeclared.
 # Exit 2: bad arguments.
 # In every refusal nothing has been touched - this script only reads.
 set -uo pipefail
@@ -97,13 +102,14 @@ source_for() {
 
 same=0; same_bytes=0
 covered=0; covered_bytes=0
+covered_ok=0; covered_ok_bytes=0
 removed=0; removed_bytes=0
 removed_ok=0; removed_ok_bytes=0
 changed=0; changed_bytes=0
 changed_ok=0; changed_ok_bytes=0
 
-removed_list=$(mktemp); changed_list=$(mktemp); removed_ok_list=$(mktemp); changed_ok_list=$(mktemp)
-trap 'rm -f "$removed_list" "$changed_list" "$removed_ok_list" "$changed_ok_list"' EXIT
+removed_list=$(mktemp); changed_list=$(mktemp); removed_ok_list=$(mktemp); changed_ok_list=$(mktemp); covered_list=$(mktemp)
+trap 'rm -f "$removed_list" "$changed_list" "$removed_ok_list" "$changed_ok_list" "$covered_list"' EXIT
 
 while IFS= read -r -d '' path; do
     rel="${path#"$live"/}"
@@ -128,6 +134,12 @@ while IFS= read -r -d '' path; do
 
     if [ -e "$(source_for "$rel")" ]; then
         covered=$((covered + 1)); covered_bytes=$((covered_bytes + size))
+        if declared "$accept_removed" "$rel"; then
+            covered_ok=$((covered_ok + 1)); covered_ok_bytes=$((covered_ok_bytes + size))
+            printf '%s\t%s\n' "$size" "$rel" >> "$removed_ok_list"
+        else
+            printf '%s\t%s\n' "$size" "$rel" >> "$covered_list"
+        fi
         continue
     fi
 
@@ -142,22 +154,24 @@ done < <(find "$live" -mindepth 1 \( -type f -o -type l \) -print0)
 
 undeclared_removed=$((removed - removed_ok))
 undeclared_changed=$((changed - changed_ok))
+undeclared_covered=$((covered - covered_ok))
 
 status=0
 if [ "$undeclared_removed" -gt 0 ]; then status=3
 elif [ "$undeclared_changed" -gt 0 ]; then status=4
+elif [ "$undeclared_covered" -gt 0 ]; then status=5
 fi
 
 if [ "$json" = "1" ]; then
-    printf '{"live":"%s","payload":"%s","same":%d,"covered":%d,"removed":%d,"removed_undeclared":%d,"removed_bytes":%d,"changed":%d,"changed_undeclared":%d,"changed_bytes":%d,"exit":%d}\n' \
-        "$live" "$payload" "$same" "$covered" "$removed" "$undeclared_removed" "$removed_bytes" "$changed" "$undeclared_changed" "$changed_bytes" "$status"
+    printf '{"live":"%s","payload":"%s","same":%d,"covered":%d,"covered_undeclared":%d,"removed":%d,"removed_undeclared":%d,"removed_bytes":%d,"changed":%d,"changed_undeclared":%d,"changed_bytes":%d,"exit":%d}\n' \
+        "$live" "$payload" "$same" "$covered" "$undeclared_covered" "$removed" "$undeclared_removed" "$removed_bytes" "$changed" "$undeclared_changed" "$changed_bytes" "$status"
     exit "$status"
 fi
 
 echo "parity-policy: live    $live"
 echo "parity-policy: payload $payload"
 echo "parity-policy: same      $same file(s), $same_bytes bytes"
-echo "parity-policy: covered   $covered file(s), $covered_bytes bytes (not carried, but the repository holds a source)"
+echo "parity-policy: covered   $covered file(s), $covered_bytes bytes, of them $undeclared_covered undeclared (not carried, but the repository holds a source)"
 echo "parity-policy: removed   $removed file(s), $removed_bytes bytes, of them $undeclared_removed undeclared"
 echo "parity-policy: changed   $changed file(s), $changed_bytes bytes, of them $undeclared_changed undeclared"
 
@@ -177,7 +191,16 @@ if [ "$undeclared_changed" -gt 0 ]; then
     echo "parity-policy: a change is accepted only when its path is listed in --accept-changed, one path per line," >&2
     echo "parity-policy: with the reason on the line below it as a '# ' comment." >&2
 fi
+if [ "$undeclared_covered" -gt 0 ]; then
+    echo "parity-policy: REFUSED - the payload would drop files the repository could rebuild, and that was not declared." >&2
+    echo "parity-policy: $undeclared_covered file(s), $covered_bytes bytes. Nothing was touched. Largest first:" >&2
+    sort -rn "$covered_list" | head -20 | while IFS=$'\t' read -r size rel; do
+        printf '  would drop %12s  %s  (rebuildable, not rebuilt)\n' "$size" "$rel" >&2
+    done
+    echo "parity-policy: rebuilding it is a possibility, not a result. Declare it in --accept-removed with the reason," >&2
+    echo "parity-policy: or carry it in the payload." >&2
+fi
 if [ "$status" -eq 0 ]; then
-    echo "parity-policy: accepted - nothing is removed without a source, and every change is declared"
+    echo "parity-policy: accepted - nothing leaves the site undeclared, and every change is declared"
 fi
 exit "$status"
