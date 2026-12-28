@@ -97,7 +97,7 @@ git clone -q --depth 1 -b gh-pages https://github.com/MEXO-web/isla-web.git "$si
 staged="$site/.nawah-staged"
 mkdir -p "$staged"
 cp -r "$work/." "$staged/"
-"$repo/tools/publish-parity.sh" --live "$site/nawah" --payload "$staged" --repo "$repo"
+bash "$repo/tools/publish-parity.sh" --live "$site/nawah" --payload "$staged" --repo "$repo"
 
 # The swap. The published tree is moved aside whole and the staged one takes its
 # name, so a failure between these two lines leaves the site intact under the
