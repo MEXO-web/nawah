@@ -319,6 +319,55 @@ const bar = await until(`document.querySelectorAll('#pieceList .pbtn').length >=
 stage('bar up');
 if (!bar) finish(false, { stage: 'the piece bar never appeared', url });
 
+// The page keeps adding pieces after it looks ready: a new project places a
+// starter street, and opening the scene schedules a restore of the last project
+// 900 ms later. A round trip that starts before that settles clears the pieces
+// out from under a placement that then lands again - one run in three came back
+// with a seventh piece. So wait until the count stops moving, not for a fixed
+// sleep: a sleep only moves the race to a slower runner. Three readings in a row
+// at 100 ms, and five seconds to find them: a page that never stops adding
+// pieces is a fault to report, not a wait to widen.
+async function settlePieces(seconds) {
+  const deadline = Date.now() + seconds * 1000;
+  const seen = [];
+  let last = null;
+  let steady = 0;
+  while (Date.now() < deadline) {
+    let count = null;
+    try {
+      count = await evaluate(`Module.ccall('NawahPieceCount', 'number', [], [])`);
+    } catch (e) {
+      count = null;
+    }
+    seen.push(count);
+    // Three readings in a row that agree: the first sets the number, the next
+    // two have to match it. Counting matches rather than readings is what keeps
+    // a slow page - where one NawahPieceCount call can take a second - from
+    // running out of time before it has had its three looks.
+    if (count !== null && count === last) steady += 1;
+    else steady = 0;
+    last = count;
+    if (steady >= 2) return { settled: true, count, readings: seen.length, seen };
+    await sleep(100);
+  }
+  return { settled: false, count: last, readings: seen.length, seen };
+}
+
+const settle = await settlePieces(5);
+console.error(`  ... settle  ${JSON.stringify(settle)}`);
+if (!settle.settled) {
+  finish(false, {
+    stage: 'the page never stopped adding pieces',
+    url,
+    settle,
+    probe,
+    samples,
+    network: network.slice(-80),
+    console: consoleLines.slice(-60),
+  });
+}
+stage('settled');
+
 // Two pieces, through the same entry point the bar's clicks use, with the ids
 // the page gives its clicks. Faster than driving the buttons, same code path.
 const count = `Module.ccall('NawahPieceCount', 'number', [], [])`;
