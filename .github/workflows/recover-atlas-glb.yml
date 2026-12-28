@@ -32,8 +32,11 @@ jobs:
       - name: Refuse anything that is not a new model file
         run: |
           set -euo pipefail
+          # -uall: without it git collapses a new directory into one line
+          # ("?? scenes/city/"), and a directory line is not a .glb, so the guard
+          # would refuse a run that did exactly the right thing.
           echo "--- what changed ---"
-          git status --porcelain
+          git status --porcelain -uall
           bad=0
           while IFS= read -r line; do
             [ -z "$line" ] && continue
@@ -42,12 +45,12 @@ jobs:
               "A  scenes/"*.glb) ;;
               *) echo "refusing: $line" >&2; bad=1 ;;
             esac
-          done < <(git status --porcelain)
+          done < <(git status --porcelain -uall)
           if [ "$bad" = "1" ]; then
             echo "the run would change something other than adding model files; nothing was committed" >&2
             exit 1
           fi
-          if [ -z "$(git status --porcelain)" ]; then
+          if [ -z "$(git status --porcelain -uall)" ]; then
             echo "every model is already in the tree with the right bytes: nothing to commit"
             exit 0
           fi
@@ -55,7 +58,7 @@ jobs:
       - name: Commit the recovered models
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain)" ]; then exit 0; fi
+          if [ -z "$(git status --porcelain -uall)" ]; then exit 0; fi
           git config user.name "Instinct Agent"
           git config user.email "agent@instinct.com"
           git add -A scenes
