@@ -2196,9 +2196,21 @@ export class EditorApp {
     // previous subscription is dropped first: showLauncher() runs on more than one
     // path, and two watchers writing one row is how a row starts flickering
     // between two truths.
+    // The engine comes up on its own, and until it does the way in is closed: a
+    // button that cannot enter is a button that lies. Documentation and the tour
+    // do not need the engine and stay live.
+    this.entryButtons = [...this.launcher.querySelectorAll('.needs-engine')];
+    const applyEntry = (state) => {
+      const open = !!(state && state.sceneReady);
+      for (const button of this.entryButtons) {
+        if (button.disabled !== !open) button.disabled = !open;
+      }
+    };
+    applyEntry(window.nawahState || null);
     if (this.unwatchState) { this.unwatchState(); this.unwatchState = 0; }
     if (typeof window.nawahOnState === 'function') {
       this.unwatchState = window.nawahOnState((state) => {
+        applyEntry(state);
         if (!this.engineStateRow) return;
         const label = window.nawahStateLabel ? window.nawahStateLabel() : state.phase;
         if (this.engineStateRow.textContent !== label) this.engineStateRow.textContent = label;
