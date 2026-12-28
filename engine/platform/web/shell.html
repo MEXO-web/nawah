@@ -332,7 +332,7 @@
   </div>
 
   <div class="heading">مركز المشروع</div>
-  <div class="subline" id="hubSubline">loading the scene…</div>
+  <div class="subline" id="hubSubline">جاري تهيئة المحرك</div>
 
   <div class="sectionlabel">المشهد</div>
   <div class="row">
@@ -410,6 +410,78 @@
   var boot = document.getElementById('boot');
   var errorBox = document.getElementById('error');
 
+  // ---- one state, and the only one ------------------------------------------
+  // Four phases, held in one object the page, the editor and the page's own
+  // tests all read. Nothing here is guessed from a button being enabled or from
+  // how many pieces happen to be in the scene.
+  //
+  //   booting    the engine is being initialised; nothing has entered yet
+  //   ready      the engine has the scene up; the workspace can be entered now
+  //   restoring  a project's pieces are still landing
+  //   failed     the engine did not start; the entry button retries it
+  //
+  // sceneReady && !restoring is the whole answer to "is the scene settled", and
+  // that is the condition a restore waits for instead of a clock.
+  var state = window.nawahState = {
+    phase: 'booting', sceneReady: false, restoring: false, failed: false, error: '',
+  };
+  var stateWatchers = [];
+  var STATE_TEXT = {
+    booting: 'جاري تهيئة المحرك',
+    ready: 'المحرك جاهز — ادخل مساحة العمل',
+    restoring: 'جاري استعادة المشروع',
+    failed: 'تعذّر تشغيل المحرك — إعادة المحاولة',
+  };
+  // The phase is derived here and nowhere else, so it cannot say "ready" while a
+  // project is still landing pieces, and it cannot say "restoring" after the last
+  // one has landed.
+  function setState(patch){
+    for (var key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) state[key] = patch[key];
+    }
+    state.phase = state.failed ? 'failed'
+      : state.restoring ? 'restoring'
+      : state.sceneReady ? 'ready' : 'booting';
+    paintState();
+    for (var i = 0; i < stateWatchers.length; i++) {
+      try { stateWatchers[i](state); } catch (error) { /* a watcher must not stop the page */ }
+    }
+    return state;
+  }
+  window.nawahSetState = setState;
+  window.nawahStateLabel = function(){ return STATE_TEXT[state.phase] || ''; };
+  // The editor draws its own launcher, and asks for the state instead of keeping
+  // a second copy of it.
+  window.nawahOnState = function(watcher){
+    if (typeof watcher !== 'function') return function(){};
+    stateWatchers.push(watcher);
+    try { watcher(state); } catch (error) {}
+    return function(){
+      var at = stateWatchers.indexOf(watcher);
+      if (at >= 0) stateWatchers.splice(at, 1);
+    };
+  };
+  function paintState(){
+    var subline = document.getElementById('hubSubline');
+    if (subline) subline.textContent = STATE_TEXT[state.phase] || '';
+    var button = document.getElementById('openBtn');
+    if (button) {
+      // Disabled until the engine has the scene up: the tap enters the
+      // workspace, and a button that cannot enter is a button that lies. Failed
+      // is the one exception, because its whole job is the retry.
+      button.disabled = !state.sceneReady && !state.failed;
+    }
+  }
+  // A restore waits on the condition, not on a delay: the engine must have the
+  // scene up and no project work may be in flight. Event-driven, so the wait ends
+  // when the thing it waits for happens, not when a timer happens to fire.
+  function whenSceneSettled(run){
+    if (state.sceneReady && !state.restoring) { run(); return; }
+    var stop = window.nawahOnState(function(now){
+      if (now.sceneReady && !now.restoring) { stop(); run(); }
+    });
+  }
+
   // A dead engine has to say so. Without this, a module that never instantiates
   // leaves the boot spinner turning forever, and the person holding the phone
   // cannot tell a slow load from a broken one. iOS Safari rejects things
@@ -419,6 +491,10 @@
     if (fatalShown) return;
     fatalShown = true;
     boot.classList.add('done');
+    // A page that died before the engine was up is the failed state, and its line
+    // has to say so: an error panel over a page that still claims to be booting
+    // is the same lie as a spinner over a dead engine.
+    if (!state.sceneReady) setState({ failed: true, error: text });
     document.getElementById('errorHeading').textContent = heading;
     document.getElementById('errorText').textContent = text;
     document.getElementById('errorDismiss').style.display = 'none';
@@ -435,10 +511,10 @@
   window.nawahOnReady = function(){
     readyFromEngine = true;
     ready = true;
-    if (!boot.classList.contains('done')) {
-      boot.classList.add('done');
-      document.getElementById('openBtn').disabled = false;
-    }
+    // The state is written where the page changes its mind, and the button's own
+    // enable follows from it: one place, not two that can disagree.
+    setState({ sceneReady: true, failed: false, error: '' });
+    if (!boot.classList.contains('done')) boot.classList.add('done');
   };
 
   window.addEventListener('error', function(event){
@@ -519,7 +595,8 @@
       if (name) {
         document.getElementById('sceneName').textContent = name;
       }
-      document.getElementById('hubSubline').textContent = ready ? '1 scene ready // last opened now' : 'loading the scene…';
+      // hubSubline is the state line and setState owns it: the numbers here must
+      // not write over what the page says about the engine.
     }
     } catch (e) { /* one bad id must not stop the engine */ }
   }
@@ -564,11 +641,11 @@
     // still read a stale zero out of the suspended module, and that must never
     // take the scene back off the screen once the engine has said it is ready,
     // so once the engine has spoken the page stops asking altogether.
-    if (!readyFromEngine && Module._NawahReady() === 1) ready = true;
-    if (ready && !boot.classList.contains('done')) {
-      boot.classList.add('done');
-      document.getElementById('openBtn').disabled = false;
+    if (!readyFromEngine && Module._NawahReady() === 1) {
+      ready = true;
+      if (!state.sceneReady) setState({ sceneReady: true, failed: false });
     }
+    if (ready && !boot.classList.contains('done')) boot.classList.add('done');
 
     var name = (typeof Module._NawahSceneName === 'function')
       ? (Module.UTF8ToString || Module.utf8ToString)(Module._NawahSceneName()) : '';
@@ -690,26 +767,42 @@
   }, {passive: true});
 
   // ---- Hub controls --------------------------------------------------------
+  // Entering the workspace is the tap's whole job. The engine is started by the
+  // page as it loads (see startEngineOnLoad), so this never starts it: by the
+  // time a person has read the launcher the engine is up, and entering is
+  // immediate. The button is disabled until then, so the early return is the
+  // state's own doing and not a second rule.
   function openScene(){
-    if (!ready) return;
+    if (!state.sceneReady) return;
     hub.classList.add('hidden');
     hud.classList.add('on');
-    // Put back the pieces this browser last placed here. A project that forgets
-    // everything on a reload is not a tool, it is a demo.
     // The bar first, and now: a click in the first second used to land on an
     // empty row and vanish, which reads as a click that did nothing.
     if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
-    setTimeout(function () {
-      if (window.__nawahBuildPieceBar) window.__nawahBuildPieceBar();
-      if (window.__nawahRestoreProject) window.__nawahRestoreProject();
-    }, 900);
+    // The editor keeps its own project and puts it back itself. A page-level
+    // restore over the editor's project is a second writer, and the pieces it
+    // seeded landed after the workspace already looked ready - which is how a
+    // test that counted six pieces read seven.
+    if (!window.__nawahEditorMode) {
+      // Put back the pieces this browser last placed here, once the scene has
+      // settled. A project that forgets everything on a reload is not a tool, it
+      // is a demo.
+      whenSceneSettled(function () {
+        if (window.__nawahRestoreProject) window.__nawahRestoreProject();
+      });
+    }
     if (canvas.requestPointerLock) { /* a click on the canvas takes the mouse */ }
   }
   document.getElementById('errorDismiss').addEventListener('click', function(){
     errorBox.classList.remove('on');
   });
 
-  document.getElementById('openBtn').addEventListener('click', openScene);
+  document.getElementById('openBtn').addEventListener('click', function(){
+    // One button, two honest jobs: enter the workspace, or retry the engine that
+    // did not start. The state says which one it is doing.
+    if (state.failed) { retryEngine(); return; }
+    openScene();
+  });
   document.getElementById('backBtn').addEventListener('click', function(){
     hud.classList.remove('on');
     hub.classList.remove('hidden');
@@ -1192,6 +1285,17 @@ Module.onAbort = function(what){
   }
 
   function restoreProject() {
+    // From here until the last piece has landed, the page says it is restoring.
+    setState({ restoring: true });
+    try {
+      restoreProjectInner();
+    } catch (error) {
+      // A state left at "restoring" is worse than no state at all, so the
+      // failing path clears it too.
+      setState({ restoring: false, error: String((error && error.message) || error) });
+    }
+  }
+  function restoreProjectInner() {
     var store = readStore();
     var name = store.current || Object.keys(store.projects || {})[0] || '';
     var entry = store.projects ? store.projects[name] : null;
@@ -1211,13 +1315,19 @@ Module.onAbort = function(what){
           again.seeded = true;
           again.current = name || 'شارع 1';
           writeStore(again);
+          // After the last piece has landed, not after the last call: the count
+          // the rest of the world reads must not move once this says settled.
+          setState({ restoring: false });
         });
         return;
       }
       refresh();
+      setState({ restoring: false });
       return;
     }
-    placeList(pieces);
+    placeList(pieces, function () {
+      setState({ restoring: false });
+    });
   }
   window.__nawahRestoreProject = restoreProject;
 
@@ -1235,7 +1345,13 @@ Module.onAbort = function(what){
     // No delay: the generation guard already stops the load that was running,
     // and a timer here is one more chance for two lists to interleave.
     clearPieces();
-    placeList(entry.pieces || []);
+    // Opening a project is a restore too, and it publishes the same state: the
+    // load it superseded will never report back, so the one that owns the street
+    // now is the one that says when it has settled.
+    setState({ restoring: true });
+    placeList(entry.pieces || [], function () {
+      setState({ restoring: false });
+    });
   }
   // A fresh street: the one on screen is written under its own name first, then
   // the scene is emptied and a new name is picked that is not taken.
@@ -1722,6 +1838,49 @@ window.nawahStartEngine = function () {
   })();
   return window.__nawahEnginePromise;
 };
+
+// Autonomous startup: the page begins initialising the engine as it loads, before
+// anyone taps anything. A page that waits for a tap to begin work it can begin
+// alone makes the tap a start button, and a person who opens the page and waits
+// sits on a spinner that was never going to move. The tap enters the workspace;
+// this starts the engine.
+var startEngineOnLoad = (function () {
+  function fail(error) {
+    var text = String((error && error.message) || error);
+    setState({ failed: true, error: text });
+    showFatal('تعذّر تشغيل المحرك', text);
+  }
+  // The engine's module arrives with its own script, which the build loads
+  // asynchronously: starting before it is on the page is not a slow start, it is
+  // "the engine module did not arrive". So the wait is on the module itself, a
+  // condition that is either true or not, with a bound that fails loudly instead
+  // of spinning.
+  function start() {
+    var waited = 0;
+    (function ask() {
+      if (typeof window.NawahModule === 'function') {
+        var promise;
+        try { promise = window.nawahStartEngine(); } catch (error) { fail(error); return; }
+        if (promise && promise.catch) promise.catch(fail);
+        return;
+      }
+      waited += 25;
+      if (waited > 20000) { fail(new Error('the engine module did not arrive')); return; }
+      setTimeout(ask, 25);
+    })();
+  }
+  setState({});
+  start();
+  return start;
+})();
+
+// The failed state's one job is the retry, and a cached rejection is not an
+// answer forever: the promise is dropped first so the next tap really tries.
+function retryEngine(){
+  window.__nawahEnginePromise = null;
+  setState({ failed: false, error: '' });
+  startEngineOnLoad();
+}
 
 // ?editor=0 forces the phone layout on a desktop, for looking at that side.
 (async function () {
