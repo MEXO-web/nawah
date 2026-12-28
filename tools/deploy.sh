@@ -36,6 +36,7 @@
 set -uo pipefail
 
 artifact=""; expected=""; commit=""; repo="../isla-web"; push=0; check_only=0
+accept_changed=""; accept_removed=""
 exclude_file=""
 here=$(cd "$(dirname "$0")" && pwd)
 source_repo="$(cd "$here/.." && pwd)"
@@ -51,6 +52,8 @@ while [ $# -gt 0 ]; do
         --exclude-file) exclude_file="${2:-}"; shift 2 ;;
         --push)         push=1;            shift ;;
         --check-only)   check_only=1;      shift ;;
+        --accept-changed) accept_changed="${2:-}"; shift 2 ;;
+        --accept-removed) accept_removed="${2:-}"; shift 2 ;;
         *) echo "deploy: unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -108,9 +111,17 @@ fi
 policy_args=(--live "$live" --payload "$artifact" --repo "$source_repo")
 if [ -n "$exclude_file" ]; then
     if [ ! -f "$exclude_file" ]; then echo "deploy: no such exclude file: $exclude_file" >&2; exit 2; fi
-    policy_args+=(--accept-changed "$exclude_file" --accept-removed "$exclude_file")
-    echo "exemptions from $exclude_file: $(grep -vc '^[[:space:]]*\(#\|$\)' "$exclude_file" || true) path(s)"
+    [ -z "$accept_changed" ] && accept_changed="$exclude_file"
+    [ -z "$accept_removed" ] && accept_removed="$exclude_file"
 fi
+for pair in "accept-changed:$accept_changed" "accept-removed:$accept_removed"; do
+    flag="${pair%%:*}"; value="${pair#*:}"
+    if [ -n "$value" ]; then
+        if [ ! -f "$value" ]; then echo "deploy: no such --$flag file: $value" >&2; exit 2; fi
+        policy_args+=("--$flag" "$value")
+        echo "declared in $flag: $(grep -vc '^[[:space:]]*\(#\|$\)' "$value" || true) path(s)"
+    fi
+done
 
 set +e
 policy_out=$(bash "$here/parity-policy.sh" "${policy_args[@]}" 2>&1)
