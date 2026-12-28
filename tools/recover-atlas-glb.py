@@ -101,7 +101,10 @@ def main():
                 problems.append(f"{module}: the manifest says this module records a header hash, and it does not")
                 continue
 
-            target = os.path.join(args.out, path)
+            # An entry with save_as is written under a different name, because a
+            # file the repository already holds sits on its own path and neither
+            # one is allowed to replace the other.
+            target = os.path.join(args.out, entry.get("save_as") or path)
             if os.path.exists(target):
                 with open(target, "rb") as f:
                     if hashlib.sha256(f.read()).hexdigest() != digest:
@@ -109,7 +112,7 @@ def main():
                         continue
                 recovered.append((entry, data, "already present"))
             else:
-                recovered.append((entry, data, "to write"))
+                recovered.append((entry, data, "to write" + (" (as " + entry["save_as"] + ")" if entry.get("save_as") else "")))
             seen_paths.add(path)
 
     for path, entry in expected.items():
@@ -138,7 +141,7 @@ def main():
     for entry, data, state in recovered:
         if state == "already present":
             continue
-        target = os.path.join(args.out, entry["path"])
+        target = os.path.join(args.out, entry.get("save_as") or entry["path"])
         try:
             os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
             with open(target, "wb") as f:
