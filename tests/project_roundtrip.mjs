@@ -132,6 +132,7 @@ function finish(ok, report) {
 // wait below is silent about all of them, and a page that threw on load and a
 // page whose engine is merely slow look exactly the same from here.
 const consoleLines = [];
+const pageErrors = [];
 function noteConsole(line) {
   consoleLines.push(line);
   if (consoleLines.length > 200) consoleLines.shift();
@@ -152,7 +153,11 @@ socket.addEventListener('message', (event) => {
     noteConsole(`${entry.level || 'log'}: ${entry.text || ''}${entry.url ? `  (${entry.url})` : ''}`);
   } else if (message.method === 'Runtime.exceptionThrown') {
     const details = params.exceptionDetails || {};
-    noteConsole(`uncaught: ${(details.exception && details.exception.description) || details.text || 'exception'}`);
+    const line = (details.exception && details.exception.description) || details.text || 'exception';
+    // Its own list as well as the console: an exception the page survived is
+    // still a fault the page shipped, and the console is a log, not a verdict.
+    pageErrors.push(line);
+    noteConsole(`uncaught: ${line}`);
   }
 });
 
@@ -451,6 +456,23 @@ try {
 const chip = await evaluate(`document.getElementById('hudName').textContent`);
 const nameField = await evaluate(`document.getElementById('projName').value`);
 
+// A page that threw is a page that shipped a fault, whatever it managed to do
+// afterwards. The state object caught the last one - a ReferenceError in the
+// module scope killed the boot and said so - but an exception on a path the
+// state does not watch would have gone unnoticed, so this is its own condition
+// and not a reading of the state.
+if (pageErrors.length) {
+  finish(false, {
+    stage: 'the page threw while the test ran',
+    url,
+    pageErrors,
+    probe,
+    samples,
+    network: network.slice(-80),
+    console: consoleLines.slice(-60),
+  });
+}
+
 const same = beforeExport.length >= 2 &&
   JSON.stringify(beforeExport) === JSON.stringify(afterImport);
 finish(same && restored && emptied === 0, {
@@ -464,6 +486,7 @@ finish(same && restored && emptied === 0, {
   exportedBytes: exportedText.length,
   probe,
   samples,
+  pageErrors,
   network: network.slice(-80),
   console: consoleLines.slice(-60),
 });
