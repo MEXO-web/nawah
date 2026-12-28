@@ -29,27 +29,23 @@ jobs:
       # Add-only, and only under scenes/. A modified file would mean the tree
       # already held something different under the same path, which the script
       # refuses; this catches anything the script did not.
-      - name: Refuse anything that is not a new model file
+      - name: Check, then commit - add only, and only under scenes/
         run: |
           set -euxo pipefail
+          echo "--- git status ---"
           git status --porcelain -uall
-          # Everything this run may add is a new .glb under scenes/. Anything
-          # else - a modified file, a deleted one, a stray file somewhere else -
-          # means the run would change something nobody asked it to change.
-          if git status --porcelain -uall | grep -vE '^\?\? scenes/.+\.glb$' | grep -q .; then
-            echo "refusing: these are not new model files" >&2
-            git status --porcelain -uall | grep -vE '^\?\? scenes/.+\.glb$' >&2
-            exit 1
-          fi
           if [ -z "$(git status --porcelain -uall)" ]; then
             echo "every model is already in the tree with the right bytes: nothing to commit"
             exit 0
           fi
-
-      - name: Commit the recovered models
-        run: |
-          set -euo pipefail
-          if [ -z "$(git status --porcelain -uall)" ]; then exit 0; fi
+          # Everything this run may add is a new .glb under scenes/. Any other
+          # line - a modified file, a deletion, a stray file - refuses the run.
+          others=$(git status --porcelain -uall | grep -vE '^\?\? scenes/.+\.glb$' || true)
+          if [ -n "$others" ]; then
+            echo "refusing: these are not new model files" >&2
+            echo "$others" >&2
+            exit 1
+          fi
           git config user.name "Instinct Agent"
           git config user.email "agent@instinct.com"
           git add -A scenes
