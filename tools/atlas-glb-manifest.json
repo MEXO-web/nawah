@@ -1,0 +1,397 @@
+{
+ "note": "The .glb each atlas *-b64.mjs module wraps. Recorded from the live site on 2026-12-28; bytes and sha256 are the decoded content of the module.",
+ "entries": [
+  {
+   "module": "tile-2950-2750-b64.mjs",
+   "path": "scenes/city/tiles/t-2950-2750.glb",
+   "bytes": 7836440,
+   "sha256": "135e65f63b0553305e9d3274d24c6be4c28b503e4de0b431751af0fccc3eb821",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "actor-blob-b64.mjs",
+   "path": "scenes/packed/models/actor-blob-car.glb",
+   "bytes": 2681,
+   "sha256": "e151851bb0ca9a4db203c8bf54610cf310ffec64503f3c2fa1d2ed842436af0d",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "actor-blob-lit-b64.mjs",
+   "path": "scenes/packed/models/actor-blob-lit.glb",
+   "bytes": 2688,
+   "sha256": "58bfa44d0d647c5aa503bc0745d294abbb6fae34dea0940816f00851c8a6662b",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "actor-blob-vc-b64.mjs",
+   "path": "scenes/packed/models/actor-blob-vc.glb",
+   "bytes": 7252,
+   "sha256": "650ec1eb8804c548872a0fe09ad9faea1b728c25ad17aec1d0f6f8845482137d",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "actor-blob-b64.mjs",
+   "path": "scenes/packed/models/actor-blob.glb",
+   "bytes": 2765,
+   "sha256": "09a3e2e49f4958763d4091cff348d98cf932cb8a396c8d86002a86b9a34695d6",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "b00-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/b00-brick-atlas.glb",
+   "bytes": 717380,
+   "sha256": "abc9bc886e8938ea6c131c2101bfb98129a87e781c880b8e22025ab28b2bce25",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b01-plaster-atlas-m0-b64.mjs",
+   "path": "scenes/packed/models/b01-plaster-atlas-m0.glb",
+   "bytes": 343820,
+   "sha256": "49124c3a7caa1cbb71dfb11a297df354c87e02440dfb5c4265a640435c5cf5fd",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b01-atlas-b64.mjs",
+   "path": "scenes/packed/models/b01-plaster-atlas.glb",
+   "bytes": 578732,
+   "sha256": "cbd567016ca63ced92b1b8ef3948e8ef7c04df10c5bb53e85647be02f4331f80",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "b02-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/b02-stone-atlas.glb",
+   "bytes": 600952,
+   "sha256": "5b66509e8fe1e21c1a62bd2846e26884a22f449f05edce2ee60a27bb6ec848f2",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b03-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/b03-brick-atlas.glb",
+   "bytes": 606684,
+   "sha256": "4f2311f91accc11f7d085c3ccb40778102a5cac26112876b79bbca07be658dd1",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b04-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/b04-plaster-atlas.glb",
+   "bytes": 530872,
+   "sha256": "e4e3740ad41db12b622b55d321bdffafdeb3a9797960ea8d8569012a78dea1da",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b05-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/b05-stone-atlas.glb",
+   "bytes": 386536,
+   "sha256": "ab7b502ed0b065e859f229998e2e7c9b3cac51eac90b471c96d41f6848e5ad92",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b07-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/b07-plaster-atlas.glb",
+   "bytes": 540816,
+   "sha256": "0f955d76e43af6bfb71f99fc0bfe366b09a3836a85fcab50c39c205412627b45",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b08-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/b08-stone-atlas.glb",
+   "bytes": 439156,
+   "sha256": "66830af04a808159ba4267d5d61f5241fc8a01c3877c032a81f47c47a50e1b4c",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b09-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/b09-brick-atlas.glb",
+   "bytes": 573212,
+   "sha256": "12696e904c2f760af48589994e044ef9a530cc5d64127a3848fb9bb82a27fa4c",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b10-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/b10-plaster-atlas.glb",
+   "bytes": 480460,
+   "sha256": "8e1fecdc1aa04595e928137f673ade86258ac0e16df5058e9ead1b486d8ef4d9",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b10-shopfix-b64.mjs",
+   "path": "scenes/packed/models/b10-plaster.glb",
+   "bytes": 1014360,
+   "sha256": "3c3b9f601e60517d0146a27cabb9ed7379b16411094681d59654ad9c42412861",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "b11-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/b11-stone-atlas.glb",
+   "bytes": 357424,
+   "sha256": "d0d52dfb6b5061aa0066b21dde4c7ec2002aded2e23b3b6328de21bd672f4bf4",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "blade-sign-b64.mjs",
+   "path": "scenes/packed/models/blade-sign.glb",
+   "bytes": 14060,
+   "sha256": "c2d361fc7bb988b4fd391eae343dd6f0000301a3001432802391bf213997cbc6",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "ground-base-b64.mjs",
+   "path": "scenes/packed/models/ground-base.glb",
+   "bytes": 104432,
+   "sha256": "a3734003bf33536331e46a20d68fe12c49e18ff702916a7fc08bdcda1537ae58",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "house-atlas-probe-b64.mjs",
+   "path": "scenes/packed/models/house-atlas-probe.glb",
+   "bytes": 343844,
+   "sha256": "24f05acb4b74317e91d4d7252796bcea013c74ab0f5dfa03af3b38a72c9e91f5",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "house-bake-30-b64.mjs",
+   "path": "scenes/packed/models/house-bake-30.glb",
+   "bytes": 7268776,
+   "sha256": "2eab94418c5cd16781450b4bd06c5ec6de04d618a4dbb8e4eabe788327cba0e2",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "house01-atlas-b64.mjs",
+   "path": "scenes/packed/models/house01.glb",
+   "bytes": 2974168,
+   "sha256": "e57a3441fd066d66d13620c5d78df6b270ab9384f4da0339ebfabbbb38663c5f",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "kerb-atlas-b64.mjs",
+   "path": "scenes/packed/models/kerb-pavement-20-atlas.glb",
+   "bytes": 426232,
+   "sha256": "a1469343be9767d5404542c0188cd8182ed3003711ff348d77fecf229e0755d0",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "lamps-grid-b64.mjs",
+   "path": "scenes/packed/models/lamps-grid.glb",
+   "bytes": 562176,
+   "sha256": "88afc041477532c10b1289801dec8f34846e236cfa5b00bda54dc7f267ecfe18",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "lod1-warehouse-a-b1-b64.mjs",
+   "path": "scenes/packed/models/lod1-warehouse-a-b1.glb",
+   "bytes": 8496,
+   "sha256": "7b6fdd516b30eb0e11f054e8f47520469af4f7118a2b48cbca5404a7b4c29b3e",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "lod1-warehouse-a-b2-b64.mjs",
+   "path": "scenes/packed/models/lod1-warehouse-a-b2.glb",
+   "bytes": 11956,
+   "sha256": "d8098fd88eb8c98cd920279dc15331760f7fd96d89c1c6da668d8c96f22212a8",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "manholes-grid-b64.mjs",
+   "path": "scenes/packed/models/manholes-grid.glb",
+   "bytes": 100904,
+   "sha256": "6270dd22073b034b27e835e3d817cbeed1386c6e331c957c87b8699b416f91dc",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "markings-grid-b64.mjs",
+   "path": "scenes/packed/models/markings-grid.glb",
+   "bytes": 258856,
+   "sha256": "64a02071cb6549a2bf89e613ca9ffb3d1e32f7636b9c1b8953e448d8d7e83404",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "pavement-grid-b64.mjs",
+   "path": "scenes/packed/models/pavement-grid.glb",
+   "bytes": 1389632,
+   "sha256": "6d0fa7a33220cc0dffab454e5512147dea12c7dc677481c70be4147501ce0667",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "plates-grid-b64.mjs",
+   "path": "scenes/packed/models/plates-grid.glb",
+   "bytes": 57296,
+   "sha256": "067f25e5a02d4f1d45baa28301c614018810cd97ae7b39512c3dd3c5175449d4",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "road-grid-b64.mjs",
+   "path": "scenes/packed/models/road-grid.glb",
+   "bytes": 76216,
+   "sha256": "0ce989ea5d32476f129583f25fbeafa1d7b98a9cc23fb0b813ac71e967b9cffc",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "sedan-b64.mjs",
+   "path": "scenes/packed/models/sedan.glb",
+   "bytes": 349604,
+   "sha256": "b6b0f6518ae6e18c541b8b765ac4835a16a9aedc6fb68c868852049dc146e126",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "shop-atlas-b64.mjs",
+   "path": "scenes/packed/models/shop.glb",
+   "bytes": 1425796,
+   "sha256": "10cfecd2e0c0ecb1e9b4bce92d2be3422cd8ec5fb36f31c1a61cd01bc9d6b005",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "shopdark-b64.mjs",
+   "path": "scenes/packed/models/shopdark.glb",
+   "bytes": 1076,
+   "sha256": "eb3694c86d04148912bb3b077f0e354cf9ec3b6c5c03ce9a7c445b564a53d121",
+   "generated": false,
+   "header_verified": null
+  },
+  {
+   "module": "street-plate-b64.mjs",
+   "path": "scenes/packed/models/street-plate.glb",
+   "bytes": 1376,
+   "sha256": "b6d36a4f92816d869f62b63f22d53ab32d9fa5fc42951a05d985a2512a7831ff",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "taxi-b64.mjs",
+   "path": "scenes/packed/models/taxi.glb",
+   "bytes": 356636,
+   "sha256": "073eede94545b54de5f2b3de227ac8a86e1cecde3171fbda247e3b63a6246990",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "warehouse-a-b64.mjs",
+   "path": "scenes/packed/models/warehouse-a.glb",
+   "bytes": 7416,
+   "sha256": "c189b3827f339274f8021a5d1701e7cdf9c0d1b5d3df01afc92c0d5eb7dd4b3d",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b00-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b00-brick-atlas.glb",
+   "bytes": 3771648,
+   "sha256": "867c64d2f47423acd118026eb70dd2ddf8aa9511241423a8aa9fcfc277a026a5",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b01-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b01-plaster-atlas.glb",
+   "bytes": 990900,
+   "sha256": "258493ab30cd5bfe70a7dfdba4dbe92063c4b919b802b9e0bd596ff489dc241b",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b03-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b03-brick-atlas.glb",
+   "bytes": 5871520,
+   "sha256": "f8b04ddcc8e8371b5e2d7d1e1c8875bba59ecf9b7e95798fa5f3a392b4bb9e84",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b04-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b04-plaster-atlas.glb",
+   "bytes": 1719560,
+   "sha256": "12cafe6c5925b33ebb01033841ea6ad58dc1146ad7ffe2e4d16e2df6e2e1af73",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b05-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b05-stone-atlas.glb",
+   "bytes": 1857756,
+   "sha256": "832a45b6453543f690ec025a914adf454e14c5c924219a76292c914459c14129",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b07-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b07-plaster-atlas.glb",
+   "bytes": 2169108,
+   "sha256": "8b38db636388855b34d4b1e1018a935cf2cefe7709316512f43c32dfc54eb4ba",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b08-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b08-stone-atlas.glb",
+   "bytes": 1452656,
+   "sha256": "ceddc317ae16d0471457da740cd211d741e523c960ffaa9a1257b5418c020faf",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b09-brick-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b09-brick-atlas.glb",
+   "bytes": 4645508,
+   "sha256": "c12e6d01ca36f83f6c94db22a2e9ebca45e232cffd4fc23e039245b8c05f570a",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b10-plaster-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b10-plaster-atlas.glb",
+   "bytes": 3930244,
+   "sha256": "913910ca8a1a91bd390c8bab4c6e38e7ab84d5ea05e57e71205fe9795665b190",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "world-b11-stone-atlas-b64.mjs",
+   "path": "scenes/packed/models/world-b11-stone-atlas.glb",
+   "bytes": 873724,
+   "sha256": "9c2717eabb6366f854f4f6ae2154490da9835cdfefffbd965c20b06a996191f1",
+   "generated": true,
+   "header_verified": true
+  },
+  {
+   "module": "man-bright-b64.mjs",
+   "path": "scenes/player/real/man.glb",
+   "bytes": 723883,
+   "sha256": "c242358c07073c1ec29a15679440e4395a766aa93f7c2651806d9a114db00478",
+   "generated": true,
+   "header_verified": true
+  }
+ ]
+}
