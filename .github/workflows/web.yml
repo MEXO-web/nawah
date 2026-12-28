@@ -25,12 +25,6 @@ jobs:
       - name: Build
         run: cmake --build build-web -j
 
-      # The page's own tests, against the build this job just made: place two
-      # pieces, name the street, export it, open it back in a browser that has
-      # cleared it, and compare. Chrome is on the runner already.
-      - name: Run the page's tests
-        run: ./tools/run-web-tests.sh
-
       - name: Package
         run: |
           set -e
@@ -61,6 +55,12 @@ jobs:
           name: nawah-web-preview
           path: dist
           if-no-files-found: error
+
+      # The page's own tests, against the build this job just made: place two
+      # pieces, name the street, export it, open it back in a browser that has
+      # cleared it, and compare. Chrome is on the runner already.
+      - name: Run the page's tests
+        run: ./tools/run-web-tests.sh
 
   runtime:
     # The build job proves the page compiles and its references exist. This one
