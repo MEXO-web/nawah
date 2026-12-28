@@ -39,7 +39,7 @@ jobs:
           git status --porcelain -uall
           bad=0
           while IFS= read -r line; do
-            [ -z "$line" ] && continue
+            if [ -z "$line" ]; then continue; fi
             case "$line" in
               "?? scenes/"*.glb) ;;
               "A  scenes/"*.glb) ;;
