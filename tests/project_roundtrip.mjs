@@ -207,7 +207,9 @@ const probeExpr = `(() => {
   } catch (e) {
     nawahReady = 'threw: ' + e;
   }
+  const s = window.nawahState;
   return {
+    state: s ? { phase: s.phase, sceneReady: s.sceneReady, restoring: s.restoring, failed: s.failed, error: s.error } : null,
     engineStartCalled: !!window.__nawahStartAskedAt,
     nawahReady,
     hubSubline: text('hubSubline'),
@@ -246,13 +248,35 @@ const sampler = (async () => {
   }
 })();
 
-// The page opens on the editor's launcher now, and the engine starts on the tap
-// that enters the workspace - never at page load, as editor.mjs says in as many
-// words: "The one door to the engine. Called by the tap that enters the
-// workspace, never at page load." A test that waits for a ready engine without
-// ever tapping waits for something the page has not been asked to do, which is
-// what this test did: ninety seconds of a page sitting exactly as designed.
-// So it walks in the way a person does: new project, then the dialog's create.
+// The page holds one state object and derives its phase in one place - booting,
+// ready, restoring, failed - and the engine starts by itself now, so there is
+// nothing to wake with a tap. What the test needs is the page's own answer to
+// "is the scene up and has everything finished landing": sceneReady and no
+// restore still running. That is the condition the page itself waits for before
+// it lets anyone in, so waiting for anything else is guessing at it. Thirty
+// seconds, then a failure that carries the state it saw.
+const settled = await until(`(() => {
+  const s = window.nawahState;
+  return !!(s && s.sceneReady && !s.restoring);
+})()`, 30);
+if (!settled) {
+  let stateNow = null;
+  let probeNow = null;
+  try { stateNow = await evaluate('window.nawahState || null'); } catch (e) { stateNow = { error: String((e && e.message) || e) }; }
+  try { probeNow = await evaluate(probeExpr); } catch (e) { probeNow = { error: String((e && e.message) || e) }; }
+  finish(false, {
+    stage: 'the page never reported a ready, settled scene',
+    url,
+    state: stateNow,
+    probe: probeNow,
+    samples,
+    network: network.slice(-80),
+    console: consoleLines.slice(-60),
+  });
+}
+stage('scene settled');
+
+// Then it walks in the way a person does: new project, then the dialog's create.
 const openedDialog = await until(`(() => {
   const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'مشروع جديد');
   if (!b) return false;
@@ -283,12 +307,13 @@ if (!created) finish(false, {
   console: consoleLines.slice(-60),
 });
 
-// The page's own readiness signal: the open button is enabled when the engine
-// has said it is ready. Asking the module directly is unreliable while it is
-// still starting.
+// Entering a project loads a scene, so the page goes back to restoring and then
+// ready again: wait for the same state, not for the button. A button that is
+// disabled cannot be entered, and a click on it does nothing at all, so the
+// button is checked before it is pressed rather than used as the signal.
 const ready = await until(`(() => {
-  const b = document.getElementById('openBtn');
-  return !!(b && !b.disabled);
+  const s = window.nawahState;
+  return !!(s && s.sceneReady && !s.restoring);
 })()`, waitSeconds);
 sampling = false;
 await sampler;
@@ -313,60 +338,26 @@ if (!ready) finish(false, {
   console: consoleLines.slice(-60),
 });
 
-stage('engine ready');
-await evaluate(`document.getElementById('openBtn').click(), true`);
-const bar = await until(`document.querySelectorAll('#pieceList .pbtn').length >= 5`, 20);
-stage('bar up');
-if (!bar) finish(false, { stage: 'the piece bar never appeared', url });
-
-// The page keeps adding pieces after it looks ready: a new project places a
-// starter street, and opening the scene schedules a restore of the last project
-// 900 ms later. A round trip that starts before that settles clears the pieces
-// out from under a placement that then lands again - one run in three came back
-// with a seventh piece. So wait until the count stops moving, not for a fixed
-// sleep: a sleep only moves the race to a slower runner. Three readings in a row
-// at 100 ms, and five seconds to find them: a page that never stops adding
-// pieces is a fault to report, not a wait to widen.
-async function settlePieces(seconds) {
-  const deadline = Date.now() + seconds * 1000;
-  const seen = [];
-  let last = null;
-  let steady = 0;
-  while (Date.now() < deadline) {
-    let count = null;
-    try {
-      count = await evaluate(`Module.ccall('NawahPieceCount', 'number', [], [])`);
-    } catch (e) {
-      count = null;
-    }
-    seen.push(count);
-    // Three readings in a row that agree: the first sets the number, the next
-    // two have to match it. Counting matches rather than readings is what keeps
-    // a slow page - where one NawahPieceCount call can take a second - from
-    // running out of time before it has had its three looks.
-    if (count !== null && count === last) steady += 1;
-    else steady = 0;
-    last = count;
-    if (steady >= 2) return { settled: true, count, readings: seen.length, seen };
-    await sleep(100);
-  }
-  return { settled: false, count: last, readings: seen.length, seen };
-}
-
-const settle = await settlePieces(5);
-console.error(`  ... settle  ${JSON.stringify(settle)}`);
-if (!settle.settled) {
+stage('scene ready after entering');
+const entryEnabled = await evaluate(`(() => {
+  const b = document.getElementById('openBtn');
+  return !!(b && !b.disabled);
+})()`);
+if (!entryEnabled) {
   finish(false, {
-    stage: 'the page never stopped adding pieces',
+    stage: 'the entry button was still disabled while the page said the scene was ready',
     url,
-    settle,
     probe,
     samples,
     network: network.slice(-80),
     console: consoleLines.slice(-60),
   });
 }
-stage('settled');
+await evaluate(`document.getElementById('openBtn').click(), true`);
+const bar = await until(`document.querySelectorAll('#pieceList .pbtn').length >= 5`, 20);
+stage('bar up');
+if (!bar) finish(false, { stage: 'the piece bar never appeared', url });
+
 
 // Two pieces, through the same entry point the bar's clicks use, with the ids
 // the page gives its clicks. Faster than driving the buttons, same code path.
