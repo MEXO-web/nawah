@@ -81,9 +81,30 @@ du -sh "$work"
 site=$(mktemp -d)
 trap 'rm -rf "$work" "$site"' EXIT
 git clone -q --depth 1 -b gh-pages https://github.com/MEXO-web/isla-web.git "$site"
-rm -rf "$site/nawah"
-mkdir -p "$site/nawah"
-cp -r "$work/." "$site/nawah/"
+
+# The page is built beside the published tree, checked against it, and only then
+# swapped in. There is no `rm -rf nawah` anywhere in this script: the live tree is
+# never deleted to make room for a build. That line is what came within one run of
+# removing 402 files (552 MB) that this repository cannot reproduce - index.html
+# itself, graph.mjs, play.js, history.mjs, the service worker, touch/, slice/,
+# hud/ and the atlases.
+#
+# The rule: no publish may reduce production content unless every file it removes
+# is either documented as no longer needed or has a tested equivalent. The check
+# below stops the publish when a file would disappear that has no source here,
+# and reports every file whose bytes would change. It is the default, and there is
+# no flag that skips it.
+staged="$site/.nawah-staged"
+mkdir -p "$staged"
+cp -r "$work/." "$staged/"
+"$repo/tools/publish-parity.sh" --live "$site/nawah" --payload "$staged" --repo "$repo"
+
+# The swap. The published tree is moved aside whole and the staged one takes its
+# name, so a failure between these two lines leaves the site intact under the
+# previous name rather than half-built. Nothing is deleted here; the previous tree
+# goes away with this temporary clone, after the commit exists.
+mv "$site/nawah" "$site/.nawah-previous"
+mv "$staged" "$site/nawah"
 cd "$site"
 git add -A nawah
 git -c user.email=agent@instinct.com -c user.name="Instinct Agent" \
