@@ -39,17 +39,21 @@ std::string WriteStreetJson(const Street& street) {
     out += " \"name\": \"" + Escape(street.name) + "\",\n \"pieces\": [";
     for (size_t i = 0; i < street.pieces.size(); ++i) {
         const StreetPiece& piece = street.pieces[i];
-        char numbers[640];
-        std::snprintf(numbers, sizeof(numbers),
-                      "\n  {\"p\": \"%s\", \"x\": %.3f, \"y\": %.3f, \"z\": %.3f, \"r\": %.3f, "
-                      "\"s\": %.4f, \"m\": \"%s\", \"on\": %d, \"vis\": %d, \"c\": \"%s\", \"l\": %d}",
-                      Escape(piece.path).c_str(), static_cast<double>(piece.x),
-                      static_cast<double>(piece.y), static_cast<double>(piece.z),
-                      static_cast<double>(piece.turn), static_cast<double>(piece.scale),
-                      Escape(piece.mode).c_str(), piece.active ? 1 : 0,
-                      piece.visible ? 1 : 0, Escape(piece.colour).c_str(), piece.layer);
+        // The path, the mode and the colour are strings of whatever length the
+        // piece carries. Written into a fixed buffer they were cut at 640 bytes,
+        // which leaves an unterminated string in the file: one long path and the
+        // whole street stops parsing. Only the numbers go through snprintf.
+        char numbers[160];
+        std::snprintf(numbers, sizeof(numbers), "\"x\": %.3f, \"y\": %.3f, \"z\": %.3f, \"r\": %.3f, "
+                                                "\"s\": %.4f, \"on\": %d, \"vis\": %d, \"l\": %d",
+                      static_cast<double>(piece.x), static_cast<double>(piece.y),
+                      static_cast<double>(piece.z), static_cast<double>(piece.turn),
+                      static_cast<double>(piece.scale), piece.active ? 1 : 0,
+                      piece.visible ? 1 : 0, piece.layer);
         if (i != 0) out += ",";
+        out += "\n  {\"p\": \"" + Escape(piece.path) + "\", ";
         out += numbers;
+        out += ", \"m\": \"" + Escape(piece.mode) + "\", \"c\": \"" + Escape(piece.colour) + "\"}";
     }
     if (!street.pieces.empty()) out += "\n ";
     out += "]\n}\n";

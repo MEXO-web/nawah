@@ -393,8 +393,16 @@ bool ScriptHost::Load(Platform& platform, const std::string& path, std::string* 
     path_ = path;
     g_context = &context_;
 
-    state_ = luaL_newstate();
-    if (state_ != nullptr) lua_setallocf(state_, LimitedAlloc, &g_allocation);
+    // The state is created through the limited allocator, not switched to it
+    // afterwards: luaL_newstate allocates the state itself with the default
+    // allocator, and those first blocks are then freed through LimitedAlloc on
+    // close, where `used` subtracts a size it never added and wraps to the top of
+    // size_t. From then on every allocation in the process fails, so a second
+    // scene's script can never start. One accounting state per state, from the
+    // first byte.
+    g_allocation.used = 0;
+    g_allocation.limit = kMemoryLimitBytes;
+    state_ = lua_newstate(LimitedAlloc, &g_allocation);
     if (state_ == nullptr) {
         if (error) *error = "could not create a Lua state";
         return false;
