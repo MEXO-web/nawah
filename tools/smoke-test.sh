@@ -11,9 +11,24 @@ cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Release > /dev/null
 cmake --build build-native -j"$(nproc 2>/dev/null || echo 4)" > /dev/null
 
 echo "--- drawing the packed corner ---"
+status=0
 NAWAH_SCENE=scenes/packed/corner.nawah NAWAH_WIDTH=320 NAWAH_HEIGHT=180 NAWAH_FRAMES=1 \
-    NAWAH_STATIC=1 NAWAH_OUT="$out/frame" ./build-native/nawah_native 2> "$out/log"
-grep -q "70 model(s) loaded" "$out/log" || { echo "expected 70 models, got:"; cat "$out/log"; exit 1; }
+    NAWAH_STATIC=1 NAWAH_OUT="$out/frame" ./build-native/nawah_native 2> "$out/log" || status=$?
+if [ "$status" != "0" ]; then
+    echo "the engine could not draw the packed corner (exit $status). Its log:"
+    sed 's/^/    /' "$out/log"
+    # A scene whose models name files this repository does not carry fails here.
+    # Say so in words; the check still fails - this only replaces silence with a
+    # sentence, and a dependency gap gets its own exit code so the run can be read.
+    if sh tools/explain-missing.sh "$out/log"; then exit 3; fi
+    exit 1
+fi
+grep -q "70 model(s) loaded" "$out/log" || {
+    echo "expected 70 models, got:"
+    cat "$out/log"
+    if sh tools/explain-missing.sh "$out/log"; then exit 3; fi
+    exit 1
+}
 test -s "$out/frame-0000.ppm" || { echo "no frame was written"; exit 1; }
 
 python3 - "$out/frame-0000.ppm" <<'PY'
