@@ -1,52 +1,43 @@
-# Why the runtime check is red (2026-12-29)
+# The runtime check and the four texture dependencies (2026-12-29)
 
-The `runtime` job of the web preview workflow fails at `Build and draw`, right after
-`--- drawing the packed corner ---`. That failure is known, explained, and deliberate.
+## Resolved: the four files are in the repository
 
-## What happened
+The `runtime` job failed at `Build and draw` on 2026-12-29 because the 17 building models
+reconciled that day name four textures the repository did not carry. The decision was to
+add them as runtime dependencies of those models - not as a widening of the product scope,
+and not as a decision about the separate set of production-only files.
 
-The 55 files reconciled on 2026-12-29 took their production bytes. Production's copies
-of the 17 packed models name four texture files that the repository does not carry:
+| file | bytes | sha256 |
+| --- | --- | --- |
+| `scenes/packed/textures/nawah_plaster_nawah_plaster_diff_4k.jpg` | 25,255 | `61a4cbdebf59b2d22f70d3b315e08605480740cda73e5cf23233af5282adacb8` |
+| `scenes/packed/textures/nawah_plaster_nawah_plaster_ao_4k.jpg` | 25,302 | `09c38578beae510ae6214c55d2b7ca2a2aea4211a471acb729b2df3042483a53` |
+| `scenes/packed/textures/nawah_plaster_nawah_plaster_nor_gl_4k.png` | 96,265 | `c8adbbad09cf41991e7c74b198c4a58b4c667054bfe502020a6f874928b75c2a` |
+| `scenes/packed/textures/tex_wall-grime.png` | 98,235 | `00cb8057159ebe9f5f8b8f85d110ac52e848186e8a12bd9a3f65c06796d64037` |
 
-| file | size on production |
-| --- | --- |
-| `scenes/packed/textures/nawah_plaster_nawah_plaster_diff_4k.jpg` | 25,255 |
-| `scenes/packed/textures/nawah_plaster_nawah_plaster_ao_4k.jpg` | 25,302 |
-| `scenes/packed/textures/nawah_plaster_nawah_plaster_nor_gl_4k.png` | 96,265 |
-| `scenes/packed/textures/tex_wall-grime.png` | 98,235 |
+Total 245,057 bytes, copied from production byte for byte, no re-encoding.
 
-The scene `scenes/packed/corner.nawah` loads 70 models. The engine refuses a model whose
-image cannot be read (`engine/asset/Gltf.cpp`: `refers to '<file>', which could not be read`),
-so it skips those models and the check fails.
+Where they are referenced, read out of the models themselves (a uri resolves beside the
+model, so `../textures/<name>` is `scenes/packed/textures/<name>`):
 
-The repository's previous copies of the models referred only to textures that are present,
-which is why this check passed before the reconciliation.
+- `tex_wall-grime.png` - all 17 reconciled models
+- `nawah_plaster_..._diff_4k.jpg`, `..._ao_4k.jpg`, `..._nor_gl_4k.png` - six of them:
+  `b01-plaster`, `b01-plaster-far`, `b04-plaster`, `b04-plaster-far`, `b07-plaster-far`,
+  `b10-plaster-far`
 
-## Why the files are not added yet
-
-They belong to the set of files that exist in production and have no source in the
-repository. Adding them, or deciding they do not belong, is a product-scope question that
-is still open: is the live site the product the repository must reproduce, or a showcase of
-the engine while the product is the game? Until that is answered, this repository does not
-grow by production-only files.
-
-So the check stays red **on purpose**. It is not an oversight, and it is not to be silenced
-with a skip in `tools/smoke-test.sh`: a skip would make a broken build look green.
-
-## What the failure says now
+## What the failure says if it ever comes back
 
 `tools/smoke-test.sh` no longer dies silently. On a failed draw it prints the engine's log
-and calls `tools/explain-missing.sh`, which names the missing files and the reason. A
-missing dependency exits **3** instead of 1, so the run can be told apart from an ordinary
-failure by its exit code alone.
+and calls `tools/explain-missing.sh`, which names the files the models ask for and this
+repository does not carry, quotes the engine's own count line, and says plainly that this
+is a missing dependency rather than a broken build. Such a failure exits **3** instead of 1,
+so it can be told apart from an ordinary failure by the exit code alone.
 
-## What closes it
+There is no skip in the check and none was added: a skip would make a broken build look
+green. The check asks one question - are the files the models name present - and it answers
+it either way.
 
-One of two documented decisions:
+## Scope
 
-1. these four files belong in the repository - then add them, and the check goes green by
-   itself; or
-2. they do not - then the models that name them need a source that does not depend on
-   production-only files, and that is a change to the models, not to the check.
-
-Either way the check is the thing that tells the truth; it is not the thing to adjust.
+This settled the dependencies of the 17 models accepted on 2026-12-29. It did not decide
+what to do about the rest of the files that exist in production and have no source here;
+that question is still open and is not changed by this one.
