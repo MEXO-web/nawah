@@ -1917,6 +1917,63 @@ window.nawahRetryEngine = function retryEngine(){
     const app = mountEditor({ getModule: () => window.Module, root: host });
     window.nawahEditorApp = app;
     await app.start();
+
+    // MEXO AI parent bridge. Read-only by design: the chat can inspect the
+    // running editor, but cannot mutate a project through cross-origin messages.
+    // The parent origin is fixed to the MEXO chat site; never trust arbitrary
+    // windows or accept a caller-supplied target origin.
+    const MEXO_PARENT_ORIGIN = 'https://mexo-ai-chat.surge.sh';
+    window.addEventListener('message', (event) => {
+      if (event.source !== window.parent || event.origin !== MEXO_PARENT_ORIGIN) return;
+      const request = event.data;
+      if (!request || request.channel !== 'mexo-nawah-v1' ||
+          request.type !== 'request' || typeof request.requestId !== 'string') return;
+
+      const answer = (ok, result, error) => {
+        window.parent.postMessage({
+          channel: 'mexo-nawah-v1',
+          type: 'result',
+          requestId: request.requestId,
+          ok,
+          result: ok ? result : undefined,
+          error: ok ? undefined : String(error || 'request_failed'),
+        }, event.origin);
+      };
+
+      try {
+        const bridge = window.nawahEditorApp && window.nawahEditorApp.bridge;
+        if (!bridge) throw new Error('editor_bridge_unavailable');
+        let result;
+        switch (request.action) {
+          case 'status':
+            result = {
+              ready: bridge.ready(),
+              phase: window.nawahState?.phase || 'unknown',
+              scene: bridge.sceneName(),
+              lastError: bridge.lastError(),
+            };
+            break;
+          case 'stats':
+            result = bridge.stats();
+            break;
+          case 'pieces':
+            result = bridge.pieces().slice(0, 100).map((piece) => ({
+              index: piece.index, path: piece.path, mode: piece.mode,
+              active: piece.active, visible: piece.visible,
+              x: piece.x, y: piece.y, z: piece.z, turn: piece.turn, scale: piece.scale,
+            }));
+            break;
+          case 'catalogue':
+            result = bridge.catalogue().slice(0, 100);
+            break;
+          default:
+            throw new Error('action_not_allowed');
+        }
+        answer(true, result);
+      } catch (error) {
+        answer(false, null, error && error.message ? error.message : error);
+      }
+    });
     // The page's own sync() decides whether the piece bar shows, and it only
     // runs when the hub changes; the editor never touches the hub's class, so
     // the bar would stay hidden for the whole session.
