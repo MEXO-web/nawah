@@ -173,6 +173,93 @@ elseif(ANDROID)
     # "undefined symbol: ANativeActivity_onCreate". -u keeps it.
     target_link_options(main PRIVATE "-Wl,--undefined=ANativeActivity_onCreate")
 
+elseif(WIN32)
+
+    # Windows build: a Win32 window and an OpenGL ES 3 context from ANGLE, which
+    # translates the renderer's GL ES 3 calls onto Direct3D 11. Windows ships no
+    # GL ES driver of its own, so ANGLE is not a convenience here: without it the
+    # shaders (#version 300 es) have nothing to run on.
+    #
+    # ANGLE is not vendored. It is a Chromium-sized dependency whose build is
+    # hours of work, so the folder is pointed at instead:
+    #   NAWAH_ANGLE_DIR/bin/libEGL.dll, libGLESv2.dll
+    #   NAWAH_ANGLE_DIR/lib/libEGL.a, libGLESv2.a  (mingw, made by dlltool)
+    # engine/platform/windows/README.md says where to get a build of it and how
+    # to make the import libraries.
+    set(NAWAH_ANGLE_DIR "" CACHE PATH "ANGLE runtime directory (bin/libEGL.dll, lib/libEGL.a)")
+
+    # PlatformFactory.cpp has no Windows branch and would build the null
+    # platform, so this target leaves it out and the platform file defines
+    # CreatePlatform() itself. Leaving the factory untouched is what keeps this
+    # branch to one file of new code.
+    set(NAWAH_CORE_WINDOWS ${NAWAH_CORE})
+    list(REMOVE_ITEM NAWAH_CORE_WINDOWS engine/platform/PlatformFactory.cpp)
+
+    add_executable(nawah_windows ${NAWAH_CORE_WINDOWS} engine/platform/windows/WindowsPlatform.cpp)
+    target_include_directories(nawah_windows PRIVATE engine engine/third_party/khronos)
+    target_link_libraries(nawah_windows PRIVATE nawah_lua user32 gdi32 shell32)
+    # The Win32 side is Unicode: a scene path or a model name with Arabic in it
+    # has to reach a wide API, and a build that leaves the TCHAR macros narrow
+    # hands char pointers to ...W calls.
+    target_compile_definitions(nawah_windows PRIVATE UNICODE _UNICODE)
+    if(MINGW)
+        # A mingw link pulls the C++ runtime in as DLLs by default, and a folder
+        # that needs libc++.dll to start is a folder that will not start. Static,
+        # so the only DLLs beside the exe are ANGLE's own.
+        target_link_options(nawah_windows PRIVATE -static)
+    endif()
+
+    # The Windows build opens the plain floor by default: it is 1 KB of scene
+    # plus two small models, which is what a first launch on a new machine should
+    # cost. -DNAWAH_DEFAULT_SCENE=scenes/city-street.nawah opens another one, and
+    # a .nawah path on the command line wins over both.
+    set(NAWAH_DEFAULT_SCENE "scenes/empty.nawah" CACHE STRING "scene the Windows build opens")
+    target_compile_definitions(nawah_windows PRIVATE
+        "NAWAH_DEFAULT_SCENE=\"${NAWAH_DEFAULT_SCENE}\"")
+
+    if(NAWAH_PHYSICS)
+        target_link_libraries(nawah_windows PRIVATE nawah_jolt)
+        target_compile_definitions(nawah_windows PRIVATE NAWAH_PHYSICS=1)
+    endif()
+
+    if(NAWAH_ANGLE_DIR)
+        # mingw links the .a dlltool makes from the DLL; MSVC links the .lib that
+        # ships beside it. Either name is taken, in that order.
+        set(NAWAH_ANGLE_LIBS "")
+        foreach(angle_library EGL GLESv2)
+            set(angle_import "")
+            foreach(angle_name lib${angle_library}.a lib${angle_library}.dll.a
+                              lib${angle_library}.dll.lib lib${angle_library}.lib)
+                if(EXISTS "${NAWAH_ANGLE_DIR}/lib/${angle_name}")
+                    set(angle_import "${NAWAH_ANGLE_DIR}/lib/${angle_name}")
+                    break()
+                endif()
+            endforeach()
+            if(angle_import STREQUAL "")
+                message(FATAL_ERROR
+                    "NAWAH_ANGLE_DIR is ${NAWAH_ANGLE_DIR} but its lib/ holds no import "
+                    "library for ${angle_library}. See engine/platform/windows/README.md")
+            endif()
+            list(APPEND NAWAH_ANGLE_LIBS "${angle_import}")
+        endforeach()
+        target_link_libraries(nawah_windows PRIVATE ${NAWAH_ANGLE_LIBS})
+
+        # Windows resolves these at load time, and an ANGLE missing from the
+        # folder is not a broken frame: it is a program that will not start.
+        foreach(angle_dll libEGL.dll libGLESv2.dll d3dcompiler_47.dll)
+            if(EXISTS "${NAWAH_ANGLE_DIR}/bin/${angle_dll}")
+                add_custom_command(TARGET nawah_windows POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "${NAWAH_ANGLE_DIR}/bin/${angle_dll}"
+                            "$<TARGET_FILE_DIR:nawah_windows>")
+            endif()
+        endforeach()
+    else()
+        message(WARNING
+            "NAWAH_ANGLE_DIR is not set: nawah_windows will compile but not link. "
+            "See engine/platform/windows/README.md")
+    endif()
+
 else()
 
     # Offscreen build for a development machine: EGL with no window, frames read
