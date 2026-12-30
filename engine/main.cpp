@@ -678,6 +678,10 @@ bool BoxesOverlap(const nawah::Vec3& aLow, const nawah::Vec3& aHigh,
 int CollectOverlaps(const nawah::Vec3& low, const nawah::Vec3& high, std::vector<std::string>* names) {
     int count = 0;
     for (const SceneNode& node : g_nodes) {
+        // An inactive piece is not in the world, so nothing collides with it.
+        // A hidden piece still is: hiding is for seeing past something, not for
+        // taking it away.
+        if (!node.placement.active) continue;
         if (node.placement.mode == "ghost") continue;
         nawah::Vec3 nlow, nhigh;
         if (!NodeWorldBox(node, &nlow, &nhigh)) continue;
@@ -711,6 +715,8 @@ float FloorUnder(const nawah::Vec3& feet, float reach) {
     static int callNo = 0;
     const int thisCall = ++callNo;
     for (const SceneNode& node : g_nodes) {
+        // Nothing to stand on where the piece is switched off.
+        if (!node.placement.active) continue;
         if (node.placement.mode == "ghost") continue;
         ++boxesSeen;
         nawah::Vec3 nlow, nhigh;
@@ -2707,6 +2713,9 @@ EMSCRIPTEN_KEEPALIVE int NawahSetPieceVisible(int index, int on) {
     for (const SceneNode& other : g_nodes) {
         if (!other.placement.active || !other.placement.visible) { g_anyInactive = true; break; }
     }
+    // The occlusion map is built from what is drawn, so a piece leaving the
+    // screen invalidates it - the same reason switching one off does.
+    if (g_renderer != nullptr) g_renderer->BumpGeometryGeneration();
     std::fprintf(stderr, "engine: piece %d is now %s\n", index, node.placement.visible ? "shown" : "hidden");
     g_nodeError.clear();
     return 1;
