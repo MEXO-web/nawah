@@ -4,10 +4,21 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 
 // A knob for the things that cost memory, so the cost of each one can be
 // measured instead of argued about. Every one of these is a build-time default
 // in production; the environment only exists so a number can be attributed.
+// The same knob, for the settings that are not whole numbers: an exposure or a
+// bloom strength is meaningless rounded to an int.
+static float EnvFloat(const char* name, float fallback, float low, float high) {
+    const char* value = std::getenv(name);
+    if (value == nullptr || *value == '\0') return fallback;
+    const float parsed = static_cast<float>(std::atof(value));
+    if (!(parsed >= low && parsed <= high)) return fallback;
+    return parsed;
+}
+
 static int EnvInt(const char* name, int fallback, int low, int high) {
     const char* value = std::getenv(name);
     if (value == nullptr || *value == '\0') return fallback;
@@ -149,6 +160,11 @@ uniform float uEnvMipCount;
 // ever had the sky to give it.
 uniform samplerCube uProbeCube;
 uniform bool uHasProbe;
+
+// 1 when the frame is drawn into the scene target and finished by the post
+// chain. The surface then writes the linear value it lit, and the tone curve
+// and the gamma happen once, on the whole frame, instead of per pixel here.
+uniform bool uLinearOut;
 
 uniform sampler2D uShadowMap;
 uniform mat4 uLightViewProjection;
@@ -418,6 +434,10 @@ void main() {
     float fog = 1.0 - exp(-distance * uFogDensity);
     color = mix(color, uFogColor, clamp(fog, 0.0, 1.0));
 
+    if (uLinearOut) {
+        fragColor = vec4(color * uNodeTint, base.a * uNodeAlpha);
+        return;
+    }
     color = pow(ToneMap(color), vec3(1.0 / 2.2));
     // The material's alpha has to reach the blend. It did not: this was a
     // hard 1.0, so every BLEND material was drawn fully opaque and a glass pane
@@ -455,6 +475,7 @@ uniform vec3 uSunColor;
 uniform samplerCube uSkyEnv;
 uniform bool uHasSkyEnv;
 uniform float uSkyEnvStrength;
+uniform bool uLinearOut;
 
 out vec4 fragColor;
 
@@ -493,6 +514,10 @@ void main() {
     float glow = pow(max(dot(direction, uSunDirection), 0.0), 120.0);
     sky += uSunColor * (sun * 8.0 + glow * 0.10);
 
+    if (uLinearOut) {
+        fragColor = vec4(sky, 1.0);
+        return;
+    }
     fragColor = vec4(pow(ToneMap(sky), vec3(1.0 / 2.2)), 1.0);
 }
 )";
@@ -562,6 +587,145 @@ void main() {
 }
 )";
 
+
+// ---------------------------------------------------------------------------
+// The frame as a whole: the scene is drawn into a half-float target, the
+// highlights are pulled out and blurred, and one composite puts the picture on
+// the platform's framebuffer through a filmic curve. Everything the surface
+// shaders used to do per pixel - the tone curve and the gamma - happens here
+// once, which is also what makes a bloom possible at all: there is no
+// highlight to bloom until the frame is allowed to hold one.
+// ---------------------------------------------------------------------------
+
+const char* kPostVertexShader = R"(#version 300 es
+out vec2 vUv;
+void main() {
+    // One triangle that covers the screen; the uv runs 0..2 so the edge of the
+    // triangle sits outside the frame and no seam shows along the diagonal.
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUv = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 1.0, 1.0);
+}
+)";
+
+const char* kBrightFragmentShader = R"(#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uScene;
+uniform float uThreshold;
+uniform float uKnee;
+out vec4 fragColor;
+void main() {
+    vec3 c = texture(uScene, vUv).rgb;
+    float brightness = max(c.r, max(c.g, c.b));
+    // A hard cut makes the edge of a highlight pop as the camera moves. The
+    // knee ramps the contribution in over a short range instead, so a bright
+    // wall does not switch its glow on and off.
+    float soft = clamp(brightness - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+    soft = soft * soft / (4.0 * uKnee + 1e-4);
+    float contribution = max(soft, brightness - uThreshold) / max(brightness, 1e-4);
+    fragColor = vec4(c * contribution, 1.0);
+}
+)";
+
+const char* kBlurFragmentShader = R"(#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSource;
+uniform vec2 uDirection;
+out vec4 fragColor;
+void main() {
+    // Nine taps. At quarter resolution the blur is already wide enough that a
+    // wider kernel would cost fill and buy nothing visible.
+    float w0 = 0.227027;
+    float w1 = 0.1945946;
+    float w2 = 0.1216216;
+    float w3 = 0.054054;
+    float w4 = 0.016216;
+    vec3 sum = texture(uSource, vUv).rgb * w0;
+    sum += texture(uSource, vUv + uDirection).rgb * w1;
+    sum += texture(uSource, vUv - uDirection).rgb * w1;
+    sum += texture(uSource, vUv + uDirection * 2.0).rgb * w2;
+    sum += texture(uSource, vUv - uDirection * 2.0).rgb * w2;
+    sum += texture(uSource, vUv + uDirection * 3.0).rgb * w3;
+    sum += texture(uSource, vUv - uDirection * 3.0).rgb * w3;
+    sum += texture(uSource, vUv + uDirection * 4.0).rgb * w4;
+    sum += texture(uSource, vUv - uDirection * 4.0).rgb * w4;
+    fragColor = vec4(sum, 1.0);
+}
+)";
+
+const char* kPostFragmentShader = R"(#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform vec2 uInvResolution;
+uniform float uExposure;
+uniform float uBloomStrength;
+uniform float uVignette;
+uniform float uSaturation;
+uniform float uContrast;
+uniform float uGamma;
+uniform int uFxaa;
+uniform int uGrade;
+uniform vec3 uGradeLift;
+uniform vec3 uGradeGain;
+out vec4 fragColor;
+
+float Luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+// ACES, the Narkowicz fit. The curve bends a highlight towards white instead of
+// clipping it flat, which is the difference between a sun and a white square.
+vec3 AcesToneMap(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+void main() {
+    vec3 color = texture(uScene, vUv).rgb;
+
+    // Edge-aware blend: where a neighbour differs sharply in luma, the centre
+    // is pulled part of the way towards the average of its four neighbours.
+    // A city is full of long straight edges, and this is the cheap fix for the
+    // stair-step along them without a second full-resolution pass.
+    if (uFxaa == 1) {
+        vec3 north = texture(uScene, vUv + vec2(0.0, uInvResolution.y)).rgb;
+        vec3 south = texture(uScene, vUv - vec2(0.0, uInvResolution.y)).rgb;
+        vec3 east  = texture(uScene, vUv + vec2(uInvResolution.x, 0.0)).rgb;
+        vec3 west  = texture(uScene, vUv - vec2(uInvResolution.x, 0.0)).rgb;
+        float center = Luma(color);
+        float lo = min(center, min(min(Luma(north), Luma(south)), min(Luma(east), Luma(west))));
+        float hi = max(center, max(max(Luma(north), Luma(south)), max(Luma(east), Luma(west))));
+        float edge = (hi - lo) / max(hi, 0.05);
+        float blend = clamp((edge - 0.12) * 2.5, 0.0, 0.35);
+        color = mix(color, (north + south + east + west) * 0.25, blend);
+    }
+
+    color += texture(uBloom, vUv).rgb * uBloomStrength;
+    color *= uExposure;
+    color = AcesToneMap(color);
+
+    if (uGrade == 1) {
+        // Lift and gain, then saturation and contrast: what a LUT does first,
+        // and it is four multiplies. Cool in the shadows, warm in the
+        // highlights, which is the look the reference frames have.
+        color = color * uGradeGain + uGradeLift * (1.0 - color);
+        float l = Luma(color);
+        color = mix(vec3(l), color, uSaturation);
+        color = clamp((color - 0.5) * uContrast + 0.5, 0.0, 1.0);
+    }
+
+    color = pow(max(color, vec3(0.0)), vec3(1.0 / uGamma));
+
+    // Vignette on the squared distance from the centre, so the corners fall
+    // away without a ring where the falloff starts.
+    vec2 d = vUv - 0.5;
+    color *= clamp(1.0 - uVignette * dot(d, d) * 1.6, 0.0, 1.0);
+
+    fragColor = vec4(color, 1.0);
+}
+)";
+
 } // namespace
 
 Renderer::~Renderer() { Shutdown(); }
@@ -587,6 +751,11 @@ bool Renderer::Init() {
         std::fprintf(stderr, "renderer: shadow map could not be created\n");
         return false;
     }
+
+    // The post chain is optional: a device that cannot render to a half-float
+    // target, or a build that turns it off, keeps drawing straight to the
+    // framebuffer exactly as before.
+    InitPost();
 
     // The sky draws from gl_VertexID alone; GL ES 3 still wants a bound array
     // object for the draw call to be legal.
@@ -656,6 +825,21 @@ void Renderer::Shutdown() {
     // no destructor, and a destructor would double-free as soon as SetEnvironment
     // copied one. So the renderer releases it explicitly.
     environment_.Destroy();
+    if (sceneFramebuffer_ != 0) { glDeleteFramebuffers(1, &sceneFramebuffer_); sceneFramebuffer_ = 0; }
+    if (sceneColor_ != 0) { glDeleteTextures(1, &sceneColor_); sceneColor_ = 0; }
+    if (sceneDepth_ != 0) { glDeleteRenderbuffers(1, &sceneDepth_); sceneDepth_ = 0; }
+    if (bloomFramebuffer_ != 0) { glDeleteFramebuffers(1, &bloomFramebuffer_); bloomFramebuffer_ = 0; }
+    for (int i = 0; i < 2; ++i) {
+        if (bloomTexture_[i] != 0) { glDeleteTextures(1, &bloomTexture_[i]); bloomTexture_[i] = 0; }
+    }
+    sceneWidth_ = 0;
+    sceneHeight_ = 0;
+    bloomWidth_ = 0;
+    bloomHeight_ = 0;
+    postReady_ = false;
+    brightShader_.Destroy();
+    blurShader_.Destroy();
+    postShader_.Destroy();
     aoKeyValid_ = false;
     meshShader_.Destroy();
     skyShader_.Destroy();
@@ -668,6 +852,19 @@ void Renderer::Shutdown() {
 void Renderer::BeginFrame(int width, int height) {
     frameWidth_ = width;
     frameHeight_ = height;
+    // Where the finished frame goes. On the offscreen platform this is the
+    // platform's own framebuffer, not zero, so it has to be read before the
+    // renderer binds anything of its own.
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &targetFramebuffer_);
+    if (postEnabled_ && postReady_) {
+        if (!EnsureSceneTarget(width, height) || !EnsureBloomTarget(width, height)) {
+            std::fprintf(stderr, "nawah: post target could not be created, drawing straight to the framebuffer\n");
+            postReady_ = false;
+            glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(targetFramebuffer_));
+        } else {
+            glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer_);
+        }
+    }
     glViewport(0, 0, width, height);
     glClearColor(0.05f, 0.06f, 0.08f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -1065,6 +1262,7 @@ void Renderer::DrawSkyWithViewProjection(const Mat4& viewProjection, const Vec3&
     skyShader_.SetInt("uSkyEnv", 3);
     skyShader_.SetInt("uHasSkyEnv", skyEnvMips > 0 ? 1 : 0);
     skyShader_.SetFloat("uSkyEnvStrength", sky.envVisible ? 1.0f : 0.0f);
+    skyShader_.SetInt("uLinearOut", (postEnabled_ && postReady_ && !inProbe_) ? 1 : 0);
 
     glBindVertexArray(emptyVao_);
     glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -1152,6 +1350,10 @@ void Renderer::DrawModelsWithViewProjection(const std::vector<Model*>& models, c
     meshShader_.SetInt("uHasEnvironment", environment_.Valid() ? 1 : 0);
     meshShader_.SetFloat("uEnvIntensity", environmentIntensity_);
     meshShader_.SetInt("uHasAo", aoReady_ ? 1 : 0);
+    // Linear out unless this is a cube face of the reflection probe, which is
+    // read back as a finished colour and must keep the curve it was written
+    // with.
+    meshShader_.SetInt("uLinearOut", (postEnabled_ && postReady_ && !inProbe_) ? 1 : 0);
     meshShader_.SetFloat("uAoStrength", aoStrength_);
     meshShader_.SetVec2("uFrameSize", static_cast<float>(frameWidth_ > 0 ? frameWidth_ : 1),
                         static_cast<float>(frameHeight_ > 0 ? frameHeight_ : 1));
@@ -1456,7 +1658,249 @@ void Renderer::RenderProbe(const std::vector<Model*>& models, const Vec3& origin
 }
 
 void Renderer::EndFrame() {
+    if (postEnabled_ && postReady_ && sceneFramebuffer_ != 0 && sceneColor_ != 0) {
+        RunPost();
+    }
     glUseProgram(0);
+}
+
+// The knobs, read once. Every one of them is a build-time default in
+// production; the environment exists so a number can be attributed.
+bool Renderer::InitPost() {
+    postTimed_ = EnvInt("NAWAH_POST_TIMES", 0, 0, 1) == 1;
+    postEnabled_ = EnvInt("NAWAH_NO_POST", 0, 0, 1) == 0;
+    postExposure_ = EnvFloat("NAWAH_POST_EXPOSURE", 1.10f, 0.05f, 8.0f);
+    postBloom_ = EnvInt("NAWAH_NO_BLOOM", 0, 0, 1) != 0 ? 0.0f : EnvFloat("NAWAH_BLOOM", 0.80f, 0.0f, 4.0f);
+    postVignette_ = EnvInt("NAWAH_NO_VIGNETTE", 0, 0, 1) != 0 ? 0.0f : EnvFloat("NAWAH_VIGNETTE", 0.30f, 0.0f, 1.0f);
+    postFxaa_ = EnvInt("NAWAH_NO_FXAA", 0, 0, 1) == 0;
+    postGrade_ = EnvInt("NAWAH_NO_GRADE", 0, 0, 1) == 0;
+    postSaturation_ = EnvFloat("NAWAH_SATURATION", 1.12f, 0.0f, 3.0f);
+    postContrast_ = EnvFloat("NAWAH_CONTRAST", 1.05f, 0.5f, 2.0f);
+    if (!postEnabled_) {
+        postReady_ = false;
+        std::fprintf(stderr, "nawah: post: off (NAWAH_NO_POST)\n");
+        return false;
+    }
+    if (!brightShader_.Build(kPostVertexShader, kBrightFragmentShader) ||
+        !blurShader_.Build(kPostVertexShader, kBlurFragmentShader) ||
+        !postShader_.Build(kPostVertexShader, kPostFragmentShader)) {
+        std::fprintf(stderr, "nawah: post shaders could not be built, drawing straight to the framebuffer\n");
+        postReady_ = false;
+        return false;
+    }
+    postReady_ = true;
+    std::fprintf(stderr,
+                 "nawah: post: aces tone map, exposure %.2f, bloom %.2f, grade %d, fxaa %d, vignette %.2f\n",
+                 postExposure_, postBloom_, postGrade_ ? 1 : 0, postFxaa_ ? 1 : 0, postVignette_);
+    return true;
+}
+
+bool Renderer::EnsureSceneTarget(int width, int height) {
+    if (sceneFramebuffer_ != 0 && sceneWidth_ == width && sceneHeight_ == height) return true;
+    if (sceneFramebuffer_ != 0) { glDeleteFramebuffers(1, &sceneFramebuffer_); sceneFramebuffer_ = 0; }
+    if (sceneColor_ != 0) { glDeleteTextures(1, &sceneColor_); sceneColor_ = 0; }
+    if (sceneDepth_ != 0) { glDeleteRenderbuffers(1, &sceneDepth_); sceneDepth_ = 0; }
+
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+
+    glGenFramebuffers(1, &sceneFramebuffer_);
+    glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer_);
+
+    // Half float first: an 8-bit target has already clipped the sun before the
+    // tone curve sees it, and a bloom pass can only read what survived. Where
+    // the device cannot render to RGBA16F the target falls back to 8 bits and
+    // the frame keeps its old range.
+    const GLenum formats[2] = { GL_RGBA16F, GL_RGBA8 };
+    bool complete = false;
+    for (int attempt = 0; attempt < 2 && !complete; ++attempt) {
+        sceneHdr_ = attempt == 0;
+        glGenTextures(1, &sceneColor_);
+        glBindTexture(GL_TEXTURE_2D, sceneColor_);
+        glTexImage2D(GL_TEXTURE_2D, 0, formats[attempt], width, height, 0, GL_RGBA,
+                     sceneHdr_ ? GL_FLOAT : GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sceneColor_, 0);
+        complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        if (!complete) { glDeleteTextures(1, &sceneColor_); sceneColor_ = 0; }
+    }
+    if (complete) {
+        glGenRenderbuffers(1, &sceneDepth_);
+        glBindRenderbuffer(GL_RENDERBUFFER, sceneDepth_);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, sceneDepth_);
+        complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    if (!complete) {
+        if (sceneFramebuffer_ != 0) { glDeleteFramebuffers(1, &sceneFramebuffer_); sceneFramebuffer_ = 0; }
+        if (sceneColor_ != 0) { glDeleteTextures(1, &sceneColor_); sceneColor_ = 0; }
+        if (sceneDepth_ != 0) { glDeleteRenderbuffers(1, &sceneDepth_); sceneDepth_ = 0; }
+        return false;
+    }
+    sceneWidth_ = width;
+    sceneHeight_ = height;
+    std::fprintf(stderr, "nawah: post target %dx%d, %s, %.1f MB with depth\n", width, height,
+                 sceneHdr_ ? "RGBA16F" : "RGBA8",
+                 (static_cast<double>(width) * height * (sceneHdr_ ? 8.0 : 4.0) + width * height * 4.0) / (1024.0 * 1024.0));
+    return true;
+}
+
+bool Renderer::EnsureBloomTarget(int width, int height) {
+    const int w = width / 4 > 1 ? width / 4 : 1;
+    const int h = height / 4 > 1 ? height / 4 : 1;
+    if (bloomFramebuffer_ != 0 && bloomWidth_ == w && bloomHeight_ == h) return true;
+    if (bloomFramebuffer_ != 0) { glDeleteFramebuffers(1, &bloomFramebuffer_); bloomFramebuffer_ = 0; }
+    for (int i = 0; i < 2; ++i) {
+        if (bloomTexture_[i] != 0) { glDeleteTextures(1, &bloomTexture_[i]); bloomTexture_[i] = 0; }
+    }
+
+    GLint previousFramebuffer = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previousFramebuffer);
+    glGenFramebuffers(1, &bloomFramebuffer_);
+    glBindFramebuffer(GL_FRAMEBUFFER, bloomFramebuffer_);
+
+    // Quarter resolution, same format as the scene: the blur is a wide, soft
+    // thing, and doing it at a quarter of the pixels is what keeps it close to
+    // free on a phone.
+    const GLenum formats[2] = { GL_RGBA16F, GL_RGBA8 };
+    bool complete = false;
+    for (int attempt = 0; attempt < 2 && !complete; ++attempt) {
+        for (int i = 0; i < 2; ++i) {
+            glGenTextures(1, &bloomTexture_[i]);
+            glBindTexture(GL_TEXTURE_2D, bloomTexture_[i]);
+            glTexImage2D(GL_TEXTURE_2D, 0, formats[attempt], w, h, 0, GL_RGBA,
+                         attempt == 0 ? GL_FLOAT : GL_UNSIGNED_BYTE, nullptr);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        }
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bloomTexture_[0], 0);
+        complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        if (!complete) {
+            for (int i = 0; i < 2; ++i) {
+                if (bloomTexture_[i] != 0) { glDeleteTextures(1, &bloomTexture_[i]); bloomTexture_[i] = 0; }
+            }
+        }
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previousFramebuffer));
+    if (!complete) {
+        if (bloomFramebuffer_ != 0) { glDeleteFramebuffers(1, &bloomFramebuffer_); bloomFramebuffer_ = 0; }
+        return false;
+    }
+    bloomWidth_ = w;
+    bloomHeight_ = h;
+    return true;
+}
+
+// Wall clock for the pass timings below. The numbers are only ever printed when
+// a measurement is asked for: a frame in production pays nothing for them.
+static double NowMs() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<double>(ts.tv_sec) * 1000.0 + static_cast<double>(ts.tv_nsec) / 1.0e6;
+}
+
+void Renderer::RunPost() {
+    const double startMs = postTimed_ ? (glFinish(), NowMs()) : 0.0;
+    double afterBright = 0.0;
+    double afterBlur = 0.0;
+    GLint previousViewport[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, previousViewport);
+
+    // Nothing in the chain wants depth, culling or blending: it draws one
+    // triangle over every pixel and writes it.
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+
+    glBindVertexArray(emptyVao_);
+
+    if (postBloom_ > 0.0f && bloomFramebuffer_ != 0 && bloomTexture_[0] != 0) {
+        glBindFramebuffer(GL_FRAMEBUFFER, bloomFramebuffer_);
+        glViewport(0, 0, bloomWidth_, bloomHeight_);
+
+        // 1. Bright pass: what is above the threshold, and only that.
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bloomTexture_[0], 0);
+        brightShader_.Use();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, sceneColor_);
+        brightShader_.SetInt("uScene", 0);
+        brightShader_.SetFloat("uThreshold", 1.0f);
+        brightShader_.SetFloat("uKnee", 0.6f);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        if (postTimed_) { glFinish(); afterBright = NowMs(); }
+
+        // 2. Blur along x into the second target, then along y back into the
+        // first. Two separable passes instead of one wide kernel.
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bloomTexture_[1], 0);
+        blurShader_.Use();
+        blurShader_.SetInt("uSource", 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, bloomTexture_[0]);
+        blurShader_.SetVec2("uDirection", 1.0f / static_cast<float>(bloomWidth_), 0.0f);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bloomTexture_[0], 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, bloomTexture_[1]);
+        blurShader_.SetVec2("uDirection", 0.0f, 1.0f / static_cast<float>(bloomHeight_));
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+
+    if (postTimed_) { glFinish(); afterBlur = NowMs(); }
+
+    // 3. Composite: the frame on the platform's framebuffer, through the curve.
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(targetFramebuffer_));
+    glViewport(0, 0, frameWidth_, frameHeight_);
+    postShader_.Use();
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, sceneColor_);
+    postShader_.SetInt("uScene", 0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, (postBloom_ > 0.0f && bloomTexture_[0] != 0) ? bloomTexture_[0] : sceneColor_);
+    postShader_.SetInt("uBloom", 1);
+    postShader_.SetFloat("uBloomStrength", postBloom_ > 0.0f && bloomTexture_[0] != 0 ? postBloom_ : 0.0f);
+    postShader_.SetVec2("uInvResolution", 1.0f / static_cast<float>(frameWidth_ > 0 ? frameWidth_ : 1),
+                        1.0f / static_cast<float>(frameHeight_ > 0 ? frameHeight_ : 1));
+    postShader_.SetFloat("uExposure", postExposure_);
+    postShader_.SetFloat("uVignette", postVignette_);
+    postShader_.SetFloat("uSaturation", postSaturation_);
+    postShader_.SetFloat("uContrast", postContrast_);
+    postShader_.SetFloat("uGamma", 2.2f);
+    postShader_.SetInt("uFxaa", postFxaa_ ? 1 : 0);
+    postShader_.SetInt("uGrade", postGrade_ ? 1 : 0);
+    // Cool shadows, warm highlights: the smallest colour decision that makes a
+    // flat frame read as photographed rather than computed.
+    postShader_.SetVec3("uGradeLift", Vec3(0.012f, 0.016f, 0.028f));
+    postShader_.SetVec3("uGradeGain", Vec3(1.03f, 1.0f, 0.965f));
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+
+    glBindVertexArray(0);
+    glActiveTexture(GL_TEXTURE0);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_CULL_FACE);
+    glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+    if (postTimed_) {
+        glFinish();
+        const double endMs = NowMs();
+        std::fprintf(stderr,
+                     "nawah: post times: bright %.1f ms, blur %.1f ms, composite %.1f ms, chain %.1f ms "
+                     "(%dx%d scene, %dx%d bloom)\n",
+                     afterBright - startMs, afterBlur - afterBright, endMs - afterBlur, endMs - startMs,
+                     sceneWidth_, sceneHeight_, bloomWidth_, bloomHeight_);
+    }
 }
 
 } // namespace nawah
