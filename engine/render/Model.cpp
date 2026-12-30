@@ -352,17 +352,18 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
                 const Primitive& primitive = source.Primitives()[static_cast<size_t>(primitiveIndex)];
                 const IndexSet& set = source.IndexSets()[static_cast<size_t>(primitive.indexSet)];
                 if (set.data == nullptr || set.count <= 0) { ok = false; break; }
-                const int bytes = set.componentType == 5125 ? 4 : 2;
+                // The element size is the accessor's component type, the way
+                // Mesh::Build reads it: four bytes for uint32, two for uint16, one
+                // for uint8. Gltf.cpp accepts a byte-indexed primitive, and reading
+                // a byte index two bytes at a time walks off the end of the accessor.
+                const size_t elementSize = (set.componentType == 5125) ? 4u
+                                           : (set.componentType == 5123 ? 2u : 1u);
                 for (int k = 0; k < set.count; ++k) {
-                    if (bytes == 4) {
-                        unsigned int value = 0;
-                        std::memcpy(&value, set.data + static_cast<size_t>(k) * 4u, 4u);
-                        indices.push_back(value);
-                    } else {
-                        unsigned short value = 0;
-                        std::memcpy(&value, set.data + static_cast<size_t>(k) * 2u, 2u);
-                        indices.push_back(value);
-                    }
+                    // Little-endian on every target here: the low bytes of a zeroed
+                    // uint are the value.
+                    unsigned int value = 0;
+                    std::memcpy(&value, set.data + static_cast<size_t>(k) * elementSize, elementSize);
+                    indices.push_back(value);
                 }
             }
             if (!ok || indices.empty()) continue;
@@ -451,15 +452,11 @@ bool Model::Upload(const GltfModel& source, int maxTextureSize, std::string* err
 
             if (primitive.indexSet >= 0) {
                 const IndexSet& source2 = source.IndexSets()[static_cast<size_t>(primitive.indexSet)];
+                const size_t elementSize = (source2.componentType == 5125) ? 4u
+                                           : (source2.componentType == 5123 ? 2u : 1u);
                 for (int k = 0; k < source2.count; ++k) {
                     unsigned int value = 0;
-                    if (source2.componentType == 5125) {
-                        std::memcpy(&value, source2.data + static_cast<size_t>(k) * 4u, 4u);
-                    } else {
-                        unsigned short small = 0;
-                        std::memcpy(&small, source2.data + static_cast<size_t>(k) * 2u, 2u);
-                        value = small;
-                    }
+                    std::memcpy(&value, source2.data + static_cast<size_t>(k) * elementSize, elementSize);
                     group.indices.push_back(base + value);
                 }
             } else {
