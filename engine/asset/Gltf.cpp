@@ -187,7 +187,7 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
     // The extensions this loader actually implements. A file that requires one of
     // these loads; requiring anything else is still a hard stop, because drawing a
     // Draco mesh as garbage is worse than refusing it.
-    static const char* const kSupportedExtensions[] = {"KHR_materials_unlit"};
+    static const char* const kSupportedExtensions[] = {"KHR_materials_unlit", "KHR_texture_basisu"};
     if (const json::Value* required = doc.Find("extensionsRequired")) {
         for (size_t i = 0; i < required->Size(); ++i) {
             const std::string name = (*required)[i].String();
@@ -357,7 +357,20 @@ bool GltfModel::Load(std::vector<unsigned char> bytes, const std::string& basePa
     std::vector<int> textureImage;
     if (const json::Value* list = doc.Find("textures")) {
         textureImage.resize(list->Size(), -1);
-        for (size_t i = 0; i < list->Size(); ++i) textureImage[i] = (*list)[i].MemberInt("source", -1);
+        for (size_t i = 0; i < list->Size(); ++i) {
+            const json::Value& texture = (*list)[i];
+            // A KTX2 texture names its image inside KHR_texture_basisu and leaves
+            // `source` unset, so a loader that reads only `source` sees a texture
+            // with no image and drops it. The compressed image is the one we want.
+            int source = -1;
+            if (const json::Value* extensions = texture.Find("extensions")) {
+                if (const json::Value* basis = extensions->Find("KHR_texture_basisu")) {
+                    source = basis->MemberInt("source", -1);
+                }
+            }
+            if (source < 0) source = texture.MemberInt("source", -1);
+            textureImage[i] = source;
+        }
     }
 
     // --- materials -----------------------------------------------------------
